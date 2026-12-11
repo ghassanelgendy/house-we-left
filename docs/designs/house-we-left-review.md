@@ -33,3 +33,23 @@ readiness. Their findings were merged; each row says what was decided.
 
 Not changed: the document keeps its file-level plan, because the builders are
 parallel agents who need it.
+
+## Backend (M6) diff review, 2026-12-11
+
+Two fresh reviewers read commit `eb1f2bb` without the implementer's notes:
+one for security, one for design fit. Everything they found is being fixed,
+and the decisions are written back into the design doc above.
+
+| # | Finding | Severity | Decision |
+|---|---|---|---|
+| S1 | A `+xml` media type (for example `audio/x+xml`) was accepted and served inline, so an invited relative could run script as the owner | Critical | Exact allow-list plus first-byte check; every media response sends `nosniff` and a `sandbox` CSP |
+| S2 | Moving to an account could delete a local memory whose file was missing | Important | Move such memories as text, compare pin ids on read-back, keep the local copy if any is missing |
+| S3 | A typed name matching an existing relative took them over | Minor | 409, pick from the list |
+| S4–S6 | Join slot, link, house and storage limits checked then acted on separately; owner check after an ignored upsert | Minor | Single atomic SQL statements; re-check the owner |
+| S7–S11 | Plan size measured differently from the database; 416 header; one-hour media cache; body size trusted `Content-Length`; delete order | Minor | Fixed as listed in the fix commit |
+| D1 | Cloud house had no Share or Edit tab, so CUJ 3 could not be done in the UI | Blocker | Next UI pass: Share tab with the invite panel, Edit tab on any store, error pages per reason, 30 s polling |
+| D2 | Origin check and `Secure` flag depended on the host header, which may differ behind CloudFront | Blocker for deploy | `APP_ORIGINS` list; `Secure` in production |
+| D3 | No timeouts; a paused backend hangs to the 60 s cap | Major | 8 s server, client timeouts; health reports the media store |
+| D4 | Server messages English-only | Major | Stable error codes translated in the UI |
+| D5 | Relatives lost their identity when a link was replaced | Major | Join lists every relative who came by link; choosing one moves them to the new link |
+| D6 | Cloud and local stores differed on titles, typeless files, missing-house delete, version order, moved pin dates | Major/nit | Store parity pass |

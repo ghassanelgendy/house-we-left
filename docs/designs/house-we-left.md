@@ -203,8 +203,9 @@ library. Same repo layout, scripts and `amplify.jsonc` shape as Missed Sales.
                  │ HTTPS
  ┌───────────────▼───────────────────────────────────────────────┐
  │ Next.js route handlers (server only)                          │
- │  /api/houses · /api/invites · /api/join · /api/guest/*        │
- │  /api/media/upload · /api/media/[key] · /api/describe         │
+ │  /api/houses · /api/houses/[id] · …/version · …/pins[/pinId] │
+ │  /api/invites[/id] · /api/join · /api/media/[...key]         │
+ │  /api/houses/[id]/members/[memberId] · /api/describe          │
  │  /api/health                                                  │
  └──────┬──────────────────┬───────────────────┬─────────────────┘
         ▼                  ▼                   ▼
@@ -354,8 +355,16 @@ may delete any pin.
 `{ auth: { sessionStore: 'cookie' } }`, so the session travels to route
 handlers. `src/lib/server/caller.ts` reads it with `createServerAuth` from
 `@aws-amplifygen3/auth-js/server` (base URL `<backend>/auth`, the
-publishable key is mandatory) and `getUser()`. A small `middleware.ts`
-writes back refreshed session cookies (`setCookies`). Anonymous sign-in does
+publishable key is mandatory) and `getUser()`. A small `src/proxy.ts`
+(Next.js 16 renamed `middleware.ts` to `proxy.ts`; it runs on Node.js)
+writes back refreshed session cookies (`setCookies`) for the API, `/houses`,
+`/h/*` and `/sign-in`, and gives up after 3 seconds so a slow backend never
+holds a request. Every state-changing route checks `Origin` against the
+request's own host and the `APP_ORIGINS` list, because behind CloudFront the
+host the server sees may differ from the public one. Server calls to the
+backend time out after 8 seconds and answer 503; error responses carry a
+stable `code` (`src/lib/errorCodes.ts`) beside the English text, so the
+screens can show the message in Arabic. Anonymous sign-in does
 not exist in Gen 3, which confirms the guest design below. User ids are
 `text` (what `auth.uid()` returns), never `uuid`.
 
@@ -370,31 +379,48 @@ grants. `anon` has no grants.
 A relative does not create an account. The join page shows the house title,
 the names already in the house ("Are you one of these?") and a name box.
 `POST /api/join` with the invite token and a name, or an existing member id
-from that invite, creates or reuses a `members` row and sets a guest secret
-(128 random bits, stored hashed) in an `HttpOnly`, `Secure`, `SameSite=Lax`
-cookie. Picking an existing name replaces that member's secret, which covers
+of any relative who joined this house by link, creates or reuses a `members`
+row (moving it to the current link) and sets a guest secret (128 random bits,
+stored hashed) in a per-house `HttpOnly`, `SameSite=Lax` cookie named
+`hwl_g_<houseId>`, `Secure` in production. A typed name that matches an
+existing relative is refused with "pick your name from the list", so nobody
+takes over someone else by accident. Picking an existing name replaces that
+member's secret, which covers
 a lost cookie or a switch from an in-app browser to Safari; the invite link is
 the family's shared secret, so anyone holding it is trusted to that degree.
 
-Guests use three routes only: read the house, save their own version, add or
-delete their own pin. A guest is refused when their invite is revoked or
-expired. Guest routes check the `Origin` header, count joins per invite in
-Postgres, and the join page sends `Referrer-Policy: no-referrer`.
+Guests use the same routes as members; there are no guest-only routes. Each
+route resolves the caller (session cookie, or the guest cookie for that
+house) and calls `authorise`, which lets a guest read the house and its
+media, save their own version, and add or delete their own pins, and refuses
+invites, rename, delete and member changes. A guest is refused when their
+invite is revoked or expired. At most 12 new people join through one link
+(one atomic statement; a returning name is not counted), and all joins
+through a link are capped at 60 a day. The owner can remove a relative,
+which deletes that relative's version, memories and files. The join page
+sends `Referrer-Policy: no-referrer`.
 
 ### Media
 
-One path, through the app. The browser posts the file to
-`/api/media/upload` (4 MB cap, checked in the browser first and again on the
+One path, through the app. The browser posts the pin and its file together
+as multipart form data to `POST /api/houses/[id]/pins` (4 MB cap, checked in the browser first and again on the
 server; photos are downscaled to 1600 px before upload; voice is recorded at
 32 kbps with a 5 minute cap, about 1.2 MB). The handler authorises the caller,
-checks type and size, enforces 200 MB per house, stores the object in the S3
-bucket under a random key, and returns the key. Playback and display go
-through `/api/media/[key]`, which authorises the caller and streams the
-object with `Range` support (needed for audio on iPhone) and private cache
-headers. No presigned URLs, so no bucket CORS and no expiring links mid-walk.
+checks the type against an exact allow-list and the file's first bytes,
+enforces 200 MB per house atomically, stores the object under a random key
+`<houseId>/<uuid>`, then inserts the pin; if the insert fails the object is
+removed, and a client-made pin id makes a retry return the saved pin.
+Playback and display go through `GET /api/media/[...key]`, which authorises
+the caller and streams the object with `Range` support (needed for audio on
+iPhone), `Cache-Control: private, no-cache` (so revoked access takes effect
+at once), `nosniff` and a `sandbox` Content-Security-Policy, so an uploaded
+file can never run script on the app's origin. No presigned URLs, so no bucket CORS and no expiring links mid-walk.
 
-If the free plan cannot attach a bucket, the same two routes store bytes in a
-`media` table instead (its own, later migration); nothing else changes.
+If the free plan cannot attach a bucket, the same routes store bytes in a
+`media` table (its own migration) as numbered parts of 384 KiB, because a
+signed Data API request is capped at 1 MiB and bytes travel hex-encoded.
+Each pin records which store holds its file, so switching to S3 later never
+loses earlier files; `/api/health` reports the store in use.
 Locally, `BUCKET_NAME`, `BUCKET_REGION` and `AWS_PROFILE` are set by hand,
 because the skill's `var download` needs a deployed app.
 
@@ -507,7 +533,7 @@ direction changes.
 *   **Accessibility**: every editor action has a button and a keyboard path;
     rooms are focusable SVG groups with labels; moves are announced through a
     live region; contrast at least 4.5:1; hit targets at least 44 px.
-*   **Cost**: Nova Lite calls capped at 150 a day; S3 objects capped at 10 MB;
+*   **Cost**: Nova Lite calls capped at 150 a day; media objects capped at 4 MB and 200 MB per house;
     expected cost under 15 USD for the judging period, inside free-plan
     credits.
 *   **Rollout**: `main` is always deployable. Deploy to `preview` first;
@@ -766,14 +792,21 @@ Migrations are created with `aws amplifygen3 local migration create
 *   `src/lib/backend.ts`, `src/lib/useSession.ts` (Create): browser client
     with a cookie session store; returns `null` when the variables are
     absent.
-*   `src/middleware.ts` (Create): refreshes session cookies.
+*   `src/proxy.ts` (Create): refreshes session cookies (the Next.js 16 name
+    for middleware).
 *   `src/lib/server/admin.ts`, `caller.ts`, `authorise.ts` + test,
     `secrets.ts` + test, `validate.ts` + test, `media.ts` (Create).
 *   `src/app/api/houses/route.ts`, `houses/[id]/route.ts`,
     `houses/[id]/version/route.ts`, `houses/[id]/pins/route.ts`,
-    `invites/route.ts`, `join/route.ts`, `guest/house/route.ts`,
-    `media/upload/route.ts`, `media/[key]/route.ts`, `health/route.ts`
-    (Create).
+    `houses/[id]/pins/[pinId]/route.ts`,
+    `houses/[id]/members/[memberId]/route.ts`, `invites/route.ts`,
+    `invites/[id]/route.ts`, `join/route.ts`, `media/[...key]/route.ts`,
+    `health/route.ts` (Create).
+*   `src/lib/server/http.ts`, `guard.ts`, `houses.ts`, `invites.ts`,
+    `join.ts`, `usage.ts`; `src/lib/media/mediaTypes.ts`;
+    `src/lib/errorCodes.ts`; `migrations/<timestamp>_media_fallback_table.sql`
+    and later hardening migrations; `src/components/auth/HousesPage.tsx`,
+    `src/components/share/JoinPage.tsx`; `e2e/policies.mjs` (Create).
 *   `src/lib/store/cloudStore.ts`, `src/lib/store/moveToCloud.ts` + test
     (Create).
 *   `src/components/auth/AuthPage.tsx`, `src/app/sign-in/page.tsx`,
