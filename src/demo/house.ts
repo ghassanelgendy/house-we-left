@@ -45,6 +45,18 @@ export const demoArabicNames: Record<string, string> = {
   [PANTRY]: "الكرار",
 };
 
+/** Arabic display names for the relatives, by member id. */
+export const demoMemberNamesAr: Record<string, string> = {
+  mona: "منى",
+  karim: "كريم",
+  aida: "تيتا عايدة",
+  hany: "خالو هاني",
+  laila: "ليلى",
+};
+
+/** The house title in Arabic. */
+export const demoTitleAr = "بيت تيتا عايدة";
+
 function room(key: string, x: number, y: number, w: number, h: number): Room {
   return { key, ...ROOM_INFO[key]!, x, y, w, h };
 }
@@ -215,7 +227,7 @@ const pins: Pin[] = [
   note("p-hany-balcony", BALCONY, "hany", 0.25, 0.6, "2026-01-19T08:45:00.000Z",
     "Mama lowered a basket on a rope to the vegetable seller and argued about the price from up there. I still say the balcony was off the salon."),
   voice("p-aida-bedroom", BEDROOM, "aida", 0.6, 0.4, 19, "2026-02-07T09:15:00.000Z",
-    "My sewing machine stood under the window, a black Singer with a foot pedal. I made every Eid dress on it, and the curtains too."),
+    "My sewing machine stood under the window, a black one with a foot pedal. I made every Eid dress on it, and the curtains too."),
   voice("p-laila-hall", HALL, "laila", 0.5, 0.75, 12, "2026-02-14T15:05:00.000Z",
     "The hall tiles were black and white, like a chessboard. I hopped to the kitchen on the white ones only."),
   note("p-karim-bathroom", BATHROOM, "karim", 0.5, 0.5, "2026-03-01T18:25:00.000Z",
@@ -247,7 +259,7 @@ export const demoPinTextAr: Record<string, string> = {
   "p-hany-balcony":
     "ماما كانت تنزل السبت بالحبل لبتاع الخضار وتفاصل معاه من فوق. وأنا لسه مصمم إن البلكونة كانت على الصالون.",
   "p-aida-bedroom":
-    "مكنة الخياطة بتاعتي كانت تحت الشباك، سنجر سودا بدواسة. فصلت عليها كل فساتين العيد، والستاير كمان.",
+    "مكنة الخياطة بتاعتي كانت تحت الشباك، سودا بدواسة. فصلت عليها كل فساتين العيد، والستاير كمان.",
   "p-laila-hall":
     "بلاط الصالة كان أبيض وأسود زي رقعة الشطرنج. كنت أنط لحد المطبخ على الأبيض بس.",
   "p-karim-bathroom":

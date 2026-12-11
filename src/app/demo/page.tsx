@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { HouseScreen } from "@/components/house/HouseScreen";
-import { DEMO_HOUSE_ID, demoArabicNames, demoHouse, demoPinTextAr } from "@/demo/house";
+import { demoDescription, demoModelOutput } from "@/demo/description";
+import {
+  DEMO_HOUSE_ID, demoArabicNames, demoHouse, demoMemberNamesAr, demoPinTextAr, demoTitleAr,
+} from "@/demo/house";
 import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -20,7 +23,13 @@ export default function DemoPage() {
       houseId={DEMO_HOUSE_ID}
       mode="demo"
       initialTitle={demoHouse.title}
-      localize={{ roomName: demoArabicNames, pinText: demoPinTextAr }}
+      localize={{
+        title: demoTitleAr,
+        roomName: demoArabicNames,
+        memberName: demoMemberNamesAr,
+        pinText: demoPinTextAr,
+      }}
+      replay={{ description: demoDescription, graph: demoModelOutput, speakerId: "aida" }}
     />
   );
 }

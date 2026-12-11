@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { alignPlan, flipPlan } from "./align.ts";
-import { agreement, alignedVersions, diffPlans, questionsFromDiff } from "./diff.ts";
+import {
+  agreement, alignedVersions, diffPlans, mostContested, questionsFromDiff, stances,
+} from "./diff.ts";
 import { validatePlan } from "./graph.ts";
 import type { House, Member, Plan, PlanVersion, Room, RoomKind } from "./types.ts";
 
@@ -168,12 +170,12 @@ test("questionsFromDiff asks about sides, lone rooms and sizes, in that order", 
   assert.deepEqual(questions, [
     {
       roomKey: "kitchen",
-      text: "Mona and Karim remember the kitchen on different sides of the hall. Where was it for you?",
+      text: "Mona and Karim remember “the kitchen” on different sides of “the hall”. Where was it for you?",
     },
-    { roomKey: "pantry", text: "Only Karim remembers the pantry. Do you remember it?" },
+    { roomKey: "pantry", text: "Only Karim remembers “the pantry”. Do you remember it?" },
     {
       roomKey: "bed",
-      text: "Laila remembers the bed much bigger than Mona does. How big was it for you?",
+      text: "Laila remembers “the bed” much bigger than Mona does. How big was it for you?",
     },
   ]);
   assert.deepEqual(questionsFromDiff(house, "en"), questions);
@@ -184,7 +186,34 @@ test("questionsFromDiff asks about sides, lone rooms and sizes, in that order", 
     assert.match(q.text, /[؀-ۿ]/);
     assert.doesNotMatch(q.text, /[{}]/);
   }
-  assert.ok(arabic[0].text.includes("Mona") && arabic[0].text.includes("the hall"));
+  assert.ok(arabic[0].text.includes("Mona") && arabic[0].text.includes("«the hall»"));
+  assert.ok(arabic[0].text.includes("«the kitchen»"));
+
+  // Display names replace the stored ones, for rooms and for members.
+  const renamed = questionsFromDiff(house, "ar", {
+    room: { kitchen: "المطبخ", hall: "الصالة" },
+    member: { [house.members[0].id]: "منى" },
+  });
+  assert.deepEqual(renamed.map((q) => q.roomKey), ["kitchen", "pantry", "bed"]);
+  assert.ok(renamed[0].text.includes("«المطبخ»") && renamed[0].text.includes("«الصالة»"));
+  assert.ok(renamed[0].text.includes("منى") && !renamed[0].text.includes("Mona"));
+  assert.ok(renamed[0].text.includes("Karim"));
+  assert.ok(renamed[1].text.includes("«the pantry»"));
+  assert.deepEqual(questionsFromDiff(house, "en", {}), questions);
+});
+
+test("stances and mostContested follow the agreement rule", () => {
+  const moved = variant({ kitchen: kitchenAhead });
+  const without = variant({ kitchen: null });
+  const plans = [base, moved, base, without];
+  assert.deepEqual(stances(plans, "kitchen"), ["agrees", "differs", "agrees", "absent"]);
+  assert.deepEqual(stances(plans, "nowhere"), ["absent", "absent", "absent", "absent"]);
+  const { agree } = agreement(plans, "kitchen");
+  assert.equal(stances(plans, "kitchen").filter((s) => s === "agrees").length, agree);
+  assert.equal(mostContested(plans), "kitchen");
+  // Nothing contested: the first room.
+  assert.equal(mostContested([base, base]), "hall");
+  assert.equal(mostContested([]), null);
 });
 
 test("questionsFromDiff returns at most three, the most contested of each kind first", () => {

@@ -119,6 +119,41 @@ export function diffPlans(a: Plan, b: Plan): RoomDiff[] {
  * when that brings it closer to the owner's version (the version of the first
  * member with role "owner"; the first version when there is none).
  */
+/** Where one version stands on a room: at the agreed place, elsewhere, or not drawn. */
+export type Stance = "agrees" | "differs" | "absent";
+
+/**
+ * Each plan's stance on a room, in the order given, by the same rule as
+ * `agreement` (the plans must be aligned already).
+ */
+export function stances(plans: Plan[], roomKey: string): Stance[] {
+  const { reference } = agreement(plans, roomKey);
+  return plans.map((plan) => {
+    const room = roomOf(plan, roomKey);
+    if (!room || !reference) return "absent";
+    return overlapArea(room, reference) >= (reference.w * reference.h) / 2 ? "agrees" : "differs";
+  });
+}
+
+/**
+ * The room the versions disagree about most: the most versions that drew it
+ * away from the agreed place; ties go to the room that appears first. Null
+ * when there are no rooms.
+ */
+export function mostContested(plans: Plan[]): string | null {
+  const keys = [...new Set(plans.flatMap((p) => p.rooms.map((r) => r.key)))];
+  let best: string | null = null;
+  let most = -1;
+  for (const key of keys) {
+    const away = stances(plans, key).filter((s) => s === "differs").length;
+    if (away > most) {
+      most = away;
+      best = key;
+    }
+  }
+  return best;
+}
+
 export function alignedVersions(house: House): { memberId: string; plan: Plan }[] {
   const aligned = house.versions.map((v) => ({ memberId: v.memberId, plan: alignPlan(v.plan) }));
   const owner = house.members.find((m) => m.role === "owner");
@@ -150,18 +185,26 @@ type Candidate = {
  * away from the agreed place, or the larger size ratio; ties by where the room
  * first appears in the versions). The list takes the top room of each kind in
  * that order, then the runners-up, so the three questions are varied.
+ *
+ * `names` replaces stored names with display names for the reader's language
+ * (room names by room key, member names by member id). The templates put room
+ * names in quotation marks, so any free-text name reads correctly mid-sentence.
  */
 export function questionsFromDiff(
   house: House,
   locale: Locale,
+  names?: { room?: Record<string, string>; member?: Record<string, string> },
 ): { roomKey: string; text: string }[] {
   const versions = alignedVersions(house);
   if (versions.length < 2) return [];
   const plans = versions.map((v) => v.plan);
   const nameOf = (memberId: string): string =>
+    names?.member?.[memberId] ??
     house.members.find((m) => m.id === memberId)?.displayName ?? memberId;
   /** The room's name in the first version that contains it. */
   const roomName = (key: string): string => {
+    const given = names?.room?.[key];
+    if (given !== undefined) return given;
     for (const plan of plans) {
       const room = roomOf(plan, key);
       if (room) return room.name;

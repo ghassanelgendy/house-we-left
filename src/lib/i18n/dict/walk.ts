@@ -39,6 +39,9 @@ export const walk: Dict = {
     trayTitle: "Rooms not in this version",
     trayBody: "These memories belong to rooms that are not drawn in {name}'s version of the house.",
     noPlan: "This house has no plan yet.",
+    switchLabel: "Walk it as someone else remembers it",
+    asPerson: "As {name} remembers it",
+    notRemembered: "{name} doesn't remember this room",
   },
   ar: {
     planLabel: "مخطط البيت",
@@ -78,5 +81,8 @@ export const walk: Dict = {
     trayTitle: "غرف ليست في هذه النسخة",
     trayBody: "هذه الذكريات تخص غرفاً غير مرسومة في نسخة {name} من البيت.",
     noPlan: "لا يوجد مخطط لهذا البيت بعد.",
+    switchLabel: "تجوّل في البيت كما يتذكّره شخص آخر",
+    asPerson: "كما في ذاكرة {name}",
+    notRemembered: "هذه الغرفة ليست في ذاكرة {name}",
   },
 };

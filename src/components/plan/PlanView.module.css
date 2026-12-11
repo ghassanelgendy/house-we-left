@@ -8,6 +8,11 @@
 }
 
 .ghost { fill: none; stroke-width: 4; opacity: 0.4; }
+.ghostAbove { fill: none; stroke-width: 4; pointer-events: none; }
+
+.extraLine { fill: none; stroke-width: 4; stroke-dasharray: 10 7; pointer-events: none; }
+.extra .glow { pointer-events: all; }
+.outline { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 3 7; stroke-linecap: square; pointer-events: none; }
 
 .floor { fill: var(--surface); }
 .visited .floor { fill: #2a3532; }

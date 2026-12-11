@@ -53,14 +53,18 @@ export interface PinEntriesProps {
   /** Called from the Play button's tap; the owner starts the sound. */
   onPlay: (pin: Pin) => void;
   pinText?: (pin: Pin) => string;
+  /** Display name for a member id, already localised; the stored name when omitted. */
+  memberName?: (memberId: string) => string;
 }
 
-export function PinEntries({ pins, house, media, audio, onPlay, pinText }: PinEntriesProps) {
+export function PinEntries({ pins, house, media, audio, onPlay, pinText, memberName }: PinEntriesProps) {
   const t = useT();
   return (
     <ul className={styles.pins}>
       {pins.map((pin) => {
-        const author = house.members.find((m) => m.id === pin.memberId)?.displayName ?? t("walk.unknownMember");
+        const author =
+          memberName?.(pin.memberId) ??
+          house.members.find((m) => m.id === pin.memberId)?.displayName ?? t("walk.unknownMember");
         const text = pinText?.(pin) ?? pin.text;
         const found = media[pin.id];
         const mine = audio.currentKey === pin.id;

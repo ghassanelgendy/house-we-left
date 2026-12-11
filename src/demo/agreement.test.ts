@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agreement, alignedVersions, questionsFromDiff } from "../lib/plan/diff.ts";
+import { agreement, alignedVersions, mostContested, questionsFromDiff } from "../lib/plan/diff.ts";
 import { validatePlan } from "../lib/plan/graph.ts";
 import type { Room, RoomKind } from "../lib/plan/types.ts";
-import { demoHouse } from "./house.ts";
+import { demoArabicNames, demoHouse, demoMemberNamesAr, demoTitleAr } from "./house.ts";
 
 const versions = alignedVersions(demoHouse);
 const plans = versions.map((v) => v.plan);
@@ -51,4 +51,20 @@ test("demo: the questions include one about the kitchen, in both languages", () 
     assert.match(q.text, /[؀-ۿ]/);
     assert.doesNotMatch(q.text, /[{}]/);
   }
+});
+
+test("demo: the kitchen is the most contested room", () => {
+  assert.equal(mostContested(plans), onlyRoomOfKind("kitchen").key);
+});
+
+test("demo: Arabic display names cover every member and reach the questions", () => {
+  for (const member of demoHouse.members) {
+    assert.match(demoMemberNamesAr[member.id] ?? "", /[\u0600-\u06ff]/, member.id);
+  }
+  assert.match(demoTitleAr, /[\u0600-\u06ff]/);
+  const ar = questionsFromDiff(demoHouse, "ar", { room: demoArabicNames, member: demoMemberNamesAr });
+  assert.ok(ar.length >= 1);
+  for (const q of ar) assert.doesNotMatch(q.text, /[A-Za-z{}]/, q.text);
+  const en = questionsFromDiff(demoHouse, "en");
+  assert.ok(en.some((q) => q.text.includes("“Kitchen”")), en.map((q) => q.text).join(" | "));
 });

@@ -1,7 +1,7 @@
 import type { CSSProperties, KeyboardEvent } from "react";
 import { bounds, wallPoint } from "@/lib/geometry/rect";
 import { translate } from "@/lib/i18n";
-import type { Locale, Opening, Pin, Plan, Room, Wall } from "@/lib/plan/types";
+import type { Locale, Opening, Pin, Plan, Rect, Room, Wall } from "@/lib/plan/types";
 import styles from "./PlanView.module.css";
 
 /**
@@ -24,12 +24,27 @@ export interface PlanViewProps {
   roomLabel?: (room: Room) => string;
   /** Fill for a pin's dot; bone when omitted. */
   pinColor?: (pin: Pin) => string;
+  /** Draw the ghost outlines over the floors (still under the walls) instead of behind them. */
+  ghostAbove?: boolean;
+  /**
+   * Rooms that are not in `plan` because only someone else drew them: a dashed
+   * outline in that person's colour with the room's name, tappable like a room.
+   */
+  extraRooms?: { room: Room; color: string }[];
+  /** A dashed jade rectangle in grid units, e.g. where most versions put the selected room. */
+  outline?: { rect: Rect; label: string } | null;
+  /** 0..1 for a room by key (1 when omitted): fades the room with its walls, doors and name. */
+  roomOpacity?: (key: string) => number;
+  /** How long a change of `roomOpacity` takes; 0 (the default) follows the caller frame by frame. */
+  fadeMs?: number;
 }
 
 /** Drawing pixels per grid unit. */
 const S = 40;
 const PAD = 0.95;
 const WALL = 5;
+/** The marker's radius with its dark rim, in drawing pixels. */
+const MARKER_R = 11.5;
 const WIDTH: Record<Opening["type"], number> = { door: 0.9, entrance: 1.1, window: 1 };
 const ARABIC = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 
@@ -43,6 +58,8 @@ export function memoriesKey(count: number): string {
 
 interface Gap {
   id: string;
+  /** Key of the room the opening is measured on. */
+  room: string;
   type: Opening["type"];
   wall: Wall;
   horizontal: boolean;
@@ -66,7 +83,7 @@ function gapsOf(plan: Plan): Gap[] {
     const start = horizontal ? room.x : room.y;
     const p = wallPoint(room, o.wall, o.offset);
     const at = Math.min(Math.max(horizontal ? p.x : p.y, start + half + 0.1), start + length - half - 0.1);
-    gaps.push({ id: o.id, type: o.type, wall: o.wall, horizontal, line: horizontal ? p.y : p.x, at, half });
+    gaps.push({ id: o.id, room: o.a, type: o.type, wall: o.wall, horizontal, line: horizontal ? p.y : p.x, at, half });
   }
   return gaps;
 }
@@ -80,10 +97,10 @@ function jitter(seed: string): number {
 
 const n2 = (v: number) => Math.round(v * 100) / 100;
 
-/** Wall strokes for every room, broken wherever an opening sits on that line. */
-function wallPath(plan: Plan, gaps: Gap[]): string {
+/** Wall strokes for one room, broken wherever an opening sits on that line. */
+function wallPath(room: Room, gaps: Gap[]): string {
   const parts: string[] = [];
-  for (const room of plan.rooms) {
+  {
     for (const wall of ["n", "e", "s", "w"] as const) {
       const horizontal = wall === "n" || wall === "s";
       const line = wall === "n" ? room.y : wall === "s" ? room.y + room.h : wall === "w" ? room.x : room.x + room.w;
@@ -122,7 +139,9 @@ function frame(g: Gap) {
   return { t, n, c };
 }
 
-function Openings({ gaps, entranceTitle }: { gaps: Gap[]; entranceTitle: string }) {
+function Openings(
+  { gaps, entranceTitle, styleOf }: { gaps: Gap[]; entranceTitle: string; styleOf: (key: string) => CSSProperties | undefined },
+) {
   return (
     <g className={styles.openings}>
       {gaps.map((g) => {
@@ -136,6 +155,7 @@ function Openings({ gaps, entranceTitle }: { gaps: Gap[]; entranceTitle: string 
             <path
               key={g.id}
               className={styles.swing}
+              style={styleOf(g.room)}
               d={`M${at(-g.half, 0)}L${at(-g.half, g.half * 2)}A${r} ${r} 0 0 ${sweep} ${at(g.half, 0)}`}
             />
           );
@@ -146,6 +166,7 @@ function Openings({ gaps, entranceTitle }: { gaps: Gap[]; entranceTitle: string 
             <path
               key={g.id}
               className={styles.window}
+              style={styleOf(g.room)}
               d={`M${at(-g.half, -d)}L${at(g.half, -d)}M${at(-g.half, d)}L${at(g.half, d)}`}
             />
           );
@@ -154,6 +175,7 @@ function Openings({ gaps, entranceTitle }: { gaps: Gap[]; entranceTitle: string 
           <path
             key={g.id}
             className={styles.entrance}
+            style={styleOf(g.room)}
             d={`M${at(-0.3, -0.78)}L${at(0.3, -0.78)}L${at(0, -0.26)}Z`}
           >
             <title>{entranceTitle}</title>
@@ -190,8 +212,13 @@ function fitLabel(text: string, room: Room, base: number): Label {
 
 export function PlanView({
   plan, pins, selectedKey = null, visitedKeys, ghost, marker, onRoomTap, locale, className, roomLabel, pinColor,
+  ghostAbove = false, extraRooms, outline, roomOpacity, fadeMs = 0,
 }: PlanViewProps) {
-  const all = [...plan.rooms, ...(ghost ?? []).flatMap((g) => g.plan.rooms)];
+  const all = [
+    ...plan.rooms,
+    ...(ghost ?? []).flatMap((g) => g.plan.rooms),
+    ...(extraRooms ?? []).map((e) => e.room),
+  ];
   const box = bounds(all);
   const vb = {
     x: (box.x - PAD) * S,
@@ -207,6 +234,37 @@ export function PlanView({
   for (const pin of pins ?? []) countByRoom.set(pin.roomKey, (countByRoom.get(pin.roomKey) ?? 0) + 1);
   const nameOf = (room: Room) => roomLabel?.(room) ?? room.name;
   const interactive = onRoomTap !== undefined;
+  /** Inline opacity for whatever belongs to a room; nothing when the caller does not fade rooms. */
+  const fade = (key: string, extra?: CSSProperties): CSSProperties | undefined => {
+    if (!roomOpacity) return extra;
+    const opacity = roomOpacity(key);
+    return fadeMs > 0
+      ? { ...extra, opacity, transition: `opacity ${fadeMs}ms ease-out, transform 240ms ease-out` }
+      : { ...extra, opacity };
+  };
+  const tapProps = (key: string, aria: string, selected: boolean) =>
+    onRoomTap
+      ? {
+          role: "button",
+          tabIndex: 0,
+          "aria-label": aria,
+          "aria-pressed": selected,
+          onClick: () => onRoomTap(key),
+          onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            onRoomTap(key);
+          },
+        }
+      : {};
+  const ghosts = (ghost ?? []).map((g, i) => (
+    <g key={i} className={ghostAbove ? styles.ghostAbove : styles.ghost} stroke={g.color} aria-label={g.label}>
+      <title>{g.label}</title>
+      {g.plan.rooms.map((r) => (
+        <rect key={r.key} x={n2(r.x * S)} y={n2(r.y * S)} width={n2(r.w * S)} height={n2(r.h * S)} />
+      ))}
+    </g>
+  ));
 
   return (
     <svg
@@ -218,14 +276,7 @@ export function PlanView({
       role={interactive ? "group" : "img"}
       aria-label={translate(locale, "walk.planLabel")}
     >
-      {(ghost ?? []).map((g, i) => (
-        <g key={i} className={styles.ghost} stroke={g.color} aria-label={g.label}>
-          <title>{g.label}</title>
-          {g.plan.rooms.map((r) => (
-            <rect key={r.key} x={r.x * S} y={r.y * S} width={r.w * S} height={r.h * S} />
-          ))}
-        </g>
-      ))}
+      {ghostAbove ? null : ghosts}
 
       {plan.rooms.map((room) => {
         const name = nameOf(room);
@@ -239,41 +290,73 @@ export function PlanView({
               }),
             })
           : name;
-        const handlers = onRoomTap
-          ? {
-              role: "button",
-              tabIndex: 0,
-              "aria-label": aria,
-              "aria-pressed": selected,
-              onClick: () => onRoomTap(room.key),
-              onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
-                if (e.key !== "Enter" && e.key !== " ") return;
-                e.preventDefault();
-                onRoomTap(room.key);
-              },
-            }
-          : {};
         return (
           <g
             key={room.key}
             className={[styles.room, state, interactive ? styles.tappable : ""].filter(Boolean).join(" ")}
-            {...handlers}
+            style={fade(room.key)}
+            {...tapProps(room.key, aria, selected)}
           >
-            <rect className={styles.floor} x={room.x * S} y={room.y * S} width={room.w * S} height={room.h * S} />
-            <rect className={styles.glow} x={room.x * S} y={room.y * S} width={room.w * S} height={room.h * S} />
+            <rect className={styles.floor} x={n2(room.x * S)} y={n2(room.y * S)} width={n2(room.w * S)} height={n2(room.h * S)} />
+            <rect className={styles.glow} x={n2(room.x * S)} y={n2(room.y * S)} width={n2(room.w * S)} height={n2(room.h * S)} />
             <rect
               className={styles.focus}
-              x={room.x * S + 6}
-              y={room.y * S + 6}
-              width={Math.max(room.w * S - 12, 0)}
-              height={Math.max(room.h * S - 12, 0)}
+              x={n2(room.x * S + 6)}
+              y={n2(room.y * S + 6)}
+              width={n2(Math.max(room.w * S - 12, 0))}
+              height={n2(Math.max(room.h * S - 12, 0))}
             />
           </g>
         );
       })}
 
-      <path className={styles.walls} d={wallPath(plan, gaps)} />
-      <Openings gaps={gaps} entranceTitle={translate(locale, "walk.entrance")} />
+      {(extraRooms ?? []).map(({ room, color }) => {
+        const selected = room.key === selectedKey;
+        return (
+          <g
+            key={room.key}
+            className={[styles.room, styles.extra, selected ? styles.selected : "", interactive ? styles.tappable : ""]
+              .filter(Boolean).join(" ")}
+            {...tapProps(room.key, nameOf(room), selected)}
+          >
+            <rect className={styles.glow} x={n2(room.x * S)} y={n2(room.y * S)} width={n2(room.w * S)} height={n2(room.h * S)} />
+            <rect
+              className={styles.extraLine}
+              stroke={color}
+              x={n2(room.x * S + 2)}
+              y={n2(room.y * S + 2)}
+              width={n2(Math.max(room.w * S - 4, 0))}
+              height={n2(Math.max(room.h * S - 4, 0))}
+            />
+            <rect
+              className={styles.focus}
+              x={n2(room.x * S + 8)}
+              y={n2(room.y * S + 8)}
+              width={n2(Math.max(room.w * S - 16, 0))}
+              height={n2(Math.max(room.h * S - 16, 0))}
+            />
+          </g>
+        );
+      })}
+
+      {ghostAbove ? ghosts : null}
+
+      {plan.rooms.map((room) => (
+        <path key={room.key} className={styles.walls} d={wallPath(room, gaps)} style={fade(room.key)} />
+      ))}
+      <Openings gaps={gaps} entranceTitle={translate(locale, "walk.entrance")} styleOf={(key) => fade(key)} />
+
+      {outline ? (
+        <rect
+          className={styles.outline}
+          x={n2(outline.rect.x * S + 7)}
+          y={n2(outline.rect.y * S + 7)}
+          width={n2(Math.max(outline.rect.w * S - 14, 0))}
+          height={n2(Math.max(outline.rect.h * S - 14, 0))}
+        >
+          <title>{outline.label}</title>
+        </rect>
+      ) : null}
 
       <g className={styles.pins} aria-hidden="true">
         {(pins ?? []).filter((p) => roomKeys.has(p.roomKey)).map((pin) => {
@@ -284,30 +367,35 @@ export function PlanView({
               cx={n2((room.x + pin.u * room.w) * S)}
               cy={n2((room.y + pin.v * room.h) * S)}
               r={5.5}
-              style={pinColor ? { fill: pinColor(pin) } : undefined}
+              style={fade(pin.roomKey, pinColor ? { fill: pinColor(pin) } : undefined)}
             />
           );
         })}
       </g>
 
       <g className={styles.labels} aria-hidden={interactive ? true : undefined}>
-        {plan.rooms.map((room) => {
+        {[...plan.rooms.map((room) => ({ room, color: null as string | null })), ...(extraRooms ?? [])].map(({ room, color }) => {
           const label = fitLabel(nameOf(room), room, base);
-          const cx = (room.x + room.w / 2) * S;
+          const cx = n2((room.x + room.w / 2) * S);
           const cy = (room.y + room.h / 2) * S;
-          // The marker stands at the room's centre, so the name steps up out of its way.
+          // The marker stands at the room's centre, so the name steps up clear of it:
+          // half the name's height, the marker's radius and a gap, kept inside the room.
           const lifted = marker != null && room.key === selectedKey;
-          const lift = Math.max(Math.min(label.lines.length * label.size * 0.55 + 14, (room.h * S) / 2 - label.size), 0);
+          const half = (label.lines.length * label.size * 1.1) / 2;
+          const lift = Math.max(Math.min(half + MARKER_R + 12, (room.h * S) / 2 - half - 6), 0);
           return (
             <text
               key={room.key}
               className={styles.label}
               x={cx}
-              y={cy - ((label.lines.length - 1) * label.size * 1.1) / 2}
+              y={n2(cy - ((label.lines.length - 1) * label.size * 1.1) / 2)}
               fontSize={label.size}
               direction={label.rtl ? "rtl" : "ltr"}
               lang={label.rtl ? "ar" : undefined}
-              style={{ transform: `translateY(${lifted ? -n2(lift) : 0}px)` }}
+              style={fade(room.key, {
+                transform: `translateY(${lifted ? -n2(lift) : 0}px)`,
+                ...(color ? { fill: color } : null),
+              })}
             >
               {label.lines.map((line, i) => (
                 <tspan key={i} x={cx} dy={i === 0 ? 0 : label.size * 1.1}>
@@ -325,7 +413,7 @@ export function PlanView({
           style={{ transform: `translate(${n2(marker.x * S)}px, ${n2(marker.y * S)}px)` } as CSSProperties}
           aria-hidden="true"
         >
-          <circle r={10} />
+          <circle r={MARKER_R - 1.5} />
         </g>
       ) : null}
     </svg>

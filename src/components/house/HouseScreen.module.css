@@ -14,3 +14,13 @@
 .tabOn { font-weight: 500; }
 
 .problem { display: grid; gap: 20px; justify-items: start; }
+
+/*
+ * On a phone, once the walk has started, the sentence about the example house
+ * folds away and the title shrinks, so the room's memories sit just under the plan.
+ */
+@media (max-width: 700px) {
+  :global([data-walking="true"]) .note { display: none; }
+  :global([data-walking="true"]) .title { font-size: var(--step-lead); line-height: 1.1; }
+  :global([data-walking="true"]) .header { gap: 2px; margin-block-end: 12px; }
+}
