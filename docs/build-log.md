@@ -8,6 +8,7 @@ and "aha" moments on the day they happen; the article needs them.
 | Date | What the skill was used for | Evidence |
 |---|---|---|
 | 2026-12-11 | Read the skill's reference files to learn what Gen 3 offers (no storage feature, no realtime, 6 MB request cap, RLS helper pattern) before designing | `docs/research/01-amplify-stack.md` |
+| 2026-12-11 | Read the skill again for the backend milestone: second local stack ports, migration rules, cookie sessions with `createServerAuth`, service-role client, `private.my_house_ids()`, S3 and Bedrock integration syntax, pause and resume. Checked quotas and plan state read-only | Design doc sections "Who is calling", "Keeping the backend awake", M6 runbook |
 
 ## Decisions
 
@@ -22,6 +23,11 @@ and "aha" moments on the day they happen; the article needs them.
 | 2026-12-11 | Layers are built before the editor | The disagreement view is the hero feature and needs only the demo data |
 
 ## Aha moments
+
+*   2026-12-11: the Amplify skill showed that anonymous sign-in does not
+    exist in Gen 3 and that `auth.uid()` returns text, not a UUID. Both
+    would have cost a day if found during the build instead of from the
+    skill's reference files.
 
 *   2026-12-11: five independent reviewers of the design agreed on one thing
     nobody had planned for: the demo deliberately never touches the backend,

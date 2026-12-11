@@ -348,6 +348,15 @@ service-role client. Rules: only the owner changes the house, invites and
 members; a member writes only their own version and their own pins; the owner
 may delete any pin.
 
+**Who is calling.** The browser client is created with
+`{ auth: { sessionStore: 'cookie' } }`, so the session travels to route
+handlers. `src/lib/server/caller.ts` reads it with `createServerAuth` from
+`@aws-amplifygen3/auth-js/server` (base URL `<backend>/auth`, the
+publishable key is mandatory) and `getUser()`. A small `middleware.ts`
+writes back refreshed session cookies (`setCookies`). Anonymous sign-in does
+not exist in Gen 3, which confirms the guest design below. User ids are
+`text` (what `auth.uid()` returns), never `uuid`.
+
 **Row level security is the backstop and the read path for owners.**
 `authenticated` gets `select` only, on rows of houses they belong to, through
 `private.my_house_ids()` (a `security definer` function, which avoids the
@@ -383,7 +392,9 @@ object with `Range` support (needed for audio on iPhone) and private cache
 headers. No presigned URLs, so no bucket CORS and no expiring links mid-walk.
 
 If the free plan cannot attach a bucket, the same two routes store bytes in a
-`media` table instead; nothing else changes.
+`media` table instead (its own, later migration); nothing else changes.
+Locally, `BUCKET_NAME`, `BUCKET_REGION` and `AWS_PROFILE` are set by hand,
+because the skill's `var download` needs a deployed app.
 
 Voice is recorded with `MediaRecorder`, preferring `audio/mp4` then
 `audio/webm;codecs=opus`. The original file is kept. A plain file picker is
@@ -401,12 +412,16 @@ with the same pin count.
 
 ### Keeping the backend awake
 
-The free plan pauses a backend that is unused for 7 days, and the demo makes
-no backend call by design. `/api/health` runs one real database query and
-returns its status. The owner sets a free external monitor to call it daily
-and alert on failure (owner-todo), and the README has a resume runbook. The
-cloud house screen polls every 30 seconds only while the tab is visible and
-backs off on errors, to protect the monthly compute allowance.
+The free plan pauses the whole backend when it has not been used for 7 days,
+or when the month's compute allowance runs out (then it stays paused until
+the 1st). The demo makes no backend call by design. `/api/health` runs one
+real database query and returns its status; the owner points a free external
+monitor at it daily. The Amplify skill does not define what counts as use, so
+this lowers the risk but does not remove it: the README has a resume runbook
+(`aws amplifygen3 app get` to see the status, `aws amplifygen3 backend
+resume`, wait for READY). The database accrues compute hours while idle, so
+the cloud house screen polls every 30 seconds only while the tab is visible
+and backs off on errors.
 
 ### Walk-through audio
 
@@ -500,6 +515,8 @@ direction changes.
 
 | Risk | Mitigation |
 |---|---|
+| Only the apps quota increase has been requested; backends, branches, build minutes and concurrent deployments are still 0 | Owner-todo item 2 lists all four with values |
+| Bedrock refused ("Operation not allowed" on the same account for Missed Sales) | Describe stays behind a flag; the demo replay needs no model |
 | No deployable free-plan account by Dec 18 | Everything a judge sees first runs without a backend. Backend work continues on the local Amplify stack. Escalate in owner-todo; deploying the demo-only build needs only hosting quota |
 | Backend paused during judging | Bundled demo, `/api/health` with a daily external ping, resume runbook |
 | Demo voice notes not recorded in time | Owner-todo date Dec 28. The video is gated on it. Until then the demo shows captions and "recording to be added" |
@@ -732,12 +749,22 @@ All paths are relative to the repo root.
 
 **M6**
 
+Built and tested on the build VM, where the Amplify CLI and skill live. The
+VM also runs Missed Sales on the default ports, which must never be stopped,
+so this app's local stack uses its own:
+`PORT=3100 aws amplifygen3 local run --port 3101 --db-port 5433 --gui-port 54333 --mail-port 8026`.
+Migrations are created with `aws amplifygen3 local migration create
+--description "..."`, types with `aws amplifygen3 local gen-types
+--output-file src/db.types.ts`, and policies are audited with
+`aws amplifygen3 local db lint --schema public,private`.
+
 *   `migrations/<timestamp>_create_core_tables.sql` (Create): six tables
     (seven if media falls back to the database), indexes,
     `private.my_house_ids()`, select-only policies, grants.
 *   `src/lib/backend.ts`, `src/lib/useSession.ts` (Create): browser client
     with a cookie session store; returns `null` when the variables are
     absent.
+*   `src/middleware.ts` (Create): refreshes session cookies.
 *   `src/lib/server/admin.ts`, `caller.ts`, `authorise.ts` + test,
     `secrets.ts` + test, `validate.ts` + test, `media.ts` (Create).
 *   `src/app/api/houses/route.ts`, `houses/[id]/route.ts`,
