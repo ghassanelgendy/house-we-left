@@ -1,0 +1,32 @@
+# Secrets
+.env
+.env.*
+!.env.example
+.secrets/
+*.pem
+
+# Dependencies and build output
+node_modules/
+/.next/
+/out/
+/build
+/dist
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+/.amplify/
+/amplify.local.json
+
+# Source material: other entrants' names and the organiser's text
+docs/reference/
+
+# OS and local tool state
+.DS_Store
+.impeccable/
+.taste-skill/
+.claude/
+npm-debug.log*
+
+# EGM working files
+egm_lite_*
+*_report.md
