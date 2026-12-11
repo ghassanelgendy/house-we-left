@@ -313,12 +313,12 @@ the join page and in contested rooms, in the demo too.
 The model never returns coordinates. `/api/describe` sends the description to
 `amazon.nova-lite-v1:0` in `eu-north-1` with one forced tool whose input
 schema is the `RoomGraph`. The server validates with `validateRoomGraph`,
-retries once with the error list inside one overall deadline of 14 seconds,
+retries once with the error list inside one overall deadline of 20 seconds (no retry when under 4 seconds remain),
 then returns the graph. The browser runs `placeRooms`. The wizard produces the
 same graph type, so wizard and model share one code path after the graph.
 
-Limits: description at most 2,000 characters; signed-in owners only (not
-guests, not local mode); 5 calls per user per day and 150 per day overall,
+Limits: description at most 2,000 characters; signed-in accounts only (not
+guests, not local mode); 10 calls per user per day and 150 per day overall,
 enforced by one atomic "insert or add one if below the limit" statement on the
 `usage` table; results cached by a hash of the description. The prompt
 includes the Egyptian Arabic glossary from research file 03 and states that

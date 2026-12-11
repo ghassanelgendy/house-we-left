@@ -1,0 +1,43 @@
+{
+  "_provenance": "Hand-written in the exact Bedrock Converse output shape. No model call produced this file. It shows the answer the prompt asks for on a messy description: the kitchen is mentioned twice but listed once, and a side the person does not remember is \"unknown\".",
+  "_input": {
+    "locale": "en",
+    "text": "ok so you come in and there's a little corridor. kitchen on the right. then the living room, I think it was ahead, it was big and had a window onto the street. my bedroom was off the living room but honestly I don't remember which side. oh and the kitchen!! the kitchen had a door out to a tiny balcony at the back."
+  },
+  "output": {
+    "message": {
+      "role": "assistant",
+      "content": [
+        { "text": "Recording the rooms." },
+        {
+          "toolUse": {
+            "toolUseId": "tooluse_handwritten_messy",
+            "name": "record_rooms",
+            "input": {
+              "language": "en",
+              "entranceRoomId": "r1",
+              "rooms": [
+                { "id": "r1", "name": "little corridor", "kind": "hall", "size": "small", "shape": "long" },
+                { "id": "r2", "name": "kitchen", "kind": "kitchen", "size": "unknown", "shape": "unknown" },
+                { "id": "r3", "name": "living room", "kind": "living", "size": "large", "shape": "unknown" },
+                { "id": "r4", "name": "my bedroom", "kind": "bedroom", "size": "unknown", "shape": "unknown" },
+                { "id": "r5", "name": "tiny balcony", "kind": "balcony", "size": "tiny", "shape": "unknown" }
+              ],
+              "relations": [
+                { "from": "r1", "to": "r2", "direction": "right", "connects": "unknown", "evidence": "kitchen on the right" },
+                { "from": "r1", "to": "r3", "direction": "ahead", "connects": "unknown", "evidence": "then the living room, I think it was ahead" },
+                { "from": "r3", "to": "r4", "direction": "unknown", "connects": "unknown", "evidence": "my bedroom was off the living room but honestly I don't remember which side" },
+                { "from": "r2", "to": "r5", "direction": "ahead", "connects": "door", "evidence": "the kitchen had a door out to a tiny balcony at the back" }
+              ],
+              "unclear": [
+                "Which side of the living room the bedroom is on.",
+                "Whether the living room is really straight ahead."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "stopReason": "tool_use"
+}

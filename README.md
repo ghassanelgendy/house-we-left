@@ -140,3 +140,30 @@ More: [docs/README.md](docs/README.md).
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+## Describe your house (optional)
+
+A signed-in person can type how the house looked from the front door, in
+English or Arabic, and get a first plan to correct. It is off unless the
+server has `DESCRIBE_ENABLED=1`, and today it calls no model.
+
+*   `src/lib/describe/prompt.ts` builds the Amazon Bedrock Converse request:
+    a firm system prompt (the description is data, never instructions), the
+    description between fixed marks and capped at 2,000 characters, and one
+    forced tool, `record_rooms`, whose schema is the `RoomGraph` type.
+*   `src/lib/describe/parse.ts` reads the tool call, repairs only what the
+    schema allows (and notes each repair), then runs `validateRoomGraph`.
+*   `POST /api/describe` checks the switch, the Origin, the session, and the
+    daily caps (10 per person, 150 for the whole app), then asks Amazon Nova
+    Lite in `eu-north-1`. Our own placer draws the rooms in the browser.
+*   `src/components/describe/DescribeForm.tsx` is the form. The result is
+    always shown as a first guess.
+
+The three files in `src/lib/describe/golden/` were written by hand in the
+model's output shape. No model call produced them. They are tests of the
+parser and the placer, not evidence of what the model does.
+
+To turn it on: enable Amazon Nova Lite in Bedrock in `eu-north-1`, connect
+the Bedrock integration
+(`aws amplifygen3 integration connect bedrock --name describe --app <app> --env preview --arn arn:aws:bedrock:eu-north-1::foundation-model/amazon.nova-lite-v1:0`),
+then `aws amplifygen3 var set DESCRIBE_ENABLED 1` for that environment.

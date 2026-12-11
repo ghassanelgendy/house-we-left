@@ -44,6 +44,7 @@ and "aha" moments on the day they happen; the article needs them.
 | 2026-12-11 | The 200 MB cap counts a byte counter on the house, raised before storing and lowered only after a delete succeeds | Simplest way to make files orphaned by a failed request still count, without listing S3 |
 | 2026-12-11 | A typed name already used in the house answers 409; only choosing from the list replaces a secret. The list shows the house's relatives from every link | Prevents silent takeover by typing someone's name, while a relative whose old link was switched off can still come back |
 | 2026-12-11 | Moving a local house never deletes it unless every pin id reads back from the account; pins whose file is gone move as words with a note; a 409 id is replaced by a new one | The old count check let a move drop memories and then delete the only copy |
+| 2026-12-11 | M7 "Describe your house" is built behind `DESCRIBE_ENABLED=1` and calls no model yet: forced `record_rooms` tool on Nova Lite, a parser that only repairs what the schema allows (and notes each repair), one retry inside 20 s, 10 calls per user and 150 per day through `bump_usage`, signed-in users only. The three golden responses are hand-written in the Converse output shape and say so | Bedrock Converse is refused on the account; the real `ConverseCommand` call is wired in `src/lib/server/bedrock.ts` but has never run. Everything up to the model call is tested with saved responses |
 
 ## Aha moments
 

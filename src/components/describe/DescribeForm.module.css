@@ -1,0 +1,22 @@
+.form { display: grid; gap: 18px; inline-size: 100%; max-inline-size: 46ch; }
+.body { display: grid; gap: 10px; }
+
+.label { font-weight: 500; text-align: start; }
+.hint { color: var(--paper-muted); text-align: start; }
+
+/* .field is sized for one line; a textarea needs room to write. */
+.text {
+  min-block-size: 10em; padding-block: 12px; line-height: 1.5;
+  resize: vertical; font-size: max(16px, 1em);
+}
+
+.counter { color: var(--paper-muted); font-size: max(16px, var(--step-small)); text-align: start; }
+.over { font-weight: 500; text-align: start; }
+
+.guess { text-align: start; }
+
+.row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-block-start: 6px; }
+
+.status { text-align: start; }
+.status:empty { display: none; }
+.error { font-weight: 500; text-align: start; }

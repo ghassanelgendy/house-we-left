@@ -1,0 +1,41 @@
+{
+  "_provenance": "Hand-written in the exact Bedrock Converse output shape. No model call produced this file.",
+  "_input": {
+    "locale": "en",
+    "text": "The front door opens into a narrow hallway. The living room is on the left, open to the hallway, and the kitchen is through a door at the far end of the living room. On the right of the hallway is the bathroom. At the end of the hallway, straight ahead, are the two bedrooms: the big one on the left and the small one on the right."
+  },
+  "output": {
+    "message": {
+      "role": "assistant",
+      "content": [
+        {
+          "toolUse": {
+            "toolUseId": "tooluse_handwritten_two_bedroom",
+            "name": "record_rooms",
+            "input": {
+              "language": "en",
+              "entranceRoomId": "r1",
+              "rooms": [
+                { "id": "r1", "name": "hallway", "kind": "hall", "size": "medium", "shape": "narrow" },
+                { "id": "r2", "name": "living room", "kind": "living", "size": "large", "shape": "unknown" },
+                { "id": "r3", "name": "kitchen", "kind": "kitchen", "size": "unknown", "shape": "unknown" },
+                { "id": "r4", "name": "bathroom", "kind": "bathroom", "size": "small", "shape": "unknown" },
+                { "id": "r5", "name": "big bedroom", "kind": "bedroom", "size": "large", "shape": "unknown" },
+                { "id": "r6", "name": "small bedroom", "kind": "bedroom", "size": "small", "shape": "unknown" }
+              ],
+              "relations": [
+                { "from": "r1", "to": "r2", "direction": "left", "connects": "open", "evidence": "The living room is on the left, open to the hallway" },
+                { "from": "r2", "to": "r3", "direction": "ahead", "connects": "door", "evidence": "the kitchen is through a door at the far end of the living room" },
+                { "from": "r1", "to": "r4", "direction": "right", "connects": "unknown", "evidence": "On the right of the hallway is the bathroom" },
+                { "from": "r1", "to": "r5", "direction": "ahead", "connects": "unknown", "evidence": "straight ahead, are the two bedrooms: the big one on the left" },
+                { "from": "r5", "to": "r6", "direction": "right", "connects": "none", "evidence": "the small one on the right" }
+              ],
+              "unclear": ["Whether the bedrooms open onto the hallway or onto each other."]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "stopReason": "tool_use"
+}

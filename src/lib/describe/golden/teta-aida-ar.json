@@ -1,0 +1,137 @@
+{
+  "_provenance": "Hand-written in the exact Bedrock Converse output shape. No model call produced this file. The tool input is the room graph from src/demo/description.ts.",
+  "_input": {
+    "locale": "ar",
+    "text": "أول ما تدخل من باب الشقة تلاقي الصالة قدامك، طويلة شوية. على شمالك المطبخ، ومن جوه المطبخ على الشمال الكرار الصغير اللي كنت بشيل فيه المربى والسمنة. على يمينك الصالون الكبير بتاع الضيوف. وفي آخر الصالة قدامك الحمام، على شماله أوضتي وفيها البلكونة، وعلى يمينه أوضة العيال."
+  },
+  "output": {
+    "message": {
+      "role": "assistant",
+      "content": [
+        {
+          "toolUse": {
+            "toolUseId": "tooluse_handwritten_teta_aida",
+            "name": "record_rooms",
+            "input": {
+              "language": "ar",
+              "entranceRoomId": "r1",
+              "rooms": [
+                {
+                  "id": "r1",
+                  "name": "الصالة",
+                  "kind": "hall",
+                  "size": "medium",
+                  "shape": "long"
+                },
+                {
+                  "id": "r2",
+                  "name": "المطبخ",
+                  "kind": "kitchen",
+                  "size": "medium",
+                  "shape": "square"
+                },
+                {
+                  "id": "r3",
+                  "name": "الكرار",
+                  "kind": "storage",
+                  "size": "tiny",
+                  "shape": "square"
+                },
+                {
+                  "id": "r4",
+                  "name": "الصالون",
+                  "kind": "living",
+                  "size": "large",
+                  "shape": "square"
+                },
+                {
+                  "id": "r5",
+                  "name": "الحمام",
+                  "kind": "bathroom",
+                  "size": "tiny",
+                  "shape": "long"
+                },
+                {
+                  "id": "r6",
+                  "name": "أوضتي",
+                  "kind": "bedroom",
+                  "size": "medium",
+                  "shape": "square"
+                },
+                {
+                  "id": "r7",
+                  "name": "البلكونة",
+                  "kind": "balcony",
+                  "size": "tiny",
+                  "shape": "wide"
+                },
+                {
+                  "id": "r8",
+                  "name": "أوضة العيال",
+                  "kind": "bedroom",
+                  "size": "medium",
+                  "shape": "square"
+                }
+              ],
+              "relations": [
+                {
+                  "from": "r1",
+                  "to": "r2",
+                  "direction": "left",
+                  "connects": "door",
+                  "evidence": "على شمالك المطبخ"
+                },
+                {
+                  "from": "r1",
+                  "to": "r4",
+                  "direction": "right",
+                  "connects": "door",
+                  "evidence": "على يمينك الصالون الكبير"
+                },
+                {
+                  "from": "r1",
+                  "to": "r5",
+                  "direction": "ahead",
+                  "connects": "door",
+                  "evidence": "وفي آخر الصالة قدامك الحمام"
+                },
+                {
+                  "from": "r2",
+                  "to": "r3",
+                  "direction": "left",
+                  "connects": "door",
+                  "evidence": "ومن جوه المطبخ على الشمال الكرار الصغير"
+                },
+                {
+                  "from": "r5",
+                  "to": "r6",
+                  "direction": "left",
+                  "connects": "unknown",
+                  "evidence": "على شماله أوضتي"
+                },
+                {
+                  "from": "r5",
+                  "to": "r8",
+                  "direction": "right",
+                  "connects": "unknown",
+                  "evidence": "وعلى يمينه أوضة العيال"
+                },
+                {
+                  "from": "r6",
+                  "to": "r7",
+                  "direction": "unknown",
+                  "connects": "door",
+                  "evidence": "أوضتي وفيها البلكونة"
+                }
+              ],
+              "unclear": [
+                "Which wall of the bedroom the balcony is on."
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "stopReason": "tool_use"
+}
