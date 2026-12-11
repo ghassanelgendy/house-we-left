@@ -11,6 +11,7 @@ import { account } from "./dict/account.ts";
 import { share } from "./dict/share.ts";
 import { describe } from "./dict/describe.ts";
 import { privacy } from "./dict/privacy.ts";
+import { keep } from "./dict/keep.ts";
 
 /**
  * Each feature area owns one file in ./dict with the shape
@@ -20,7 +21,7 @@ import { privacy } from "./dict/privacy.ts";
 export type Dict = { en: Record<string, string>; ar: Record<string, string> };
 
 const areas: Record<string, Dict> = {
-  common, landing, walk, layers, editor, wizard, pins, build, account, share, describe, privacy,
+  common, landing, walk, layers, editor, wizard, pins, build, account, share, describe, privacy, keep,
 };
 
 export function translate(

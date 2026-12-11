@@ -1,0 +1,88 @@
+/* ---------- The Keep tab ---------- */
+
+.stage { display: grid; place-items: center; }
+
+.panel { display: grid; gap: 40px; }
+.panel > * { min-inline-size: 0; }
+.lead { font-size: var(--step-lead); line-height: 1.3; text-align: start; }
+
+.block { display: grid; gap: 14px; justify-items: start; }
+.block > * { min-inline-size: 0; max-inline-size: 100%; }
+.heading { font-size: var(--step-lead); line-height: 1.1; text-align: start; }
+
+.field { display: grid; gap: 6px; inline-size: 100%; }
+
+.stack { display: grid; gap: 12px; justify-items: start; inline-size: 100%; }
+.status { color: var(--paper-muted); }
+.status:empty, .error:empty { display: none; }
+.error { color: #8a2a1f; font-weight: 500; }
+
+.confirm { display: grid; gap: 10px; inline-size: 100%; justify-items: start; }
+.confirm > :global(.field) { margin-block-start: 2px; }
+.label { display: block; }
+.titleToType { font-weight: 500; overflow-wrap: anywhere; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-block-start: 6px; }
+.danger { background: #8a2a1f; color: var(--paper); }
+.danger[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+
+:global([dir="rtl"]) .lead { line-height: 1.6; }
+
+/* ---------- The print page ---------- */
+
+.printPage {
+  min-block-size: 100svh;
+  padding: var(--margin);
+  display: grid; gap: 24px; justify-items: center; align-content: start;
+}
+.screenOnly { display: grid; gap: 16px; inline-size: 100%; max-inline-size: 210mm; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; }
+.bar :global(.text-button) { display: inline-flex; align-items: center; }
+.printBar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+
+/* The sheet looks like the paper it prints on: white, A4 wide, 12 mm in. */
+.sheet {
+  inline-size: 100%; max-inline-size: 210mm;
+  padding: clamp(16px, 4vw, 12mm);
+  background: #ffffff; color: #161c1a;
+  display: grid; gap: 7mm; align-content: start;
+}
+.sheet > * { min-inline-size: 0; }
+
+.sheetHead { display: grid; gap: 6px; }
+.sheetTitle { font-size: clamp(2rem, 1.5rem + 2.4vw, 3.25rem); text-align: start; text-wrap: balance; }
+.sheetMeta { display: flex; flex-wrap: wrap; gap: 0 1.5em; color: #4d5450; }
+
+.sheetPlan { display: flex; justify-content: center; }
+.sheetPlan svg { display: block; inline-size: 100%; block-size: auto; max-block-size: 60svh; }
+
+.sheetRooms { display: grid; gap: 10px; }
+.sheetHeading { font-size: var(--step-lead); line-height: 1.1; text-align: start; }
+.roomList {
+  list-style: none; margin: 0; padding: 0;
+  columns: 2 16rem; column-gap: 8mm;
+}
+.roomList li { break-inside: avoid; display: grid; padding-block-end: 8px; }
+.roomName { font-weight: 500; }
+.roomLine { color: #4d5450; }
+
+.sheetFoot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
+.qr { margin: 0; display: flex; align-items: center; gap: 16px; min-inline-size: 0; }
+.qrCode { flex: none; inline-size: 30mm; block-size: 30mm; }
+.qrCode svg { display: block; inline-size: 100%; block-size: 100%; }
+.qr figcaption { display: grid; gap: 4px; min-inline-size: 0; }
+.shareUrl { font-size: var(--step-small); color: #4d5450; overflow-wrap: anywhere; text-align: start; }
+.madeWith { color: #4d5450; font-size: var(--step-small); }
+
+@media print {
+  .screenOnly { display: none; }
+  .printPage { display: block; padding: 0; min-block-size: 0; }
+  .sheet { max-inline-size: none; padding: 0; gap: 5mm; }
+  .sheetTitle { font-size: 26pt; }
+  .sheetMeta, .roomLine { font-size: 10.5pt; }
+  .sheetPlan svg { max-block-size: 140mm; }
+  .sheetHeading { font-size: 15pt; }
+  .roomList { font-size: 11pt; columns: 2; }
+  .roomList li { padding-block-end: 4px; }
+  .sheetFoot { break-inside: avoid; }
+  .madeWith, .shareUrl { font-size: 9pt; }
+}

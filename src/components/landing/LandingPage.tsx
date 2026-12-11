@@ -301,6 +301,15 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <Link className={styles.link} href="/demo">
               {t("footDemo")}
             </Link>
+            <Link className={styles.link} href="/build">
+              {t("footBuild")}
+            </Link>
+            <Link className={styles.link} href="/sign-in">
+              {t("footSignIn")}
+            </Link>
+            <Link className={styles.link} href="/privacy">
+              {t("footPrivacy")}
+            </Link>
             <LanguageSwitch />
           </nav>
           <p className={styles.footRight}>{t("footRight")}</p>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Replay } from "@/components/describe/Replay";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { KeepPanel } from "@/components/keep/KeepPanel";
 import { Layers } from "@/components/layers/Layers";
 import { Walk } from "@/components/walk/Walk";
 import type { House, Locale, Pin, RoomGraph } from "@/lib/plan/types";
@@ -80,7 +81,8 @@ type Load =
 
 /**
  * The one screen for a house, whatever keeps it: tabs Walk and Layers, plus
- * "How it started" for the demo and any tabs the page adds.
+ * "How it started" for the demo, any tabs the page adds, and Keep (print,
+ * download, delete) last.
  */
 export function HouseScreen({
   houseId, mode, initialTitle, localize, replay, extraTabs, initialTab, back, renderTitle, note, renderProblem,
@@ -140,6 +142,8 @@ export function HouseScreen({
   const tabs: { id: string; label: string }[] = [
     ...BUILT_IN.filter((item) => item.id !== "started" || replay !== undefined),
     ...(extraTabs ?? []).map(({ id, label }) => ({ id, label })),
+    // Print, download and delete: last, for every kind of house.
+    { id: "keep", label: "common.tabKeep" },
   ];
   const current = tab !== null && tabs.some((item) => item.id === tab) ? tab : "walk";
   const choose = (id: string) => {
@@ -225,6 +229,16 @@ export function HouseScreen({
       <main>
         {extra ? (
           extra.render({ ...ctx, header, panel })
+        ) : current === "keep" ? (
+          <KeepPanel
+            house={house}
+            store={store}
+            locale={locale}
+            memberId={memberId}
+            localize={localize}
+            header={header}
+            panel={panel}
+          />
         ) : current === "layers" ? (
           <Layers key={house.id} house={house} locale={locale} localize={localize} panel={panel} memberId={memberId}>
             {header}

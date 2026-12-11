@@ -1,0 +1,104 @@
+"use client";
+
+import Link from "next/link";
+import { useId, useState } from "react";
+import type { ReactNode } from "react";
+import { useNames } from "@/components/house/names";
+import type { Localize, PanelProps } from "@/components/house/names";
+import { useT } from "@/components/i18n/LocaleProvider";
+import { PlanView } from "@/components/plan/PlanView";
+import type { House, Locale } from "@/lib/plan/types";
+import type { HouseStore } from "@/lib/store/types";
+import { printHref, printedVersion, validShareUrl } from "./bundle";
+import { DeleteHouse } from "./DeleteHouse";
+import { ExportButton } from "./ExportButton";
+import styles from "./keep.module.css";
+
+export interface KeepPanelProps {
+  house: House;
+  store: HouseStore;
+  locale: Locale;
+  memberId: string | null;
+  localize?: Localize;
+  /** Title and tabs, at the top of the reading column. */
+  header: ReactNode;
+  panel: PanelProps;
+}
+
+/**
+ * The Keep tab: print the plan, download everything, delete the house.
+ * A read-only house (the demo) gets the first two only; deleting is for the
+ * person who made the house.
+ */
+export function KeepPanel({ house, store, locale, memberId, localize, header, panel }: KeepPanelProps) {
+  const t = useT();
+  const names = useNames(house, locale, localize);
+  const shareId = useId();
+  const [share, setShare] = useState("");
+  const version = printedVersion(house, memberId);
+  const me = house.members.find((m) => m.id === memberId);
+  const canDelete = !store.readOnly && (store.mode === "local" || me?.role === "owner");
+  const askForShare = store.mode === "cloud" && me?.role === "owner";
+  const goodShare = askForShare && typeof window !== "undefined" ? validShareUrl(share, window.location.origin) : null;
+
+  return (
+    <div className="split">
+      <div className={`split-stage ${styles.stage}`}>
+        {version ? (
+          <PlanView plan={version.plan} locale={locale} roomLabel={names.room} />
+        ) : null}
+      </div>
+
+      <div className="split-column">
+        {header}
+        <div className={styles.panel} {...panel}>
+          <p className={styles.lead}>{t("keep.intro")}</p>
+
+          <section className={styles.block} aria-labelledby="keep-print">
+            <h2 id="keep-print" className={styles.heading}>{t("keep.printTitle")}</h2>
+            <p>{t("keep.printBody")}</p>
+            {askForShare ? (
+              <div className={styles.field}>
+                <label htmlFor={shareId}>{t("keep.shareLabel")}</label>
+                <input
+                  id={shareId}
+                  className="field"
+                  type="url"
+                  dir="ltr"
+                  inputMode="url"
+                  autoComplete="off"
+                  value={share}
+                  onChange={(e) => setShare(e.target.value)}
+                  aria-describedby={`${shareId}-hint`}
+                />
+                <p id={`${shareId}-hint`} className={styles.status}>
+                  {share.trim() !== "" && !goodShare ? t("keep.shareInvalid") : t("keep.shareHint")}
+                </p>
+              </div>
+            ) : null}
+            <Link className="action" href={printHref(house, store.mode, version?.memberId, goodShare ?? undefined)}>
+              {t("keep.printLink")}
+            </Link>
+          </section>
+
+          <section className={styles.block} aria-labelledby="keep-download">
+            <h2 id="keep-download" className={styles.heading}>{t("keep.downloadTitle")}</h2>
+            <p>{t("keep.downloadBody")}</p>
+            <ExportButton house={house} store={store} />
+          </section>
+
+          {canDelete ? (
+            <section className={styles.block} aria-labelledby="keep-delete">
+              <h2 id="keep-delete" className={styles.heading}>{t("keep.deleteTitle")}</h2>
+              <DeleteHouse house={house} store={store} />
+            </section>
+          ) : null}
+
+          <p>
+            <Link className="text-button" href="/privacy">{t("keep.privacyLink")}</Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

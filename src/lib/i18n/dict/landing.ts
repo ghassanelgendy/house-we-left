@@ -117,6 +117,9 @@ export const landing: Dict = {
     footWhat: "A family memory tool",
     footLabel: "Footer",
     footDemo: "Example house",
+    footBuild: "Rebuild your house",
+    footSignIn: "Sign in",
+    footPrivacy: "Privacy",
     footRight: "2026 · MIT licence",
   },
   ar: {
@@ -234,6 +237,9 @@ export const landing: Dict = {
     footWhat: "أداة لذاكرة العائلة",
     footLabel: "تذييل الصفحة",
     footDemo: "البيت النموذجي",
+    footBuild: "ابنِ بيتك",
+    footSignIn: "تسجيل الدخول",
+    footPrivacy: "الخصوصية",
     footRight: "2026 · رخصة MIT",
   },
 };
