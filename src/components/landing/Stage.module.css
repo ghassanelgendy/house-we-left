@@ -1,0 +1,188 @@
+/* The stage: Teta Aida's plan on green-black. It stays put while the page reads past it. */
+
+.stage {
+  min-width: 0;
+  background: var(--bg);
+  color: var(--ink);
+  position: sticky;
+  top: 0;
+  order: -1;
+  z-index: 2;
+}
+
+.inner { padding: 12px; }
+
+.planBox {
+  position: relative;
+  height: min(calc(100vw - 24px), 46svh);
+}
+
+.layer { position: absolute; inset: 0; }
+
+/* Everyone's versions: a second drawing in the same frame, crossfaded over the first. */
+.versions { pointer-events: none; opacity: 0; transition: opacity 1400ms ease; }
+.stage[data-state="2"] .versions { opacity: 1; }
+.versions svg g[stroke] { opacity: 0.85; }
+
+.stage :focus-visible { outline-color: var(--accent); }
+
+/* ---------- The dock: what the plan is showing, in words ---------- */
+
+.dock { position: relative; min-height: 112px; margin-top: -22px; padding-inline: 8px; }
+
+.pane { position: absolute; inset: 0 8px; opacity: 0; visibility: hidden; }
+
+/* Without script: the memories of one room, all of them, as plain text. */
+.memory { position: static; opacity: 1; visibility: visible; }
+
+:global([data-js]) .dock { height: 112px; }
+:global([data-js]) .pane { transition: opacity 500ms ease, visibility 0s linear 500ms; }
+:global([data-js]) .memory { position: absolute; opacity: 0; visibility: hidden; }
+:global([data-js]) .stage[data-walk="on"] .memory,
+:global([data-js]) .stage[data-walk="off"]:not([data-state="2"]) .hint,
+:global([data-js]) .stage[data-walk="off"][data-state="2"] .legend {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 120ms, 0s;
+}
+
+.paneTitle { font-size: var(--step-body); font-weight: 500; line-height: 1.25; }
+.paneText { margin-top: 6px; color: var(--ink); max-width: 44ch; }
+
+.count { margin-inline-start: 12px; font-size: var(--step-small); font-weight: 400; color: var(--muted); white-space: nowrap; }
+
+.memoryHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.controls { display: none; gap: 4px; flex: none; }
+:global([data-js]) .controls { display: flex; }
+.count { display: none; }
+:global([data-js]) .count { display: inline; }
+.control {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--step-small);
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), text-decoration-color 180ms ease;
+}
+.control:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) {
+  .control:hover { text-decoration-color: var(--accent); }
+}
+.more { display: none; }
+:global([data-js]) .more { display: inline-block; }
+
+.memories { list-style: none; margin: 0; padding: 0; }
+.item { display: flex; gap: 12px; align-items: flex-start; }
+.item + .item { margin-top: 16px; }
+:global([data-js]) .item:not([data-current]) { display: none; }
+
+.photo { flex: none; width: 64px; height: 48px; object-fit: cover; }
+
+.byline { display: flex; align-items: center; gap: 8px; font-size: var(--step-small); color: var(--muted); }
+.byline i, .people i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+
+.caption { margin-top: 2px; font-size: 1rem; line-height: 1.45; }
+.caption:lang(ar) { line-height: 1.7; }
+:global([data-js]) .stage:not([data-open]) .caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Opened by thumb: the memory unfolds over the top of the reading column, and folds away on scroll. */
+:global([data-js]) .stage[data-open] .memory {
+  inset: 0 -4px auto;
+  min-height: 100%;
+  padding: 0 12px 20px;
+  background: var(--surface);
+  z-index: 1;
+}
+
+.people { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--step-small); }
+.people li { display: flex; align-items: center; gap: 6px; }
+
+/* On the narrowest phones the plan takes the margin, so the smallest room stays a thumb wide. */
+@media (max-width: 380px) {
+  .inner { padding-inline: 4px; }
+  .planBox { height: min(calc(100vw - 8px), 46svh); }
+  .dock { padding-inline: 16px; }
+  .pane { inset: 0 16px; }
+}
+
+/* ---------- Between a phone and a desk: the plan and its words side by side ---------- */
+
+@media (min-width: 600px) {
+  .inner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; padding: 16px 24px; }
+  .planBox { height: 46svh; aspect-ratio: 1; max-width: 60vw; }
+  .dock, :global([data-js]) .dock { height: auto; min-height: 0; margin: 0; padding: 0; }
+  .pane { inset: 0; }
+  .hint, .legend { display: flex; flex-direction: column; justify-content: flex-end; }
+  :global([data-js]) .memory { display: flex; flex-direction: column; justify-content: flex-end; }
+  .memoryHead { flex-wrap: wrap; }
+  .more, :global([data-js]) .more { display: none; }
+  .caption { font-size: var(--step-body); }
+  :global([data-js]) .stage:not([data-open]) .caption { display: block; overflow: visible; }
+  .photo { width: 96px; height: 72px; }
+  .item { flex-direction: column; }
+}
+
+/* ---------- Desk: the fixed half ---------- */
+
+@media (min-width: 900px) {
+  .stage {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    order: 0;
+    align-self: start;
+    height: 100svh;
+  }
+  .inner { display: flex; flex-direction: column; gap: 20px; height: 100%; padding: 32px var(--pad); }
+  .planBox { flex: 1; min-height: 0; height: auto; aspect-ratio: auto; max-width: none; }
+  .dock { flex: none; min-height: 216px; }
+  :global([data-js]) .dock { height: 216px; }
+  .memoryHead { flex-wrap: nowrap; }
+  .item { flex-direction: row; gap: 20px; }
+  .photo { width: 128px; height: 96px; }
+}
+
+/* ---------- Motion: the plan draws itself, the layers fan in, the marker breathes ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .base svg > path { stroke-dasharray: 320; animation: draw 1700ms cubic-bezier(0.76, 0, 0.24, 1) 150ms both; }
+  .base svg > g:not([style]) { animation: appear 900ms ease 1000ms both; }
+  .base svg > g[style] { animation: appear 500ms ease both; }
+  .base svg > g[style] > circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: breathe 2600ms ease-in-out 600ms infinite;
+  }
+
+  .versions svg g[stroke] { transition: transform 1500ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .stage:not([data-state="2"]) .versions svg g[stroke]:nth-of-type(1) { transform: translate(-22px, -14px); }
+  .stage:not([data-state="2"]) .versions svg g[stroke]:nth-of-type(2) { transform: translate(18px, -20px); }
+  .stage:not([data-state="2"]) .versions svg g[stroke]:nth-of-type(3) { transform: translate(-10px, 16px); }
+  .stage:not([data-state="2"]) .versions svg g[stroke]:nth-of-type(4) { transform: translate(24px, 12px); }
+  .stage:not([data-state="2"]) .versions svg g[stroke]:nth-of-type(5) { transform: translate(-26px, 22px); }
+  .versions svg g[stroke]:nth-of-type(2) { transition-delay: 90ms; }
+  .versions svg g[stroke]:nth-of-type(3) { transition-delay: 180ms; }
+  .versions svg g[stroke]:nth-of-type(4) { transition-delay: 270ms; }
+  .versions svg g[stroke]:nth-of-type(5) { transition-delay: 360ms; }
+
+  :global([data-js]) .item[data-current] { animation: settle 450ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+
+/* Pins belong to the walk; the plain plan and the layers are shown without them. */
+.base svg > g:not([style]) > circle { transition: opacity 600ms ease; }
+:global([data-js]) .stage[data-walk="off"] .base svg > g:not([style]) > circle { opacity: 0; }
+
+@keyframes draw { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+@keyframes settle { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

@@ -1,10 +1,11 @@
-import { APP_NAME, TAGLINE } from "@/lib/brand";
+import { cookies } from "next/headers";
+import { LandingPage } from "@/components/landing/LandingPage";
+import { LOCALE_COOKIE } from "@/lib/i18n";
+import type { Locale } from "@/lib/plan/types";
 
-export default function Home() {
-  return (
-    <main style={{ padding: "var(--margin)" }}>
-      <h1 style={{ fontSize: "var(--step-head)" }}>{APP_NAME}</h1>
-      <p style={{ marginTop: 24, maxWidth: "46ch" }}>{TAGLINE}</p>
-    </main>
-  );
+/** The landing page. All of its text is rendered on the server, in the visitor's language. */
+export default async function Home() {
+  const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
+  const locale: Locale = stored === "ar" ? "ar" : "en";
+  return <LandingPage locale={locale} />;
 }

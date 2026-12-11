@@ -1,0 +1,364 @@
+/*
+ * The landing page: "the split stage". A reading column on bone paper beside
+ * the plan on green-black. Five type steps, one pair of margins, square corners.
+ */
+
+.page {
+  --l-head: clamp(2.125rem, 1.45rem + 2.4vw, 3.5rem);
+  --l-display: clamp(2.75rem, 1.5rem + 5vw, 5.5rem);
+  --l-statement: 1.375rem; /* the blueprint's 22px while the statements pass beneath the stage */
+  --pad: clamp(20px, 5vw, 72px);
+  --paper-deep: #d3d2c8;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  background: var(--paper);
+  color: var(--paper-ink);
+  overflow-x: clip;
+}
+
+:where(.page) :focus-visible { outline-color: var(--paper-ink); }
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px; /* taste-skill-ignore: a screen-reader-only heading, not a rule */
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Masthead: the hall tiles and the name ---------- */
+
+.tiles { display: block; }
+.tiles pattern rect { fill: var(--paper-ink); }
+
+.wordmark {
+  padding: 10px var(--pad) 8px;
+  font-size: var(--step-lead);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.masthead .tiles { height: 20px; }
+
+.main { display: flex; flex-direction: column; }
+
+/* ---------- Hero ---------- */
+
+.hero { padding: 16px var(--pad) 28px; }
+
+.h1, .h2 { font-size: var(--l-head); }
+.line { display: block; overflow: clip; padding-block: 0.14em; margin-block: -0.14em; }
+.line > span { display: block; }
+
+.lead { margin-top: 14px; max-width: 40ch; }
+
+.action {
+  margin-top: 16px;
+  transition: transform 140ms var(--ease-out), background-color 180ms ease;
+}
+.action:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .action:hover { background-color: #2c3834; }
+}
+
+.heroNav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; margin-top: 20px; font-size: var(--step-small); }
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: var(--paper-muted);
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .link:hover { text-decoration-color: currentColor; }
+}
+
+/* ---------- How it works: three statements beside the changing plan ---------- */
+
+.how { padding: 72px var(--pad) 24px; scroll-margin-top: 60svh; }
+
+/* The blueprint's small heading: it names the three statements, they do the talking. */
+.howTitle { font-size: var(--step-lead); font-weight: 500; line-height: 1.15; letter-spacing: -0.012em; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step { display: flex; flex-direction: column; justify-content: center; min-height: 52svh; padding-block: 40px; }
+.step > * { max-width: 46ch; }
+.step > .statement { max-width: 22em; }
+.step:first-child { justify-content: flex-start; min-height: 40svh; padding-top: 28px; }
+
+.statement {
+  font-size: var(--l-statement);
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+  transition: color 400ms ease;
+}
+.page[data-js] .step:not([data-active]) .statement { color: var(--paper-muted); }
+.support { margin-top: 12px; }
+
+.agree { margin-top: 56px; max-width: none; }
+.agreeLine { font-size: var(--l-statement); line-height: 1.2; }
+.agreeLine > span { display: block; margin-top: 10px; }
+.figure { display: block; font-size: var(--l-display); font-weight: 400; line-height: 0.95; letter-spacing: -0.02em; }
+.kitchens { margin-top: 24px; }
+.kitchenPlan { width: 100%; padding: 8px; background: var(--bg); color: var(--ink); }
+.kitchenPlan svg g[stroke] { opacity: 0.95; }
+.kitchenPlan svg g[stroke]:nth-of-type(1) { transform: translate(-9px, -9px); }
+.kitchenPlan svg g[stroke]:nth-of-type(2) { transform: translate(5px, -5px); }
+.kitchenPlan svg g[stroke]:nth-of-type(4) { transform: translate(9px, 9px); }
+.kitchenPlan svg g[stroke]:nth-of-type(5) { transform: translate(-5px, 5px); }
+.sides { display: flex; justify-content: space-between; gap: 16px; direction: ltr; margin-top: 10px; }
+.people { display: flex; flex-wrap: wrap; gap: 2px 14px; list-style: none; margin: 0; padding: 0; font-size: var(--step-small); }
+.people li, .byline { display: flex; align-items: center; gap: 6px; }
+.people i, .byline i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.agree .support { margin-top: 20px; max-width: 46ch; }
+
+/* ---------- Showcase: said aloud | drawn. Runs full width over the stage. ---------- */
+
+.show {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+}
+
+.said, .drawn { grid-column: 1; margin: 0; padding-inline: var(--pad); }
+.said {
+  grid-row: 1;
+  min-height: 62svh;
+  padding-block: 72px calc(var(--l-display) + 56px);
+  background: var(--bg);
+  color: var(--ink);
+}
+.saidAr { margin: 0; max-width: 34ch; font-family: var(--font-arabic), serif; font-size: var(--step-lead); line-height: 1.85; }
+.saidEn { margin-top: 24px; max-width: 46ch; color: var(--muted); }
+.saidBy { margin-top: 16px; max-width: 46ch; font-size: var(--step-small); color: var(--muted); }
+
+.drawn {
+  grid-row: 2;
+  min-height: 62svh;
+  padding-block: calc(var(--l-display) + 48px) 72px;
+  background: var(--paper);
+}
+.drawnPlan {
+  --surface: var(--paper-deep);
+  --ink: var(--paper-ink);
+  --muted: var(--paper-muted);
+  --bg: var(--paper);
+  width: min(520px, 100%);
+}
+.note { margin-top: 28px; max-width: 46ch; }
+
+.showTitle {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  z-index: 1;
+  pointer-events: none;
+  font-size: var(--l-display);
+}
+.showA, .showB { grid-column: 1; padding-inline: var(--pad); }
+.showA { grid-row: 1; align-self: end; padding-block-end: 16px; background: var(--bg); color: var(--ink); }
+.showB { grid-row: 2; align-self: start; padding-block-start: 20px; background: var(--paper); color: var(--paper-ink); }
+
+/* ---------- What we keep: a printed menu ---------- */
+
+.keep {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding: 72px 12px;
+  background: var(--surface);
+  scroll-margin-top: 0;
+}
+.sheet { width: min(560px, 100%); padding: 56px 20px 64px; background: var(--paper); color: var(--paper-ink); }
+.sheet .h2 { text-align: center; }
+
+.menu { display: block; width: 100%; margin-top: 44px; border-collapse: collapse; }
+.menu tbody { display: block; }
+.group { display: block; text-align: start; font-size: var(--step-lead); font-weight: 500; line-height: 1.2; }
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(20px, 1fr) max-content;
+  column-gap: 8px;
+  align-items: start;
+  margin-top: 18px;
+}
+.row th, .row td { padding: 0; }
+.name { text-align: start; font-weight: 400; line-height: 1.3; }
+.leader { height: 0.95em; border-bottom: 4px dotted var(--paper-ink); }
+.value { text-align: end; line-height: 1.3; white-space: nowrap; }
+.rowNote { grid-column: 1 / -1; max-width: 36ch; margin-top: 2px; font-size: var(--step-small); color: var(--paper-muted); }
+
+/* ---------- The letter ---------- */
+
+.letter { position: relative; z-index: 3; padding: 96px var(--pad); background: var(--paper); }
+.letter > p { max-width: 46ch; line-height: 1.55; }
+.letter > p + p { margin-top: 1.5em; }
+.mark { padding: 0.08em 0.25em; background: var(--accent); color: var(--accent-ink); }
+.letter > .sign { margin-top: 40px; font-size: var(--step-lead); font-style: italic; line-height: 1.25; }
+.letter > .small { margin-top: 8px; font-size: var(--step-small); color: var(--paper-muted); }
+
+/* ---------- The close: the first step, already open ---------- */
+
+.close {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  min-height: 84svh;
+  padding: 72px var(--pad) 40px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.closeTitle { font-size: var(--l-display); line-height: 0.92; }
+.closeTitle > span { display: block; }
+.closeBody { margin-top: 20px; max-width: 34ch; }
+
+.card { align-self: end; width: 100%; padding: 20px; background: var(--bg); color: var(--ink); }
+.card :focus-visible { outline-color: var(--ink); }
+.cardHead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.cardHead strong { font-size: var(--step-lead); font-weight: 500; line-height: 1.2; }
+.cardHead span { font-size: var(--step-small); color: var(--muted); white-space: nowrap; }
+.cardPlan { position: relative; aspect-ratio: 2 / 1; margin-top: 16px; overflow: clip; }
+.cardPlan svg { position: absolute; inset-inline: 0; bottom: 0; height: auto; }
+.cardRoom { margin-top: 16px; font-weight: 500; }
+.card .byline { margin-top: 6px; font-size: var(--step-small); color: var(--muted); }
+.cardCaption { margin-top: 4px; }
+.cardAction {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 20px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  transition: transform 140ms var(--ease-out), background-color 180ms ease;
+}
+.cardAction:active { transform: scale(0.98); }
+@media (hover: hover) and (pointer: fine) {
+  .cardAction:hover { background-color: #b9d9cd; }
+}
+
+/* ---------- Footer: a single quiet line ---------- */
+
+.footer { position: relative; z-index: 3; background: var(--paper); }
+.footer .tiles { height: 14px; }
+.footLine { display: grid; gap: 4px; padding: 20svh var(--pad) 24px; font-size: var(--step-small); color: var(--paper-muted); }
+.footNav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; color: var(--paper-ink); }
+
+/* ---------- Arabic: Naskh needs more room between lines ---------- */
+
+:global([dir="rtl"]) .h1,
+:global([dir="rtl"]) .h2,
+:global([dir="rtl"]) .closeTitle,
+:global([dir="rtl"]) .showTitle,
+:global([dir="rtl"]) .figure { line-height: 1.3; letter-spacing: 0; }
+:global([dir="rtl"]) .line { padding-block: 0.3em; margin-block: -0.3em; }
+:global([dir="rtl"]) .statement { line-height: 1.5; letter-spacing: 0; }
+:global([dir="rtl"]) .page { line-height: 1.75; letter-spacing: 0; }
+
+/* ---------- From 600px: a little more air ---------- */
+
+@media (min-width: 600px) {
+  .how { scroll-margin-top: 52svh; }
+  .keep { padding: 96px var(--pad); }
+  .sheet { padding: 72px 44px 80px; }
+  .close { padding-top: 96px; }
+  .card { width: min(440px, 100%); padding: 24px; }
+  .footLine { grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 24px; padding-bottom: 30px; }
+  .footRight { text-align: end; }
+}
+
+/* ---------- Between a phone and a desk: the headline beside its sentence ---------- */
+
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .heroText { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+  .heroText .h1 { grid-row: 1 / 3; }
+  .heroText .lead { margin-top: 6px; }
+}
+
+/* ---------- Desk: two halves, the stage in the second ---------- */
+
+@media (min-width: 900px) {
+  .page { --l-statement: clamp(1.75rem, 0.6rem + 1.6vw, 2rem); }
+  .masthead { position: absolute; top: 0; inset-inline-start: 0; z-index: 1; width: 50%; }
+  .masthead .tiles { height: 56px; }
+  .wordmark { padding-top: 36px; }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .hero, .how, .keep, .letter { grid-column: 1; z-index: auto; }
+  .hero { grid-row: 1; display: flex; flex-direction: column; min-height: 100svh; padding: 168px var(--pad) 28px; }
+  .heroText { margin-block: auto; }
+  .lead { margin-top: 36px; }
+  .action { margin-top: 32px; }
+  .heroNav { margin-top: 32px; }
+
+  .how { grid-row: 2; padding-block: 120px 0; scroll-margin-top: 0; }
+  .step { min-height: 66svh; }
+  .step:first-child { min-height: 50svh; padding-top: 40px; }
+  .step:last-child { min-height: 80svh; }
+  .agree { margin-top: 72px; }
+
+  .show { grid-column: 1 / -1; grid-row: 3; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: 90svh; }
+  .said, .drawn { grid-row: 1 / 3; min-height: 0; padding-block: 14svh calc(var(--l-display) + 96px); }
+  .said { grid-column: 1; }
+  .drawn { grid-column: 2; }
+  .showA, .showB { grid-row: 2; align-self: end; padding-block: 0 32px; }
+  .showA { grid-column: 1; justify-self: end; padding-inline: var(--pad) 0.16em; }
+  .showB { grid-column: 2; justify-self: start; padding-inline: 0.16em var(--pad); }
+
+  .keep { grid-row: 4; padding-block: 120px; }
+  .letter { grid-row: 5; padding-block: 160px; }
+
+  .close {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0 24px;
+    min-height: 90svh;
+    padding: 96px var(--pad) 40px;
+  }
+  .closeText { grid-column: 1 / 7; align-self: end; }
+  .card { grid-column: 8 / 13; align-self: center; justify-self: end; }
+  .footLine { padding-top: 30svh; }
+}
+
+/* ---------- Motion: parts arrive in reading order, once ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .page[data-js] .line > span {
+    transform: translateY(112%);
+    animation: rise 900ms var(--ease-expo) forwards;
+    animation-delay: calc(120ms + var(--i) * 90ms);
+  }
+  .page[data-js] .load {
+    opacity: 0;
+    transform: translateY(14px);
+    animation: arrive 600ms var(--ease-out) forwards;
+    animation-delay: calc(200ms + var(--i) * 80ms);
+  }
+
+  .page[data-js] [data-reveal] {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 700ms var(--ease-out), transform 900ms var(--ease-expo);
+    transition-delay: calc(var(--i, 0) * 80ms);
+  }
+  /* A row of the menu is set quickly; a drawing settles; the open door comes up from below. */
+  .page[data-js] .row[data-reveal] { transform: translateY(10px); transition-duration: 450ms, 550ms; transition-delay: calc(var(--i, 0) * 60ms); }
+  .page[data-js] .drawnPlan[data-reveal],
+  .page[data-js] .kitchens[data-reveal] { transform: scale(0.965); transition-duration: 900ms, 1300ms; }
+  .page[data-js] .card[data-reveal] { transform: translateY(40px); }
+  .page[data-js] [data-reveal][data-in] { opacity: 1; transform: none; }
+}
+
+@keyframes rise { to { transform: none; } }
+@keyframes arrive { to { opacity: 1; transform: none; } }
