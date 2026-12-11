@@ -29,8 +29,8 @@ invented family of five relatives. No real family's data is in this repo.
 | Walk | Step from room to room and read, see and hear what each relative pinned there. |
 | Layers | See everyone's version of the plan at once, and where memories differ. |
 | Build (`/build`) | Draw a plan by answering a few questions, then drag the walls until it feels right. |
-| Share | Send an invite link; relatives type their name and add their version, no account needed. |
-| Keep | Download everything as a ZIP, print the plan, or delete the whole house. |
+| Share | Signed in: make an invite link with a QR code, switch a link off, remove a relative. A relative types their name (no account) and taps "Start my version". The house refreshes every 30 s while it is on screen. |
+| Keep | Print one A4 page (plan, rooms, who remembered what, a QR code to an invite link); download everything as a ZIP made in the browser; delete the whole house by typing its title. The example house offers print and download only. |
 
 ![The Layers tab of the example house: five relatives' outlines over one plan](docs/images/layers.png)
 
@@ -109,6 +109,13 @@ npm run check      # typecheck, lint, unit tests, production build
 npm run smoke      # browser journeys against `next start`, no backend
 node e2e/policies.mjs   # row level security, with the local Amplify stack running
 ```
+
+Last run 2026-12-11: `npm run check` passes with 371 unit tests; the smoke
+test passes 16 of 16 checks (8 journeys at 390x844 and at 1280x800); the
+policy test passes 191 of 191 checks on the local Amplify stack (another
+family and a signed-out caller read nothing, no client writes, guests limited
+to their own pins and version, revoked links lock guests out, mistyped or
+XML uploads refused, every media answer sandboxed).
 
 Unit tests use Node's built-in test runner and sit beside the code as
 `*.test.ts`. The end-to-end scripts are described in

@@ -51,6 +51,9 @@ and "aha" moments on the day they happen; the article needs them.
 | 2026-12-11 | M7 "Describe your house" is built behind `DESCRIBE_ENABLED=1` and calls no model yet: forced `record_rooms` tool on Nova Lite, a parser that only repairs what the schema allows (and notes each repair), one retry inside 20 s, 10 calls per user and 150 per day through `bump_usage`, signed-in users only. The three golden responses are hand-written in the Converse output shape and say so | Bedrock Converse is refused on the account; the real `ConverseCommand` call is wired in `src/lib/server/bedrock.ts` but has never run. Everything up to the model call is tested with saved responses |
 | 2026-12-11 | Signed-in houses: a relative's "Start my version" copies the owner's plan (same room keys) or starts empty with the wizard, and is saved at once; the house re-reads every 30 s only while the tab is visible and nothing is unsaved, backing off to 5 minutes on errors; uploads with media time out after 60 s, other calls after 10 s; each refusal has its own page (signed out, link switched off, expired, removed, offline) in both languages | Two reviewers found the cloud house had no Share or Edit tab, so the core family flow could not be done in the app. Polling only while visible keeps the free plan's compute hours down |
 | 2026-12-11 | A security review found that an invited relative could upload a file typed `audio/x+xml` that would run script as the owner. Media types are now an exact allow-list shared by browser and server, with a first-byte check, and every media response is sandboxed | Fixed before any deploy; 191 policy checks now cover it |
+| 2026-12-11 | The Boska font from Fontshare loads after the page renders instead of blocking it | A Fontshare outage hung page load. With the font host blocked the page now loads in 84 ms |
+| 2026-12-11 | Ready to deploy, not deployed: the platform's build command (`npx @aws-amplifygen3/adapter-nextjs`) passes on the build VM, and a production server against the local stack passed sign-in, Origin, upload-size, media-header and Range checks. The deploy waits for the owner's quotas and sign-in (owner-todo 2) | The account's Amplify quotas are 0; proving the build first means deploy day is only account steps ([deploy-day.md](deploy-day.md)) |
+| 2026-12-11 | State at the end of the day: 371 unit tests pass and `npm run check` passes; smoke test 16 of 16 at 390x844 and 1280x800; policy test 191 of 191 on the local Amplify stack. Print, Download everything and Delete are built; signed-in houses have the Share tab, "Start my version", visible-tab refresh and per-reason error pages in English and Arabic | Recorded so the article, video script and checklist quote checked numbers only |
 
 ## Aha moments
 
@@ -70,6 +73,16 @@ and "aha" moments on the day they happen; the article needs them.
     Origin check now accepts it, so production needs no `APP_ORIGINS` unless
     a custom domain is added; preview still does.
 
+*   2026-12-11: the worst bug of the day was found by reading, not by a test.
+    A security reviewer with a fresh context saw that "starts with audio/"
+    lets `audio/x+xml` through, which a browser runs as a page with script
+    on the app's origin. It was caught before any deploy, and the policy test
+    now covers it.
+
+*   2026-12-11: a third-party font host can take the whole page down. When
+    the font host stalled, the page waited for it; loading the font after
+    render made the page independent of it (84 ms with the host blocked).
+
 ## Costs
 
 | Date | Item | Cost |
@@ -84,3 +97,12 @@ and "aha" moments on the day they happen; the article needs them.
     no test asserted the entrance stays clear. Fixed with a keep-out area and
     a stricter plan validator that checks every door sits on a wall the two
     rooms really share; the 300 random-graph test now runs that validator.
+
+*   2026-12-11: five independent reviews in all, including a frontend review
+    of the signed-in house, each from a fresh context. Between them they
+    found and got fixed: a critical stored XSS
+    through media types (before any deploy), a critical path where moving a
+    house to an account could lose media, an open redirect, three ways
+    autosave could overwrite newer work, and smaller issues. Details:
+    [designs/house-we-left-review.md](designs/house-we-left-review.md) and the
+    decisions above.

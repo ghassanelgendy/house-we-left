@@ -1,8 +1,13 @@
 # Article draft: The House We Left
 
-For AWS Builder Center. Draft written 2026-12-11. Everything in square
-brackets is a placeholder the owner must fill or confirm before publishing.
-Delete this header block and two of the three titles before publishing.
+For AWS Builder Center. Draft written 2026-12-11, brought up to date the
+same day with what is built and tested. Everything in square brackets is a
+placeholder the owner must fill or confirm before publishing. Delete this
+header block and two of the three titles before publishing.
+
+Rules for editing: plain words, no marketing words, no emoji. Never claim
+anything that has not been checked. The example family is invented. No
+synthetic or cloned voices.
 
 ## Title options
 
@@ -45,103 +50,110 @@ content.
 
 The site opens on an example: Teta (grandma) Aida's house, a flat in
 Alexandria, as five relatives remember it. **The family, the house and every
-memory in it are invented for the example.** No real family's data is in the app or the repo.
+memory in it are invented for the example.**
 
 **Walk.** Start at the front door and tap "Next room". A marker moves through
 the doors. Each room shows written memories, photos and voice notes with
-captions. The voice plays from your tap, so it works on phones.
-
-**Walk as someone else.** Mid-walk, switch to Karim's version. The walls
-glide to where he remembers them.
+captions. Mid-walk, switch to Karim's version: the walls glide to where he
+remembers them.
 
 **Layers.** All versions are lined up on the front door as coloured outlines.
 For each room the app takes the median rectangle across versions; a version
 agrees when its room covers at least half of it. The result reads "3 of 5
 remember the kitchen here". A pantry only Teta Aida drew is kept and marked
-"Only Teta Aida remembers this room". Nobody is corrected.
-
-**Questions.** The biggest disagreements become neutral questions, such as
-"Karim and Mona remember the kitchen on different sides of the entrance
-hall. Where was it for you?"
-
-**How it started.** The grandmother's description, in Egyptian Arabic, is
-drawn into rooms in your browser from a saved, clearly labelled room graph.
+"Only Teta Aida remembers this room". Nobody is corrected. The biggest
+differences become neutral questions for the next family call.
 
 **Build your own.** A wizard asks one question at a time: the first room from
-the front door, what is next to it, to the left or further in. An editor
-then lets you drag, resize, rename and undo, by touch or keyboard. A voice
-note needs a tick confirming the speaker agreed. The house stays in your
-browser, with no account.
+the front door, what is next to it. An editor then lets you drag, resize,
+rename and undo, by touch or keyboard. The house stays in your browser, with
+no account.
 
-**Share.** To bring relatives in, you sign in and send an invite link. A
-relative types their name, with no account, and starts their version as a
-copy of yours. Links expire and can be switched off. [STATUS OF SIGN-IN AND
-INVITES ON THE LIVE APP]
+**Share.** To bring relatives in, you sign in and open the Share tab: an
+invite link with a QR code, a switch to turn a link off, and a way to remove
+a relative. A relative types their name, with no account, and taps "Start my
+version". [AFTER DEPLOY: CONFIRM SIGN-IN AND INVITES WORK ON THE LIVE APP]
 
-Two rules hold everywhere. Every voice is a real recording by a person who
-agreed to it; nothing is synthesised or cloned, including in the demo. And
-anything a model draws is labelled as a first guess.
+**Keep.** Print gives one A4 page: the plan, the rooms, who remembered what,
+and a QR code to an invite link. "Download everything" builds a ZIP in the
+browser. Deleting a house needs its title typed out.
+
+Two rules hold everywhere. Every voice, including in the demo, is a real
+recording by a person who agreed to it; nothing is synthesised. And anything
+a model draws is labelled as a first guess.
 
 ## How it is built
 
-Next.js 16 and React 19 in strict TypeScript, hosted on AWS Amplify Gen 3 on
-the free plan. The plan is my own SVG code: rectangles on a whole-number
-grid, testable without a browser.
-
-Every screen reads a house through one interface: the bundled demo, a house
-in this browser, or a house in the cloud. The demo makes no backend call,
-because the free plan pauses an unused backend after seven days.
+Next.js 16 and React 19 in strict TypeScript, for AWS Amplify Gen 3 on the
+free plan. Every screen reads a house through one interface: the bundled
+demo, a house in this browser, or a house in the cloud.
 
 The cloud part uses the Postgres database in the Amplify backend with row
 level security. Signed-in users may only read, and only houses they belong
-to, through a `security definer` helper, `private.my_house_ids()`. A policy
-on the members table that reads the members table would recurse. No client
+to, through a `security definer` helper, `private.my_house_ids()`. No client
 role can insert, update or delete. Every write goes through a route handler
-that resolves the caller, asks one `authorise(caller, action, target)`
-function, and validates the whole plan with the editor's validator. A test
-script signs up two users and checks neither can read or change the other's
-house. Media goes through the app into an S3 bucket. [CONFIRM: S3 BUCKET, OR
-THE DATABASE FALLBACK IF THE FREE PLAN COULD NOT ATTACH ONE]
+that asks one `authorise(caller, action, target)` function and validates the
+whole plan.
 
-To describe a house in words, Amazon Bedrock with Nova Lite returns a room
-graph: rooms, and how they relate. My code places the rooms. The model never
-draws a wall. The placer is tested on 300 random graphs: no overlaps, every
-room reachable, same input same output. [STATUS OF THE LIVE DESCRIBE FEATURE
-ON THE FREE PLAN]
+A policy test runs 191 checks against a local copy of the Amplify stack, and
+all pass. Another family and a signed-out caller read nothing. A guest can
+change only their own pins and version, and a revoked link locks them out.
+An upload typed as XML, or whose first bytes do not match its type, is
+refused. Photos and voice notes, at most 4 MB each, go through the app into
+a database table, because Gen 3 has no storage feature.
 
-There is no speech-to-text: Amazon Transcribe is not on the free plan, so
-families type captions.
+To describe a house in words, the app asks Amazon Bedrock, Nova Lite,
+through Converse with a forced tool, for a room graph: rooms, and how they
+relate. My code places the rooms, so the model never draws a wall. This
+feature is built but has never run: the AWS account refuses Bedrock,
+so it stays switched off. The example's room list was written by hand in
+the model's format, and the page says so.
+
+Also: 371 unit tests, and a browser test of 16 journeys at phone and desktop
+sizes.
 
 ## How I used the AWS Amplify skill
 
 I read the Amplify skill from the AWS Agent Toolkit before designing. Its
-reference files told me Gen 3 has no storage feature (so my own S3 bucket),
-no realtime (so polling), a 6 MB request cap, and the RLS helper pattern
-above. For the backend I used it again: a second local stack on other ports,
-migration rules, cookie sessions read with `createServerAuth`, S3 and Bedrock
-integration commands, and how to resume a paused backend. [ADD: SKILL USE
-DURING DEPLOY, WITH THE COMMANDS USED]
+reference files told me Gen 3 has no storage feature, no realtime (so
+polling), a 6 MB request cap, and the RLS helper pattern above. For the
+backend I used it again: migrations, cookie sessions with
+`createServerAuth`, the Bedrock integration commands, and resuming a paused
+backend. Before deploying,
+I ran the platform's own build, `npx @aws-amplifygen3/adapter-nextjs`, and
+checked the production server against the local stack. [DEPLOY: ADD WHAT HAPPENED
+ON DEPLOY DAY, WITH THE COMMANDS USED]
 
 ## The "aha" moment
 
 My first sketch had relatives sign in anonymously, so row level security
 would cover them. The skill showed that Gen 3 has no anonymous sign-in, and
 that `auth.uid()` returns text, not a UUID. Relatives became guests with a
-per-house secret in an HttpOnly cookie, checked in the route handlers, and
-every user id column became text. Learning that from the docs took minutes.
+per-house secret in an HttpOnly cookie, and every user id column became
+text. Learning that from the docs took minutes.
 Learning it from a failing build would have cost a day.
+
+The second came from a review. Five separate reviewers, each starting fresh,
+read the code. The security reviewer found that my media check accepted any
+type starting with "audio/". An invited relative could upload a file typed
+`audio/x+xml` that the browser would run as a page, with script, as the
+owner. It was fixed before anything went live: an exact list of types, a
+check of each file's first bytes, and a sandbox on every media answer.
+Other reviews found a way to lose memories when moving a house into an
+account, an open redirect, and three ways autosave could overwrite newer
+work. All were fixed.
 
 ## A tip for the community
 
 If a model has to make anything spatial, let it return a graph and keep the
 geometry in plain code. Models are weak at coordinates. A small deterministic
-placer cannot overlap rooms and can be tested, and the wizard feeds the same
-code path.
+placer cannot overlap rooms and can be tested on hundreds of random graphs.
 
 ## What I learned, and what I would do differently
 
-A reliable demo created a new risk. Since the demo never touches the
-backend, visitors do not keep the free-plan backend awake. The fix is a
+A reliable demo created a new risk. The demo never touches the backend, so
+visitors do not keep it awake, and the free plan pauses an unused backend
+after seven days. The fix is a
 health route that runs one real query, pinged daily from outside.
 
 Green tests are not a correct plan. A reviewer who had not seen the code
@@ -160,8 +172,8 @@ Everything runs on the AWS free plan.
 |---|---|---|
 | Hosting and routes | Amplify Gen 3 hosting | [FROM BILLING CONSOLE] |
 | Database | Postgres in the Amplify backend | [FROM BILLING CONSOLE] |
-| Media | S3, 4 MB per file, 200 MB per house | [FROM BILLING CONSOLE] |
-| Describe a house | Nova Lite, capped at 150 calls a day | [FROM BILLING CONSOLE] |
+| Media | The same database, 4 MB per file, 200 MB per house | [FROM BILLING CONSOLE] |
+| Describe a house | Nova Lite, 150 calls a day at most; switched off | 0 while off |
 | Demo house | Bundled, no backend or model call | 0 |
 
 Total for [PERIOD]: [MONTHLY COST FROM BILLING CONSOLE].
