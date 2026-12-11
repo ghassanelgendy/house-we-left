@@ -78,9 +78,9 @@ test("every write is refused as read_only", async () => {
   assert.deepEqual(await store.getHouse(DEMO_HOUSE_ID), demoHouse);
 });
 
-test("getStore caches the demo store and refuses the other modes for now", () => {
+test("getStore caches the demo store and refuses local on the server and cloud for now", () => {
   assert.equal(getStore("demo"), getStore("demo"));
   assert.equal(getStore("demo").mode, "demo");
-  assert.throws(() => getStore("local"), rejectsWith("invalid"));
+  assert.throws(() => getStore("local"), rejectsWith("offline"));
   assert.throws(() => getStore("cloud"), rejectsWith("invalid"));
 });
