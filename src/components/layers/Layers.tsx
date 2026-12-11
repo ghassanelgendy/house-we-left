@@ -20,6 +20,8 @@ export interface LayersProps {
   /** Rendered at the top of the reading column (title, tabs). */
   children?: ReactNode;
   panel?: PanelProps;
+  /** The member this visitor acts as, if any; used to say "only you" when theirs is the only version. */
+  memberId?: string | null;
 }
 
 /** An outline sits this far inside its room, clear of the front plan's walls (grid units). */
@@ -40,7 +42,7 @@ function agreeKey(agree: number, total: number): string {
 }
 
 /** Every relative's version of the house, one over another, and where they agree. */
-export function Layers({ house, locale, localize, children, panel }: LayersProps) {
+export function Layers({ house, locale, localize, children, panel, memberId }: LayersProps) {
   const t = useT();
   const names = useNames(house, locale, localize);
   const versions = useMemo(() => alignedVersions(house), [house]);
@@ -134,6 +136,15 @@ export function Layers({ house, locale, localize, children, panel }: LayersProps
         <div className={styles.panel} {...panel}>
           {!front ? (
             <p>{t("walk.noPlan")}</p>
+          ) : versions.length === 1 ? (
+            <section className={styles.block}>
+              <h2 className={styles.heading}>{t("layers.title")}</h2>
+              <p>
+                {front.memberId === memberId
+                  ? t("common.layersAlone")
+                  : t("common.layersAloneOther", { name: isolate(frontName) })}
+              </p>
+            </section>
           ) : (
             <>
               <section className={styles.block}>

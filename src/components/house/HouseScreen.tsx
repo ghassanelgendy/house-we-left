@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Replay } from "@/components/describe/Replay";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { Layers } from "@/components/layers/Layers";
 import { Walk } from "@/components/walk/Walk";
-import type { House, RoomGraph } from "@/lib/plan/types";
+import type { House, Locale, Pin, RoomGraph } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
+import { StoreError } from "@/lib/store/types";
 import type { HouseStore } from "@/lib/store/types";
 import type { Localize, PanelProps } from "./names";
 import styles from "./HouseScreen.module.css";
@@ -21,6 +22,28 @@ export interface ReplayData {
   speakerId: string;
 }
 
+/** What a view gets from the screen. */
+export interface HouseContext {
+  house: House;
+  store: HouseStore;
+  locale: Locale;
+  /** The member this visitor acts as, or null. */
+  memberId: string | null;
+  /** Reads the house again (after a change), without showing the loading state. */
+  reload: () => Promise<void>;
+}
+
+/** A tab a page adds after the built-in ones, such as "Edit" for a house kept in this browser. */
+export interface HouseTab {
+  id: string;
+  /** Dictionary key of the tab's label. */
+  label: string;
+  /** The tab's whole view; `header` goes at the top of its reading column, `panel` on its content. */
+  render: (ctx: HouseContext & { header: ReactNode; panel: PanelProps }) => ReactNode;
+}
+
+export type HouseProblem = "missing" | "corrupt" | "error";
+
 export interface HouseScreenProps {
   houseId: string;
   mode: "demo" | "local" | "cloud";
@@ -30,46 +53,78 @@ export interface HouseScreenProps {
   localize?: Localize;
   /** Adds the "How it started" tab. */
   replay?: ReplayData;
+  /** Tabs after Walk and Layers. */
+  extraTabs?: HouseTab[];
+  /** The tab to open first, or a choice made once the house has loaded; Walk when omitted or unknown. */
+  initialTab?: string | ((house: House) => string);
+  /** The link at the top; the front page when omitted. */
+  back?: { href: string; label: string };
+  /** Replaces the plain heading once the house has loaded (for a title edited in place). */
+  renderTitle?: (ctx: HouseContext) => ReactNode;
+  /** Shown under the title. */
+  note?: ReactNode;
+  /** Replaces the whole reading column when the house cannot be shown. */
+  renderProblem?: (problem: HouseProblem, retry: () => void) => ReactNode;
 }
 
-/** Add a tab here and a case in the render below. */
-const TABS = [
+const BUILT_IN = [
   { id: "walk", label: "common.tabWalk" },
   { id: "layers", label: "common.tabLayers" },
   { id: "started", label: "common.tabStarted" },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
 
 type Load =
   | { status: "loading" }
-  | { status: "ready"; house: House; store: HouseStore }
-  | { status: "missing" }
-  | { status: "error" };
+  | { status: "ready"; house: House; store: HouseStore; memberId: string | null }
+  | { status: HouseProblem };
 
-export function HouseScreen({ houseId, mode, initialTitle, localize, replay }: HouseScreenProps) {
+/**
+ * The one screen for a house, whatever keeps it: tabs Walk and Layers, plus
+ * "How it started" for the demo and any tabs the page adds.
+ */
+export function HouseScreen({
+  houseId, mode, initialTitle, localize, replay, extraTabs, initialTab, back, renderTitle, note, renderProblem,
+}: HouseScreenProps) {
   const t = useT();
   const { locale } = useLocale();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<TabId>("walk");
+  /** Null until the house has loaded when the first tab depends on it. */
+  const [tab, setTab] = useState<string | null>(typeof initialTab === "function" ? null : initialTab ?? "walk");
+  const firstTab = useRef(initialTab);
   /** The tab buttons are redrawn with each view, so focus is handed back after a switch. */
   const refocus = useRef(false);
 
+  const read = useCallback(async (): Promise<Load> => {
+    try {
+      const store = getStore(mode);
+      const house = await store.getHouse(houseId);
+      if (!house) return { status: "missing" };
+      const memberId = await store.currentMemberId(houseId).catch(() => null);
+      return { status: "ready", house, store, memberId };
+    } catch (e) {
+      return { status: e instanceof StoreError && e.code === "invalid" ? "corrupt" : "error" };
+    }
+  }, [houseId, mode]);
+
   useEffect(() => {
     let live = true;
-    (async () => {
-      try {
-        const store = getStore(mode);
-        const house = await store.getHouse(houseId);
-        if (live) setLoad(house ? { status: "ready", house, store } : { status: "missing" });
-      } catch {
-        if (live) setLoad({ status: "error" });
-      }
-    })();
+    void read().then((next) => {
+      if (!live) return;
+      setLoad(next);
+      const pick = firstTab.current;
+      if (next.status === "ready" && typeof pick === "function") setTab((was) => was ?? pick(next.house));
+    });
     return () => {
       live = false;
     };
-  }, [houseId, mode, attempt]);
+  }, [read, attempt]);
+
+  const reload = useCallback(async () => {
+    const next = await read();
+    // A failed re-read keeps the house on screen; the next change reads again.
+    if (next.status === "ready") setLoad(next);
+  }, [read]);
 
   useEffect(() => {
     if (!refocus.current) return;
@@ -82,19 +137,23 @@ export function HouseScreen({ houseId, mode, initialTitle, localize, replay }: H
     setAttempt((n) => n + 1);
   };
 
-  const tabs = TABS.filter((item) => item.id !== "started" || replay !== undefined);
-  const choose = (id: TabId) => {
-    if (id === tab) return;
+  const tabs: { id: string; label: string }[] = [
+    ...BUILT_IN.filter((item) => item.id !== "started" || replay !== undefined),
+    ...(extraTabs ?? []).map(({ id, label }) => ({ id, label })),
+  ];
+  const current = tab !== null && tabs.some((item) => item.id === tab) ? tab : "walk";
+  const choose = (id: string) => {
+    if (id === current) return;
     refocus.current = true;
     setTab(id);
   };
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const at = tabs.findIndex((item) => item.id === tab);
+    const at = tabs.findIndex((item) => item.id === current);
     const forward = locale === "ar" ? "ArrowLeft" : "ArrowRight";
-    const back = locale === "ar" ? "ArrowRight" : "ArrowLeft";
+    const backKey = locale === "ar" ? "ArrowRight" : "ArrowLeft";
     const to =
       e.key === forward ? (at + 1) % tabs.length
-      : e.key === back ? (at - 1 + tabs.length) % tabs.length
+      : e.key === backKey ? (at - 1 + tabs.length) % tabs.length
       : e.key === "Home" ? 0
       : e.key === "End" ? tabs.length - 1
       : -1;
@@ -107,20 +166,26 @@ export function HouseScreen({ houseId, mode, initialTitle, localize, replay }: H
   const title =
     load.status === "ready" ? arabicTitle ?? load.house.title
     : load.status === "missing" ? t("common.notFoundTitle")
-    : load.status === "error" ? t("common.errorTitle")
+    : load.status === "corrupt" || load.status === "error" ? t("common.errorTitle")
     : initialTitle ? arabicTitle ?? initialTitle
     : t("common.loading");
+
+  const ctx: HouseContext | null =
+    load.status === "ready"
+      ? { house: load.house, store: load.store, locale, memberId: load.memberId, reload }
+      : null;
 
   const header = (
     <header className={styles.header}>
       <div className={styles.bar}>
-        <Link className="text-button" href="/">{t("common.home")}</Link>
+        <Link className="text-button" href={back?.href ?? "/"}>{back?.label ?? t("common.home")}</Link>
         <LanguageSwitch />
       </div>
-      <h1 className={styles.title} dir="auto">{title}</h1>
+      {ctx && renderTitle ? renderTitle(ctx) : <h1 className={styles.title} dir="auto">{title}</h1>}
       {mode === "demo" && load.status !== "missing" && load.status !== "error" ? (
         <p className={styles.note}>{t("common.demoNote")}</p>
       ) : null}
+      {note && load.status === "ready" ? <div className={styles.note}>{note}</div> : null}
       {load.status === "ready" ? (
         <div className={styles.tabs} role="tablist" aria-label={t("common.tabsLabel")}>
           {tabs.map((item) => (
@@ -129,10 +194,10 @@ export function HouseScreen({ houseId, mode, initialTitle, localize, replay }: H
               type="button"
               role="tab"
               id={`tab-${item.id}`}
-              aria-selected={tab === item.id}
+              aria-selected={current === item.id}
               aria-controls="house-panel"
-              tabIndex={tab === item.id ? 0 : -1}
-              className={tab === item.id ? styles.tabOn : styles.tab}
+              tabIndex={current === item.id ? 0 : -1}
+              className={current === item.id ? styles.tabOn : styles.tab}
               onClick={() => choose(item.id)}
               onKeyDown={onTabKey}
             >
@@ -144,9 +209,13 @@ export function HouseScreen({ houseId, mode, initialTitle, localize, replay }: H
     </header>
   );
 
-  if (load.status === "ready") {
-    const { house, store } = load;
-    const panel: PanelProps = { id: "house-panel", role: "tabpanel", "aria-labelledby": `tab-${tab}` };
+  if (load.status === "ready" && ctx) {
+    const { house, store, memberId } = load;
+    const panel: PanelProps = { id: "house-panel", role: "tabpanel", "aria-labelledby": `tab-${current}` };
+    const extra = extraTabs?.find((item) => item.id === current);
+    const me = memberId ? house.members.find((m) => m.id === memberId) : undefined;
+    /** The owner may delete any memory; everyone else only their own. */
+    const canDelete = (pin: Pin) => !store.readOnly && !!me && (me.role === "owner" || pin.memberId === me.id);
     const speaker = replay
       ? (locale === "ar" && localize?.memberName?.[replay.speakerId]) ||
         house.members.find((m) => m.id === replay.speakerId)?.displayName ||
@@ -154,19 +223,40 @@ export function HouseScreen({ houseId, mode, initialTitle, localize, replay }: H
       : "";
     return (
       <main>
-        {tab === "layers" ? (
-          <Layers key={house.id} house={house} locale={locale} localize={localize} panel={panel}>
+        {extra ? (
+          extra.render({ ...ctx, header, panel })
+        ) : current === "layers" ? (
+          <Layers key={house.id} house={house} locale={locale} localize={localize} panel={panel} memberId={memberId}>
             {header}
           </Layers>
-        ) : tab === "started" && replay ? (
+        ) : current === "started" && replay ? (
           <Replay description={replay.description} graph={replay.graph} speaker={speaker} locale={locale} panel={panel}>
             {header}
           </Replay>
         ) : (
-          <Walk key={house.id} house={house} store={store} locale={locale} localize={localize} panel={panel}>
+          <Walk
+            key={house.id}
+            house={house}
+            store={store}
+            locale={locale}
+            localize={localize}
+            panel={panel}
+            memberId={memberId}
+            canDelete={canDelete}
+            onChanged={reload}
+          >
             {header}
           </Walk>
         )}
+      </main>
+    );
+  }
+
+  if (load.status !== "loading" && load.status !== "ready" && renderProblem) {
+    return (
+      <main className="split">
+        <div className="split-stage" />
+        <div className="split-column">{renderProblem(load.status, retry)}</div>
       </main>
     );
   }
@@ -181,7 +271,7 @@ export function HouseScreen({ houseId, mode, initialTitle, localize, replay }: H
         ) : (
           <div className={styles.problem} role="alert">
             <p>{t(load.status === "missing" ? "common.notFoundBody" : "common.errorBody")}</p>
-            {load.status === "error" ? (
+            {load.status !== "missing" ? (
               <button type="button" className="action" onClick={retry}>{t("common.retry")}</button>
             ) : mode !== "demo" ? (
               <Link className="action" href="/demo">{t("common.demoLink")}</Link>

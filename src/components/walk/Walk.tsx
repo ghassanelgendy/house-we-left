@@ -14,7 +14,8 @@ import type { House, Locale, Pin, Plan } from "@/lib/plan/types";
 import { walkOrder, walkPath } from "@/lib/plan/walk";
 import type { HouseStore } from "@/lib/store/types";
 import { PersonSwitch } from "./PersonSwitch";
-import { PinEntries, RoomPanel, usePinMedia } from "./RoomPanel";
+import { PinList } from "@/components/pins/PinList";
+import { RoomPanel, usePinMedia } from "./RoomPanel";
 import { useWalkAudio } from "./useWalkAudio";
 import styles from "./Walk.module.css";
 
@@ -28,7 +29,15 @@ export interface WalkProps {
   /** Rendered at the top of the reading column (title, tabs). */
   children?: ReactNode;
   panel?: PanelProps;
+  /** The member this visitor acts as; adds memories in their name. */
+  memberId?: string | null;
+  /** Which memories this visitor may delete. None when omitted. */
+  canDelete?: (pin: Pin) => boolean;
+  /** Called after a memory is added or deleted, so the owner can read the house again. */
+  onChanged?: () => void | Promise<void>;
 }
+
+const NOBODY = () => false;
 
 type Point = { x: number; y: number };
 
@@ -50,7 +59,9 @@ interface Morph {
 
 const easeInOut = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
 
-export function Walk({ house, store, locale, localize, children, panel }: WalkProps) {
+export function Walk({
+  house, store, locale, localize, children, panel, memberId, canDelete = NOBODY, onChanged,
+}: WalkProps) {
   const t = useT();
   const audio = useWalkAudio();
   const media = usePinMedia(house, store);
@@ -199,7 +210,9 @@ export function Walk({ house, store, locale, localize, children, panel }: WalkPr
   const roomPins = house.pins.filter((p) => p.roomKey === currentKey);
   const strays = house.pins.filter((p) => !rooms.has(p.roomKey) && p.roomKey !== currentKey);
   const versionOwner = personId ? names.member(personId) : t("walk.unknownMember");
-  const shared = { house, media, audio, onPlay: playPin, pinText: names.pinText, memberName: names.member };
+  const shared = {
+    house, store, locale, media, audio, canDelete, onPlay: playPin, pinText: names.pinText, memberName: names.member,
+  };
   const roomOpacity = morph
     ? (key: string) => (morph.both.has(key) ? 1 : morph.k < 0.5 ? 1 - morph.k * 2 : morph.k * 2 - 1)
     : undefined;
@@ -294,9 +307,15 @@ export function Walk({ house, store, locale, localize, children, panel }: WalkPr
                 </button>
               </div>
             </nav>
-            <div aria-live="polite">
-              <RoomPanel name={names.roomByKey(currentKey)} pins={roomPins} {...shared} />
-            </div>
+            <RoomPanel
+              key={currentKey}
+              name={names.roomByKey(currentKey)}
+              roomKey={currentKey}
+              pins={roomPins}
+              memberId={memberId}
+              onChanged={onChanged}
+              {...shared}
+            />
           </>
         )}
 
@@ -306,7 +325,7 @@ export function Walk({ house, store, locale, localize, children, panel }: WalkPr
             <p className={styles.note}>
               <bdi>{t("walk.trayBody", { name: versionOwner })}</bdi>
             </p>
-            <PinEntries pins={strays} {...shared} />
+            <PinList pins={strays} onDeleted={() => void onChanged?.()} {...shared} />
           </section>
         ) : null}
         </div>

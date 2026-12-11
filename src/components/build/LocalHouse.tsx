@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Editor } from "@/components/editor/Editor";
-import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { HouseScreen } from "@/components/house/HouseScreen";
+import type { HouseContext, HouseProblem, HouseTab } from "@/components/house/HouseScreen";
+import type { PanelProps } from "@/components/house/names";
+import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
 import type { Direction, House, Plan } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
 import { MAX_TITLE } from "@/lib/store/localStore";
-import { StoreError } from "@/lib/store/types";
-import type { HouseStore } from "@/lib/store/types";
 import styles from "./LocalHouse.module.css";
 
 /** A wizard answer the placer could not honour, kept by name for the hint list. */
@@ -47,105 +49,14 @@ function forgetHints(houseId: string): void {
   }
 }
 
-type Load =
-  | { status: "loading" }
-  | { status: "missing" }
-  | { status: "corrupt" }
-  | { status: "unavailable" }
-  | { status: "ready"; house: House; plan: Plan; store: HouseStore };
-
-export interface LocalHouseProps { houseId: string }
-
-/** A house kept in this browser, opened for editing. */
-export function LocalHouse({ houseId }: LocalHouseProps) {
-  const t = useT();
-  const router = useRouter();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      try {
-        const store = getStore("local");
-        const house = await store.getHouse(houseId);
-        if (!live) return;
-        if (!house) return setLoad({ status: "missing" });
-        const memberId = await store.currentMemberId(houseId);
-        if (!live) return;
-        const version = house.versions.find((v) => v.memberId === memberId) ?? house.versions[0];
-        setLoad({ status: "ready", house, store, plan: version?.plan ?? { rooms: [], openings: [] } });
-      } catch (e) {
-        if (!live) return;
-        setLoad({ status: e instanceof StoreError && e.code === "invalid" ? "corrupt" : "unavailable" });
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [houseId]);
-
-  if (load.status === "ready") {
-    return <ReadyHouse key={load.house.id} house={load.house} plan={load.plan} store={load.store} />;
-  }
-
-  const removeCorrupt = async () => {
-    try {
-      await getStore("local").deleteHouse(houseId);
-    } catch {
-      // The list screen offers the same button again if this did not work.
-    }
-    router.push("/build");
-  };
-
-  return (
-    <main className="split">
-      <div className="split-stage" />
-      <div className={`split-column ${styles.plain}`}>
-        <div className={styles.bar}>
-          <Link className="text-button" href="/build">{t("build.allHouses")}</Link>
-          <LanguageSwitch />
-        </div>
-        {load.status === "loading" ? (
-          <h1 className={styles.heading} role="status">{t("build.loading")}</h1>
-        ) : load.status === "missing" ? (
-          <>
-            <h1 className={styles.heading}>{t("build.notFoundTitle")}</h1>
-            <p>{t("build.notFoundBody")}</p>
-            <Link className="action" href="/build">{t("build.notFoundLink")}</Link>
-          </>
-        ) : load.status === "corrupt" ? (
-          <>
-            <h1 className={styles.heading}>{t("build.corruptTitle")}</h1>
-            <p>{t("build.corruptBody")}</p>
-            <div className={styles.buttons}>
-              <button type="button" className="action" onClick={removeCorrupt}>{t("build.removeIt")}</button>
-              <Link className="text-button" href="/build">{t("build.backToList")}</Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <h1 className={styles.heading}>{t("build.errorTitle")}</h1>
-            <p>{t("build.storageOff")}</p>
-            <Link className="action" href="/build">{t("build.backToList")}</Link>
-          </>
-        )}
-      </div>
-    </main>
-  );
-}
-
 type SaveStatus = "saved" | "saving" | "error";
 
-function ReadyHouse({ house, plan, store }: { house: House; plan: Plan; store: HouseStore }) {
-  const t = useT();
-  const { locale } = useLocale();
-  const titleId = useId();
-  const [title, setTitle] = useState(house.title);
-  const [typed, setTyped] = useState(house.title);
+/**
+ * Writes the newest plan a moment after the last change, and at once when the
+ * page is hidden or left. The status covers the title as well.
+ */
+function useAutosave(houseId: string) {
   const [status, setStatus] = useState<SaveStatus>("saved");
-  // This component only ever mounts in the browser, after the house has been read.
-  const [hints, setHints] = useState<UnplacedHint[]>(() => readHints(house.id));
-
   /** The newest plan not yet written; null when everything is saved. */
   const pending = useRef<Plan | null>(null);
   const timer = useRef<number | null>(null);
@@ -160,7 +71,7 @@ function ReadyHouse({ house, plan, store }: { house: House; plan: Plan; store: H
     if (!next) return;
     pending.current = null;
     try {
-      await store.saveVersion(house.id, next, "manual");
+      await getStore("local").saveVersion(houseId, next, "manual");
       if (pending.current === null) setStatus("saved");
       if (!askedToPersist.current) {
         askedToPersist.current = true;
@@ -172,15 +83,14 @@ function ReadyHouse({ house, plan, store }: { house: House; plan: Plan; store: H
       pending.current ??= next;
       setStatus("error");
     }
-  }, [store, house.id]);
+  }, [houseId]);
 
-  const onChange = useCallback((next: Plan) => {
+  const change = useCallback((next: Plan) => {
     pending.current = next;
     setStatus("saving");
-    forgetHints(house.id);
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flush(), SAVE_DELAY_MS);
-  }, [flush, house.id]);
+  }, [flush]);
 
   /* Nothing waits for the timer when the page is being put away or left. */
   useEffect(() => {
@@ -197,20 +107,182 @@ function ReadyHouse({ house, plan, store }: { house: House; plan: Plan; store: H
     };
   }, [flush]);
 
+  const isPending = useCallback(() => pending.current !== null, []);
+  return { status, setStatus, change, flush, isPending };
+}
+
+export interface LocalHouseProps { houseId: string }
+
+/**
+ * A house kept in this browser: the shared house screen (Walk, Layers) with
+ * an Edit tab, a title edited in place and the autosave status.
+ */
+export function LocalHouse({ houseId }: LocalHouseProps) {
+  const t = useT();
+  const router = useRouter();
+  const saver = useAutosave(houseId);
+  const { status, setStatus, change, flush, isPending } = saver;
+
+  const removeCorrupt = async () => {
+    try {
+      await getStore("local").deleteHouse(houseId);
+    } catch {
+      // The list screen offers the same button again if this did not work.
+    }
+    router.push("/build");
+  };
+
+  const renderProblem = (problem: HouseProblem): ReactNode => (
+    <div className={styles.plain}>
+      <div className={styles.bar}>
+        <Link className="text-button" href="/build">{t("build.allHouses")}</Link>
+        <LanguageSwitch />
+      </div>
+      {problem === "missing" ? (
+        <>
+          <h1 className={styles.heading}>{t("build.notFoundTitle")}</h1>
+          <p>{t("build.notFoundBody")}</p>
+          <Link className="action" href="/build">{t("build.notFoundLink")}</Link>
+        </>
+      ) : problem === "corrupt" ? (
+        <>
+          <h1 className={styles.heading}>{t("build.corruptTitle")}</h1>
+          <p>{t("build.corruptBody")}</p>
+          <div className={styles.buttons}>
+            <button type="button" className="action" onClick={() => void removeCorrupt()}>{t("build.removeIt")}</button>
+            <Link className="text-button" href="/build">{t("build.backToList")}</Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1 className={styles.heading}>{t("build.errorTitle")}</h1>
+          <p>{t("build.storageOff")}</p>
+          <Link className="action" href="/build">{t("build.backToList")}</Link>
+        </>
+      )}
+    </div>
+  );
+
+  const note = (
+    <p className={styles.note}>
+      {t("build.deviceOnly")}{" "}
+      <span role="status" className={styles.saveState} data-save={status}>
+        {status === "error" ? (
+          <button type="button" className={`text-button ${styles.retry}`} onClick={() => void flush()}>
+            {t("build.saveError")}
+          </button>
+        ) : t(status === "saving" ? "build.saving" : "build.saved")}
+      </span>
+    </p>
+  );
+
+  const editTab: HouseTab = {
+    id: "edit",
+    label: "common.tabEdit",
+    render: (ctx) => <EditTab key={ctx.house.id} {...ctx} onChange={change} flush={flush} />,
+  };
+
+  return (
+    <HouseScreen
+      houseId={houseId}
+      mode="local"
+      back={{ href: "/build", label: t("build.allHouses") }}
+      extraTabs={[editTab]}
+      // A house with no memories yet is still being drawn, so it opens in the editor.
+      initialTab={(house: House) => (house.pins.length === 0 ? "edit" : "walk")}
+      renderTitle={(ctx) => (
+        <LocalTitle
+          key={ctx.house.id}
+          house={ctx.house}
+          onRenamed={ctx.reload}
+          setStatus={(s) => setStatus(s === "saved" && isPending() ? "saving" : s)}
+        />
+      )}
+      note={note}
+      renderProblem={renderProblem}
+    />
+  );
+}
+
+/** The house name, as the page's heading, edited in place. */
+function LocalTitle({
+  house, onRenamed, setStatus,
+}: { house: House; onRenamed: () => Promise<void>; setStatus: (s: SaveStatus) => void }) {
+  const t = useT();
+  const titleId = useId();
+  const [title, setTitle] = useState(house.title);
+  const [typed, setTyped] = useState(house.title);
+
   const saveTitle = async () => {
     const next = typed.trim().slice(0, MAX_TITLE).trim();
     if (next === "" || next === title) return setTyped(title);
     setStatus("saving");
     try {
-      await store.renameHouse(house.id, next);
+      await getStore("local").renameHouse(house.id, next);
       setTitle(next);
       setTyped(next);
-      setStatus(pending.current === null ? "saved" : "saving");
+      setStatus("saved");
+      void onRenamed();
     } catch {
       setTyped(title);
       setStatus("error");
     }
   };
+
+  return (
+    <div>
+      <h1 className="visually-hidden" dir="auto">{title}</h1>
+      <label className="visually-hidden" htmlFor={titleId}>{t("build.titleLabel")}</label>
+      <input
+        id={titleId}
+        className={styles.title}
+        type="text"
+        dir="auto"
+        autoComplete="off"
+        enterKeyHint="done"
+        maxLength={MAX_TITLE}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={() => void saveTitle()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") setTyped(title);
+        }}
+      />
+    </div>
+  );
+}
+
+interface EditTabProps extends HouseContext {
+  header: ReactNode;
+  panel: PanelProps;
+  onChange: (plan: Plan) => void;
+  flush: () => Promise<void>;
+}
+
+/** The editor as a tab. Leaving it writes what is pending and reads the house again for the other tabs. */
+function EditTab({ house, memberId, locale, reload, header, panel, onChange, flush }: EditTabProps) {
+  const t = useT();
+  // This tab only mounts in the browser, after the house has been read.
+  const [hints, setHints] = useState<UnplacedHint[]>(() => readHints(house.id));
+  const [plan] = useState<Plan>(() => {
+    const version = house.versions.find((v) => v.memberId === memberId) ?? house.versions[0];
+    return version?.plan ?? { rooms: [], openings: [] };
+  });
+
+  const leave = useRef({ flush, reload });
+  useEffect(() => {
+    leave.current = { flush, reload };
+  });
+  useEffect(() => () => {
+    const { flush: write, reload: readAgain } = leave.current;
+    void write().then(readAgain);
+  }, []);
+
+  const edited = useCallback((next: Plan) => {
+    forgetHints(house.id);
+    onChange(next);
+  }, [house.id, onChange]);
 
   const dismissHints = () => {
     forgetHints(house.id);
@@ -218,60 +290,21 @@ function ReadyHouse({ house, plan, store }: { house: House; plan: Plan; store: H
   };
 
   return (
-    <main>
-      {/*
-        INTEGRATION POINT. Walk, Layers and pins for a house kept in this browser
-        come from HouseScreen (src/components/house/HouseScreen.tsx) with
-        mode="local". When that is wired in, this Editor becomes its "Edit" tab:
-        keep everything in this component and render it as that tab's content.
-      */}
-      <Editor plan={plan} onChange={onChange} locale={locale}>
-        <header className={styles.header}>
-          <div className={styles.bar}>
-            <Link className="text-button" href="/build">{t("build.allHouses")}</Link>
-            <LanguageSwitch />
-          </div>
-          <h1 className="visually-hidden" dir="auto">{title}</h1>
-          <label className="visually-hidden" htmlFor={titleId}>{t("build.titleLabel")}</label>
-          <input
-            id={titleId}
-            className={styles.title}
-            type="text"
-            dir="auto"
-            autoComplete="off"
-            enterKeyHint="done"
-            maxLength={MAX_TITLE}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            onBlur={() => void saveTitle()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-              if (e.key === "Escape") setTyped(title);
-            }}
-          />
-          <p className={styles.note}>
-            {t("build.deviceOnly")}{" "}
-            <span role="status" className={styles.saveState} data-save={status}>
-              {status === "error" ? (
-                <button type="button" className={`text-button ${styles.retry}`} onClick={() => void flush()}>
-                  {t("build.saveError")}
-                </button>
-              ) : t(status === "saving" ? "build.saving" : "build.saved")}
-            </span>
-          </p>
-          {hints.length > 0 ? (
-            <section className={styles.hints} aria-label={t("build.hintsTitle")}>
-              <h2 className={styles.hintsTitle}>{t("build.hintsTitle")}</h2>
-              <ul className={styles.hintList}>
-                {hints.map((h, i) => (
-                  <li key={i}>{t(`build.unplaced_${h.direction}`, { room: h.room, from: h.from })}</li>
-                ))}
-              </ul>
-              <button type="button" className="text-button" onClick={dismissHints}>{t("build.dismiss")}</button>
-            </section>
-          ) : null}
-        </header>
+    <div {...panel}>
+      <Editor plan={plan} onChange={edited} locale={locale}>
+        {header}
+        {hints.length > 0 ? (
+          <section className={styles.hints} aria-label={t("build.hintsTitle")}>
+            <h2 className={styles.hintsTitle}>{t("build.hintsTitle")}</h2>
+            <ul className={styles.hintList}>
+              {hints.map((h, i) => (
+                <li key={i}>{t(`build.unplaced_${h.direction}`, { room: h.room, from: h.from })}</li>
+              ))}
+            </ul>
+            <button type="button" className="text-button" onClick={dismissHints}>{t("build.dismiss")}</button>
+          </section>
+        ) : null}
       </Editor>
-    </main>
+    </div>
   );
 }
