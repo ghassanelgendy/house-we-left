@@ -1,169 +1,132 @@
 # The House We Left
 
-A family rebuilds a home that no longer exists. One person draws a simple
-floor plan. Relatives open a link and add their own version of it, with
-notes, photos and voice recordings pinned inside the rooms. Where they
-remember the house differently, both versions are kept. Then anyone can walk
-through the house room by room and hear the real voices.
+A family rebuilds a home that no longer exists: one floor plan, everyone's
+version of it, and the voices of the people who lived there, recorded in each
+room.
+
+*   **Live app: [LIVE URL]** (placeholder, added when the app is deployed)
+*   **Video: [VIDEO URL]** (placeholder, added when the video is published)
 
 Built for the AWS Amplify your Ideas Competition, category
 `#personal-expression`.
 
-**Status (2026-12-11):** design reviewed, scaffold and core logic in
-progress. Not deployed yet. Live link, video and article will be added here.
+![The front page: Teta Aida's house drawn as a floor plan beside the headline "The house is gone. Walk through it."](docs/images/landing.jpg)
 
-## Run it
+## Who it is for
 
-Needs Node 22 or newer.
+Families whose house was sold, pulled down or left behind in another country.
+Nobody has a floor plan; the house lives only in memory, slightly differently
+for each person. Most tools would ask who is right. This one keeps every
+version, side by side.
 
-```bash
-npm ci
-npm run dev        # http://localhost:3000
-```
+The example house (at `/demo`) belongs to Teta (grandma) Aida and her
+invented family of five relatives. No real family's data is in this repo.
 
-No AWS account or environment variables are needed for the demo house or for
-building a house stored in your browser. Sign-in and sharing need the Amplify
-backend (see `docs/designs/house-we-left.md`, milestone M6).
+## What you can do
 
-## Run the backend locally
+| Part | What it does |
+| --- | --- |
+| Walk | Step from room to room and read, see and hear what each relative pinned there. |
+| Layers | See everyone's version of the plan at once, and where memories differ. |
+| Build (`/build`) | Draw a plan by answering a few questions, then drag the walls until it feels right. |
+| Share | Send an invite link; relatives type their name and add their version, no account needed. |
+| Keep | Download everything as a ZIP, print the plan, or delete the whole house. |
 
-Sign-in, invite links and cloud houses run on a local Amplify Gen 3 stack.
-Needs the AWS CLI v2 (latest, for `aws amplifygen3`), Docker, and Node 22.12
-or newer. The ports below leave the defaults (3000, 3001, 5432, 54323, 8025)
-free for another project's stack.
-
-```bash
-npm ci
-aws amplifygen3 local init --type fullstack     # once per checkout; keeps amplify.jsonc
-PORT=3100 aws amplifygen3 local run --port 3101 --db-port 5433 --gui-port 54333 --mail-port 8026
-```
-
-`local run` starts the backend on http://localhost:3101, applies the files in
-`migrations/`, and starts `next dev` on http://localhost:3100 with
-`AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` set. Sign-up email
-(if any) goes to Mailpit at http://localhost:8026; the local console is at
-http://localhost:54333. Stop it with `aws amplifygen3 local stop` (the data
-is kept).
-
-Without a bucket, photos and voice notes are stored in the database (`media`
-table, in parts of 384 KiB). To use S3 locally instead, set `BUCKET_NAME`,
-`BUCKET_REGION` and `AWS_PROFILE` in the shell before `local run`. Each pin
-records where its file went, so switching later strands nothing.
-`/api/health` reports `db` and `media` (`"s3"` or `"table"`).
-
-State-changing requests must carry an `Origin` that matches the host they
-were sent to. Behind a proxy that rewrites `Host` (CloudFront in front of the
-deployed app), set `APP_ORIGINS` to the app's public origins, comma-separated
-(for example `APP_ORIGINS=https://main.example.amplifyapp.com`), or every
-write answers 403. Locally it is not needed. Server code reads
-`AMPLIFY_BACKEND_*`, `APP_ORIGINS` and `BUCKET_*` when a request runs, not
-at build time.
-
-After a schema change: `aws amplifygen3 local migration create --description
-"..."`, write the SQL, then `aws amplifygen3 local migration apply`,
-`aws amplifygen3 local gen-types --output-file src/db.types.ts` and
-`aws amplifygen3 local db lint --schema public,private`.
-
-### Policy tests
-
-With the stack running:
-
-```bash
-node e2e/policies.mjs
-```
-
-It signs up two throwaway users, creates a house through the API, and checks
-through the Data API (`/rest/<table>`) that the second user and a signed-out
-caller read nothing of it, that no client role can insert, update or delete
-any table, and through the routes that invite guests can add only their own
-pins and are shut out when the link is switched off. It prints PASS or FAIL
-per check, exits non-zero on any failure, and deletes its house and users.
-`API`, `APP` and `KEY` override the defaults (`http://localhost:3101`,
-`http://localhost:3100`, `hpk_v1.local`).
-
-### Deploy settings
-
-Set as environment variables of the deployed app (`aws amplifygen3 var set`):
-
-*   `APP_ORIGINS`: the public origin(s) of the app, comma-separated. Needed
-    because CloudFront hands the server another `Host`; without it every
-    save, join and upload is refused with 403.
-*   `BUCKET_NAME`, `BUCKET_REGION`: only if an S3 bucket is attached.
-
-Guest cookies get `Secure` in production (`NODE_ENV=production`) and on any
-https request.
-
-### If the deployed backend is paused
-
-The free plan pauses a backend that has not been used for 7 days (or when
-the month's compute allowance runs out). The demo house keeps working.
-`/api/health` answers 503 while the database is unreachable. A resume is
-refused while the month's free compute is used up; it works again on the 1st.
-
-```bash
-aws amplifygen3 app get --app house-we-left   # the backend's status, BCU-hours this month
-aws amplifygen3 backend resume                # runs in the background; app get shows READY when done
-curl -s https://<your-app-url>/api/health     # {"ok":true} once it is back
-```
-
-## Check it
-
-```bash
-npm run check      # typecheck, lint, unit tests, production build
-```
-
-Tests use Node's built-in test runner and sit beside the code as
-`*.test.ts`.
-
-## How it is built
-
-*   Next.js 16 and React 19, TypeScript in strict mode, plain CSS.
-*   AWS Amplify Gen 3: hosting, Postgres with row level security, email
-    sign-in. Amazon Bedrock turns a spoken or typed description into a list of
-    rooms and how they relate; our own code places the rooms, so they can
-    never overlap.
-*   The floor plan is our own SVG drawing code. Rooms are rectangles on a
-    whole-number grid, which keeps every rule testable without a browser.
-*   Every screen reads a house through one interface with three
-    implementations: the bundled demo, a house saved in this browser, and a
-    house saved in the cloud.
-
-More: [docs/README.md](docs/README.md).
+![The Layers tab of the example house: five relatives' outlines over one plan](docs/images/layers.png)
 
 ## Principles
 
-*   Every voice is a real recording. Nothing is cloned or synthesised.
-*   Differing memories are kept and attributed, not corrected.
+*   **Real voices only.** Every recording is the speaker's own voice, saved
+    with their consent. Nothing is cloned or synthesised, not even in the
+    example house, whose recordings are marked "to be added" until real ones
+    exist.
+*   **Disagreement is kept.** Differing memories are attributed, not corrected.
+*   **The family owns the data.** Download everything or delete it at any time.
+*   **Works without an account.** A house can be built and kept in the
+    browser; an account is only needed to share it.
+*   **Arabic and English**, right to left and left to right, throughout.
 *   Anything a model produces is labelled as a first guess.
-*   The demo house is invented. No real family's data is in this repo.
 
-## Licence
+## Architecture
+
+```text
+browser (React 19, plain CSS, SVG floor plans)
+   |
+   v
+Next.js 16 on Amplify Hosting
+   |
+   v
+route handlers (/api/*): origin check, session or guest cookie, caps
+   |
+   +--> Amplify Gen 3 Postgres, row level security on every table
+   +--> Amazon S3 (photos, recordings) or the database's media table
+   +--> Amazon Bedrock, Amazon Nova Lite (describe; switched off)
+```
+
+Every screen reads a house through one interface with three
+implementations: the bundled example, a house saved in this browser, and a
+house saved in the cloud. Rooms are rectangles on a whole-number grid, so
+every plan rule is testable without a browser.
+
+### How Amplify is used
+
+| Amplify piece | Used for |
+| --- | --- |
+| Hosting | The Next.js app (server-rendered pages and route handlers), Region `eu-north-1`. |
+| Postgres + RLS + migrations | Houses, versions, pins and members; every table has row level security, changes go through `migrations/`. |
+| Email sign-in | Accounts for people who share a house; invited relatives join as guests. |
+| S3 integration | Private storage for photos and recordings when a bucket is attached (otherwise a database table), served only through the app. |
+| Bedrock integration + `var set` | "Describe your house" (see below); `DESCRIBE_ENABLED` switches it on. |
+| The AWS Amplify skill (AWS Agent Toolkit) | Used throughout the build for every Amplify decision; logged in [docs/build-log.md](docs/build-log.md). |
+
+### Describe your house
+
+The feature is built and switched off. A signed-in person types how the
+house looked from the front door; Amazon Nova Lite lists the rooms and how
+they relate, and our own code places them, so rooms never overlap. The
+example's "How it started" room list was written by hand in the model's
+format; no model call produced it. How to switch it on:
+[docs/deploy.md](docs/deploy.md#describe-your-house-optional).
+
+## Run it
+
+Frontend only, no AWS account or environment variables needed. Node 22 or
+newer.
+
+```bash
+npm ci
+npm run dev        # then open http://localhost:3000/demo
+```
+
+The example house and houses kept in the browser work without a backend.
+Sign-in and sharing need the Amplify backend: see
+[docs/deploy.md](docs/deploy.md).
+
+## Tests
+
+```bash
+npm run check      # typecheck, lint, unit tests, production build
+npm run smoke      # browser journeys against `next start`, no backend
+node e2e/policies.mjs   # row level security, with the local Amplify stack running
+```
+
+Unit tests use Node's built-in test runner and sit beside the code as
+`*.test.ts`. The end-to-end scripts are described in
+[e2e/README.md](e2e/README.md).
+
+## Backend and deployment
+
+Running the backend locally, deploy settings (`APP_ORIGINS`, bucket
+variables), resuming a paused backend and switching on "Describe your house":
+[docs/deploy.md](docs/deploy.md). Design and decisions:
+[docs/README.md](docs/README.md).
+
+## Licence and credits
 
 MIT. See [LICENSE](LICENSE).
 
-## Describe your house (optional)
-
-A signed-in person can type how the house looked from the front door, in
-English or Arabic, and get a first plan to correct. It is off unless the
-server has `DESCRIBE_ENABLED=1`, and today it calls no model.
-
-*   `src/lib/describe/prompt.ts` builds the Amazon Bedrock Converse request:
-    a firm system prompt (the description is data, never instructions), the
-    description between fixed marks and capped at 2,000 characters, and one
-    forced tool, `record_rooms`, whose schema is the `RoomGraph` type.
-*   `src/lib/describe/parse.ts` reads the tool call, repairs only what the
-    schema allows (and notes each repair), then runs `validateRoomGraph`.
-*   `POST /api/describe` checks the switch, the Origin, the session, and the
-    daily caps (10 per person, 150 for the whole app), then asks Amazon Nova
-    Lite in `eu-north-1`. Our own placer draws the rooms in the browser.
-*   `src/components/describe/DescribeForm.tsx` is the form. The result is
-    always shown as a first guess.
-
-The three files in `src/lib/describe/golden/` were written by hand in the
-model's output shape. No model call produced them. They are tests of the
-parser and the placer, not evidence of what the model does.
-
-To turn it on: enable Amazon Nova Lite in Bedrock in `eu-north-1`, connect
-the Bedrock integration
-(`aws amplifygen3 integration connect bedrock --name describe --app <app> --env preview --arn arn:aws:bedrock:eu-north-1::foundation-model/amazon.nova-lite-v1:0`),
-then `aws amplifygen3 var set DESCRIBE_ENABLED 1` for that environment.
+*   Boska by Indian Type Foundry, loaded from Fontshare (its licence does not
+    allow redistributing the files).
+*   Noto Naskh Arabic, under the SIL Open Font License.
+*   Next.js and React.
+*   The AWS Amplify skill from the AWS Agent Toolkit.

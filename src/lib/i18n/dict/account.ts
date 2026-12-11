@@ -76,7 +76,7 @@ export const account: Dict = {
     emailLabel: "البريد الإلكتروني",
     passwordLabel: "كلمة المرور",
     passwordHint: "ثمانية أحرف على الأقل.",
-    signInButton: "دخول",
+    signInButton: "تسجيل الدخول",
     signUpButton: "أنشئ حسابي",
     working: "لحظة من فضلك…",
     toSignUp: "ليس لديك حساب؟ أنشئ واحدًا",

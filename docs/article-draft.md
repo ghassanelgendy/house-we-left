@@ -43,9 +43,9 @@ content.
 
 ## How it works
 
-The site opens on an example: Teta Aida's flat in Alexandria, as five
-relatives remember it. **The family, the flat and every memory in it are
-invented for the demo.** No real family's data is in the app or the repo.
+The site opens on an example: Teta (grandma) Aida's house, a flat in
+Alexandria, as five relatives remember it. **The family, the house and every
+memory in it are invented for the example.** No real family's data is in the app or the repo.
 
 **Walk.** Start at the front door and tap "Next room". A marker moves through
 the doors. Each room shows written memories, photos and voice notes with

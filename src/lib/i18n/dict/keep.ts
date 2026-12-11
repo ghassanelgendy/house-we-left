@@ -41,7 +41,7 @@ export const keep: Dict = {
     deleteOffline: "we could not reach the server.",
     deleteForbidden: "only the person who made the house can delete it.",
 
-    privacyLink: "What we keep and who sees it",
+    privacyLink: "What is stored and who sees it",
 
     printPage: "Print the house",
     printButton: "Print",
@@ -103,7 +103,7 @@ export const keep: Dict = {
     deleteOffline: "تعذّر الوصول إلى الخادم.",
     deleteForbidden: "وحده مَن أنشأ البيت يمكنه حذفه.",
 
-    privacyLink: "ما الذي نحفظه ومن يراه",
+    privacyLink: "ما الذي يُحفظ ومن يراه",
 
     printPage: "اطبع البيت",
     printButton: "اطبع",

@@ -32,6 +32,8 @@ export function Stage({ data }: { data: StageData }) {
   const [selected, setSelected] = useState(data.firstRoomKey);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  // What a screen reader hears after a tap or "Next": kept in a region that is never hidden.
+  const [said, setSaid] = useState("");
   const openedAt = useRef(0);
   // Until the script runs the memories stay readable, to everyone.
   const ready = useSyncExternalStore(subscribeNever, () => true, () => false);
@@ -40,7 +42,7 @@ export function Stage({ data }: { data: StageData }) {
   useEffect(() => {
     const blocks = Array.from(document.querySelectorAll<HTMLElement>("[data-stage-state]"));
     if (blocks.length === 0 || typeof IntersectionObserver === "undefined") return;
-    const wide = window.matchMedia("(min-width: 900px)");
+    const wide = window.matchMedia("(min-width: 800px)");
     let observer: IntersectionObserver | null = null;
     const watch = () => {
       observer?.disconnect();
@@ -80,11 +82,29 @@ export function Stage({ data }: { data: StageData }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, [open]);
 
-  const tap = useCallback((key: string) => {
-    setSelected(key);
-    setIndex(0);
-    setPicked(true);
-  }, []);
+  const kind = useCallback(
+    (k: string) => t(k === "photo" ? "landing.kindPhoto" : k === "voice" ? "landing.kindVoice" : "landing.kindText"),
+    [t],
+  );
+  const announce = useCallback(
+    (key: string, i: number) => {
+      const r = data.rooms[key];
+      if (!r) return;
+      const m = r.memories[i];
+      setSaid(m ? `${r.name}. ${m.author}, ${kind(m.kind)}: ${m.text}` : `${r.name}. ${t("landing.memoryNone")}`);
+    },
+    [data.rooms, kind, t],
+  );
+
+  const tap = useCallback(
+    (key: string) => {
+      setSelected(key);
+      setIndex(0);
+      setPicked(true);
+      announce(key, 0);
+    },
+    [announce],
+  );
 
   const walking = state === WALK || picked;
   const room = data.rooms[selected];
@@ -92,7 +112,6 @@ export function Stage({ data }: { data: StageData }) {
   const current = memories.length ? index % memories.length : 0;
   const roomLabel = useCallback((r: Room) => data.rooms[r.key]?.name ?? r.name, [data.rooms]);
   const pinColor = useCallback((p: Pin) => data.pinColors[p.id] ?? "", [data.pinColors]);
-  const kind = (k: string) => t(k === "photo" ? "landing.kindPhoto" : k === "voice" ? "landing.kindVoice" : "landing.kindText");
 
   return (
     <aside
@@ -141,7 +160,11 @@ export function Stage({ data }: { data: StageData }) {
             </ul>
           </div>
 
-          <div className={`${styles.pane} ${styles.memory}`} aria-live="polite" aria-hidden={ready && !walking}>
+          <p className="visually-hidden" aria-live="polite">
+            {said}
+          </p>
+
+          <div className={`${styles.pane} ${styles.memory}`} aria-hidden={ready && !walking}>
             <div className={styles.memoryHead}>
               <p className={styles.paneTitle}>
                 {room?.name}
@@ -157,7 +180,11 @@ export function Stage({ data }: { data: StageData }) {
                     type="button"
                     className={styles.control}
                     aria-label={t("landing.memoryNextAria")}
-                    onClick={() => setIndex(current + 1)}
+                    onClick={() => {
+                      const next = (current + 1) % memories.length;
+                      setIndex(next);
+                      announce(selected, next);
+                    }}
                   >
                     {t("landing.memoryNext")}
                   </button>

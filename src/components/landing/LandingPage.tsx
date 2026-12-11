@@ -162,6 +162,10 @@ export function LandingPage({ locale }: { locale: Locale }) {
         </section>
 
         <section className={styles.show} data-stage-state="3" aria-labelledby="show-title">
+          {/* First in reading order; the grid lays it across both halves. */}
+          <h2 id="show-title" className={styles.showTitle}>
+            <span className={styles.showA}>{t("showA")}</span> <span className={styles.showB}>{t("showB")}</span>
+          </h2>
           <figure className={styles.said} aria-label={t("showInputLabel")}>
             <blockquote className={styles.saidAr} lang="ar" dir="rtl" data-reveal style={order(0)}>
               {data.description.ar}
@@ -179,7 +183,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
               data-ui
               data-reveal
               style={{ aspectRatio: aspect(data.drawn.rooms) }}
-              role="img"
+              role="group"
               aria-label={t("showOutputLabel")}
             >
               <PlanView plan={data.drawn} locale={locale} roomLabel={(room) => data.drawnNames[room.key] ?? room.name} />
@@ -188,9 +192,6 @@ export function LandingPage({ locale }: { locale: Locale }) {
               {t("showNote")}
             </p>
           </div>
-          <h2 id="show-title" className={styles.showTitle}>
-            <span className={styles.showA}>{t("showA")}</span> <span className={styles.showB}>{t("showB")}</span>
-          </h2>
         </section>
 
         <section id="keep" className={styles.keep} data-stage-state="3" aria-labelledby="keep-title">

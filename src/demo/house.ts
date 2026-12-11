@@ -1,6 +1,6 @@
 /**
  * The demo house. Everything here is invented: no real family, no real
- * address. Teta Aida's ground-floor flat in Alexandria, sold in 2009 and
+ * address. Teta Aida's house, a ground-floor flat in Alexandria, sold in 2009 and
  * demolished, as five relatives remember it.
  *
  * All five versions share one set of room keys, and the hall never moves, so

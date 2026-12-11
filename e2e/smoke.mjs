@@ -147,7 +147,7 @@ async function landing(page, touch) {
   const h1 = (await page.locator("h1").first().textContent())?.replace(/\s+/g, " ").trim();
   assert(h1 === "The house is gone. Walk through it.", `h1 is "${h1}"`);
 
-  const stage = page.getByRole("complementary", { name: "Teta Aida's flat, a live example" });
+  const stage = page.getByRole("complementary", { name: "Teta (grandma) Aida's house, a live example" });
   const kitchen = stage.getByRole("button", { name: /^Kitchen,/ });
   await press(kitchen, touch);
   await page.waitForFunction(() => document.querySelector("aside[data-walk]")?.getAttribute("data-walk") === "on");

@@ -1,7 +1,7 @@
 .members { display: grid; gap: 14px; }
 .heading { font-size: var(--step-lead); line-height: 1.15; }
 .heading:focus { outline: none; }
-.heading:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.heading:focus-visible { outline: 2px solid var(--paper-ink); outline-offset: 2px; }
 
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
 .item { display: grid; gap: 2px; justify-items: start; min-inline-size: 0; }
