@@ -9,6 +9,22 @@ and "aha" moments on the day they happen; the article needs them.
 |---|---|---|
 | 2026-12-11 | Read the skill's reference files to learn what Gen 3 offers (no storage feature, no realtime, 6 MB request cap, RLS helper pattern) before designing | `docs/research/01-amplify-stack.md` |
 | 2026-12-11 | Read the skill again for the backend milestone: second local stack ports, migration rules, cookie sessions with `createServerAuth`, service-role client, `private.my_house_ids()`, S3 and Bedrock integration syntax, pause and resume. Checked quotas and plan state read-only | Design doc sections "Who is calling", "Keeping the backend awake", M6 runbook |
+| 2026-12-11 | M6: `aws amplifygen3 local init --type fullstack` in the build VM folder (kept `amplify.jsonc`, client SDK already installed); learned what it writes and what to commit | `references/backend-local-setup.md`, `getting-started.md` |
+| 2026-12-11 | M6: started a second local stack beside Missed Sales with `local run --port 3101 --db-port 5433 --gui-port 54333 --mail-port 8026` and `PORT=3100`, in the background; read the dev-server env and trust rules, and checked the CORS preflight from `http://localhost:3100` | `references/backend-local-run.md`, `backend-local-dev-server.md` |
+| 2026-12-11 | M6: `local migration create --description` for "create core tables" and "media fallback table"; file naming, never edit an applied file, one transaction per file | `references/backend-migrations-create.md`, `backend-migrations-applied.md` |
+| 2026-12-11 | M6: `local gen-types --output-file src/db.types.ts` (not `>`, not `--out`) | `references/backend-migrations-seed-types.md` |
+| 2026-12-11 | M6: grants and RLS: select-only grants to `authenticated`, column grants that hide token and secret hashes, nothing for `anon`, `grant all ... to service_role`, RLS on every table | `references/backend-auth-grants-rls.md` |
+| 2026-12-11 | M6: the shared-rows pattern: `private.my_house_ids()` as `security definer` with `set search_path = ''` in a schema `/rest/rpc` does not serve; policies `house_id in (select private.my_house_ids())`; tested as two users and signed out through the Data API | `references/backend-auth-policies.md` |
+| 2026-12-11 | M6: roles and keys (`apikey` on every call, Bearer only for a user JWT, SigV4 = `service_role`); the Data API paths, error codes and the 1 MiB cap on signed requests, which shaped the media fallback into 384 KiB parts | `references/backend-auth-keys.md`, `backend-auth-data-api.md` |
+| 2026-12-11 | M6: audited with `local db lint --schema public,private` (and `--level performance`): only `no_api_grant` on `usage` and `media`, which is the intended "server only" design | `references/backend-auth-grants-rls.md`, `backend-postgres-best-practices.md` |
+| 2026-12-11 | M6: browser client `createClient(url, key, { auth: { sessionStore: 'cookie' } })`; sign-up and sign-in error codes, status 0 for an unreachable backend | `references/backend-sdk-client.md`, `backend-sdk-auth.md` |
+| 2026-12-11 | M6: `createServerAuth` with the publishable key and `getUser()` in route handlers; `setCookies` written back from the Next.js 16 proxy (the renamed middleware); auth flows for the test script | `references/backend-sdk-auth.md`, `backend-sdk-server.md` |
+| 2026-12-11 | M6: service-role client `createClient(url, { awsCredentialsProvider: fromNodeProviderChain() })` behind `server-only`; `createServerAdmin` to delete the policy test's users | `references/backend-sdk-admin.md` |
+| 2026-12-11 | M6: indexes on every foreign key, `(select auth.uid())` in the helper, atomic counters as one SQL statement each (`bump_usage`, `take_invite_join`) | `references/backend-postgres-best-practices.md` |
+| 2026-12-11 | M6: S3 through `@aws-sdk/client-s3` with `BUCKET_NAME` and `BUCKET_REGION` in route handlers only, random keys, 6 MB request cap; no bucket was created or connected | `references/integration-aws.md` ("Amazon S3"), `what-not-to-do.md` |
+| 2026-12-11 | M6: 60 s function and 10 s middleware limits (the proxy gives up on a session read after 3 s), 6 MB request body | `references/troubleshooting-runtime.md` |
+| 2026-12-11 | M6: the pause and resume runbook in the README (`app get` status and BCU-hours, `backend resume`, refused when the month's BCU-hours are used up) | `references/backend-environments.md` |
+| 2026-12-11 | M6: sequencing and hand-off checks (local only, no deploy, no `--force`, no `local reset`); test users deleted by email afterwards | `references/agent-workflows.md`, `backend-auth-policies.md` |
 
 ## Decisions
 

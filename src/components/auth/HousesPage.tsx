@@ -1,0 +1,245 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
+import type { HouseSummary } from "@/lib/plan/types";
+import { getStore } from "@/lib/store";
+import { movablePinCount, moveToCloud, newMoveState, verifyMove } from "@/lib/store/moveToCloud";
+import type { MoveState } from "@/lib/store/moveToCloud";
+import { StoreError } from "@/lib/store/types";
+import { useSession } from "@/lib/useSession";
+import styles from "./auth.module.css";
+
+type Cloud =
+  | { status: "loading" }
+  | { status: "ready"; houses: HouseSummary[] }
+  | { status: "error" };
+
+const MOVE_KEY = (id: string) => `hwl.move.${id}`;
+
+function readMoveState(id: string): MoveState {
+  try {
+    const raw = window.localStorage.getItem(MOVE_KEY(id));
+    if (raw) {
+      const parsed = JSON.parse(raw) as MoveState;
+      if (parsed.houseId === id && Array.isArray(parsed.pinsDone)) return parsed;
+    }
+  } catch { /* a damaged state starts again; every step is "insert if absent" */ }
+  return newMoveState(id);
+}
+
+function writeMoveState(state: MoveState | null, id: string): void {
+  try {
+    if (state) window.localStorage.setItem(MOVE_KEY(id), JSON.stringify(state));
+    else window.localStorage.removeItem(MOVE_KEY(id));
+  } catch { /* storage off: the move still works, it just cannot resume */ }
+}
+
+/** Houses in this browser; an empty list when the browser keeps none or storage is off. */
+async function localHouses(): Promise<HouseSummary[]> {
+  try {
+    return await getStore("local").listHouses();
+  } catch {
+    return [];
+  }
+}
+
+/** The signed-in user's houses, and moving houses from this browser into the account. */
+export function HousesPage() {
+  const t = useT();
+  const { locale } = useLocale();
+  const session = useSession();
+  const [cloud, setCloud] = useState<Cloud>({ status: "loading" });
+  const [local, setLocal] = useState<HouseSummary[]>([]);
+  const [moving, setMoving] = useState(false);
+  const [messages, setMessages] = useState<string[]>([]);
+  const [attempt, setAttempt] = useState(0);
+
+  const date = useCallback(
+    (iso: string) => new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" }).format(new Date(iso)),
+    [locale],
+  );
+
+  useEffect(() => {
+    if (session.status !== "signed-in") return;
+    let live = true;
+    (async () => {
+      try {
+        const houses = await getStore("cloud").listHouses();
+        if (live) setCloud({ status: "ready", houses });
+      } catch {
+        if (live) setCloud({ status: "error" });
+      }
+      const mine = await localHouses();
+      if (live) setLocal(mine);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [session.status, attempt]);
+
+  const reload = () => {
+    setCloud({ status: "loading" });
+    setAttempt((n) => n + 1);
+  };
+
+  async function bringOver() {
+    setMoving(true);
+    const notes: string[] = [];
+    const store = getStore("local");
+    for (const summary of local) {
+      setMessages([...notes, t("account.moving", { title: summary.title })]);
+      try {
+        const house = await store.getHouse(summary.id);
+        if (!house) continue;
+        const readMedia = async (houseId: string, key: string) => {
+          try {
+            const url = await store.mediaUrl(houseId, key);
+            return await (await fetch(url)).blob();
+          } catch {
+            return null;
+          }
+        };
+        const present = new Set<string>();
+        for (const pin of house.pins) {
+          if (pin.mediaKey && (await readMedia(house.id, pin.mediaKey))) present.add(pin.id);
+        }
+        const state = readMoveState(house.id);
+        try {
+          await moveToCloud(house, { fetch: (url, init) => fetch(url, init), readMedia }, state);
+        } finally {
+          writeMoveState(state, house.id);
+        }
+        const expected = movablePinCount(house, (pin) => present.has(pin.id));
+        if (await verifyMove(house.id, expected, { fetch: (url, init) => fetch(url, init) })) {
+          await store.deleteHouse(house.id);
+          writeMoveState(null, house.id);
+          notes.push(t("account.moved", { title: summary.title }));
+        } else {
+          notes.push(t("account.moveKept", { title: summary.title }));
+        }
+      } catch (e) {
+        const reason = e instanceof StoreError && e.message !== e.code ? e.message : t("account.housesError");
+        notes.push(t("account.moveFailed", { title: summary.title, reason }));
+      }
+    }
+    setMessages(notes);
+    setMoving(false);
+    reload();
+  }
+
+  const header = (
+    <div className={styles.bar}>
+      <Link className="text-button" href="/">{t("account.home")}</Link>
+      <div className={styles.row}>
+        {session.status === "signed-in" ? (
+          <button type="button" className="text-button" onClick={() => void session.signOut()}>{t("account.signOut")}</button>
+        ) : null}
+        <LanguageSwitch />
+      </div>
+    </div>
+  );
+
+  if (session.status === "loading") {
+    return <main className={styles.page}>{header}<p role="status">{t("account.housesLoading")}</p></main>;
+  }
+
+  if (session.status === "unavailable") {
+    return (
+      <main className={styles.page}>
+        {header}
+        <h1 className={styles.title}>{t("account.unavailableTitle")}</h1>
+        <p className={styles.lead}>{t("account.unavailableBody")}</p>
+        <div className={styles.row}>
+          <Link className="action" href="/demo">{t("account.demoLink")}</Link>
+          <button type="button" className="text-button" onClick={session.refresh}>{t("account.retry")}</button>
+        </div>
+      </main>
+    );
+  }
+
+  if (session.status === "signed-out") {
+    return (
+      <main className={styles.page}>
+        {header}
+        <h1 className={styles.title}>{t("account.housesTitle")}</h1>
+        <p className={styles.lead}>{t("account.signInToSee")}</p>
+        <div className={styles.row}>
+          <Link className="action" href="/sign-in?next=/houses">{t("account.signInButton")}</Link>
+          <Link className="text-button" href="/sign-in?mode=sign-up&next=/houses">{t("account.toSignUp")}</Link>
+        </div>
+      </main>
+    );
+  }
+
+  const who = session.user?.name || session.user?.email || "";
+
+  return (
+    <main className={styles.page}>
+      {header}
+      <h1 className={styles.title}>{t("account.housesTitle")}</h1>
+      <p className={styles.lead}>{t("account.housesIntro")}</p>
+      {who ? <p className={styles.notice}>{t("account.signedInAs", { name: who })}</p> : null}
+
+      {cloud.status === "loading" ? <p role="status">{t("account.housesLoading")}</p> : null}
+      {cloud.status === "error" ? (
+        <div role="alert" className={styles.status}>
+          <p>{t("account.housesError")}</p>
+          <div className={styles.row}>
+            <button type="button" className="action" onClick={reload}>{t("account.retry")}</button>
+            <Link className="text-button" href="/demo">{t("account.demoLink")}</Link>
+          </div>
+        </div>
+      ) : null}
+      {cloud.status === "ready" ? (
+        cloud.houses.length === 0 ? (
+          <p>{t("account.housesEmpty")}</p>
+        ) : (
+          <ul className={styles.list}>
+            {cloud.houses.map((h) => (
+              <li key={h.id} className={styles.item}>
+                <Link href={`/h/${h.id}`}>
+                  <span className={styles.itemTitle} dir="auto">{h.title}</span>
+                  <span className={styles.meta}>
+                    {h.roomCount === 1 ? t("account.room") : t("account.rooms", { n: h.roomCount })}
+                    {" · "}
+                    {h.memberCount === 1 ? t("account.person") : t("account.people", { n: h.memberCount })}
+                    {" · "}
+                    {t("account.changed", { date: date(h.updatedAt) })}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+
+      <section className={styles.section} aria-labelledby="bring-title">
+        <h2 id="bring-title">{t("account.bringTitle")}</h2>
+        {local.length === 0 ? (
+          <p>{t("account.bringNone")}</p>
+        ) : (
+          <>
+            <p>{t("account.bringIntro")}</p>
+            <ul className={styles.list}>
+              {local.map((h) => (
+                <li key={h.id} className={styles.meta} dir="auto">{h.title}</li>
+              ))}
+            </ul>
+            <div className={styles.row}>
+              <button type="button" className="action" onClick={() => void bringOver()} disabled={moving}>
+                {moving ? t("account.working") : t("account.bringButton")}
+              </button>
+            </div>
+          </>
+        )}
+        {messages.length > 0 ? (
+          <div role="status" className={styles.status}>
+            {messages.map((m, i) => <p key={i}>{m}</p>)}
+          </div>
+        ) : null}
+      </section>
+    </main>
+  );
+}

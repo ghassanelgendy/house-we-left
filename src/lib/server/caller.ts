@@ -1,0 +1,75 @@
+import "server-only";
+import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
+import type { Admin } from "./admin.ts";
+import { backendEnv } from "./admin.ts";
+import type { Caller } from "./authorise.ts";
+import { guestCookieName, parseGuestCookie, tokenMatches } from "./secrets.ts";
+
+/** Reads one cookie from the request's Cookie header. */
+export function readCookie(request: Request, name: string): string | null {
+  const header = request.headers.get("cookie");
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq < 0) continue;
+    if (part.slice(0, eq).trim() === name) {
+      const raw = part.slice(eq + 1).trim();
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
+  }
+  return null;
+}
+
+/** The signed-in user's id, from the session cookie; null when signed out or unreachable. */
+async function signedInUser(request: Request): Promise<string | null> {
+  const env = backendEnv();
+  if (!env) return null;
+  const cookies = request.headers.get("cookie");
+  if (!cookies) return null;
+  try {
+    const auth = createServerAuth({
+      baseUrl: `${env.url}/auth`,
+      publishableKey: env.publishableKey,
+      cookies,
+    });
+    const { data } = await auth.getUser();
+    return data.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The guest of `houseId`, when the request carries that house's cookie and its secret matches. */
+async function guestOf(
+  request: Request,
+  admin: Admin,
+  houseId: string,
+): Promise<Caller["guest"]> {
+  const parsed = parseGuestCookie(readCookie(request, guestCookieName(houseId)));
+  if (!parsed) return null;
+  const { data, error } = await admin
+    .from("members")
+    .select("id, guest_secret_hash")
+    .eq("id", parsed.memberId)
+    .eq("house_id", houseId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return tokenMatches(parsed.secret, data.guest_secret_hash) ? { houseId, memberId: data.id } : null;
+}
+
+/**
+ * Who is calling: the signed-in user (session cookie, checked with the
+ * backend), and for a request about one house, a guest of that house (its
+ * HttpOnly cookie, checked against the stored hash). Either may be null.
+ */
+export async function resolveCaller(request: Request, admin: Admin, houseId?: string): Promise<Caller> {
+  const [userId, guest] = await Promise.all([
+    signedInUser(request),
+    houseId ? guestOf(request, admin, houseId) : Promise.resolve(null),
+  ]);
+  return { userId, guest };
+}

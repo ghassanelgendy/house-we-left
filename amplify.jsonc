@@ -12,7 +12,9 @@
   "backend": {
     "auth": {
       "appName": "The House We Left",
-      "emailAndPassword": { "enabled": true }
+      "emailAndPassword": {
+        "enabled": true
+      }
     }
   }
 }

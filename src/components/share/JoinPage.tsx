@@ -1,0 +1,130 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import type { FormEvent } from "react";
+import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
+import { useHydrated } from "@/lib/useHydrated";
+import styles from "./share.module.css";
+
+export type JoinView =
+  | { state: "live" | "full"; houseTitle: string; members: { id: string; displayName: string }[] }
+  | { state: "revoked" | "expired"; houseTitle: string }
+  | { state: "missing" | "unavailable" };
+
+/** The invite page: "Are you one of these?", or a name box. On success, the house. */
+export function JoinPage({ token, view }: { token: string; view: JoinView }) {
+  const t = useT();
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [closed, setClosed] = useState<"revoked" | "expired" | "full" | "missing" | null>(null);
+  const ready = useHydrated();
+  const nameId = useId();
+  const hintId = useId();
+
+  async function join(body: { name: string } | { memberId: string }) {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/join", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token, ...body }),
+      });
+      const data = (await response.json().catch(() => null)) as { houseId?: string; error?: string; state?: string } | null;
+      if (response.ok && data?.houseId) {
+        router.push(`/h/${data.houseId}`);
+        return;
+      }
+      if (data?.state === "revoked" || data?.state === "expired" || data?.state === "missing") {
+        setClosed(data.state);
+      } else if (data?.state === "full") {
+        setError(t("share.fullNote"));
+      } else {
+        setError(t("share.joinFailed", { reason: data?.error ?? t("share.unavailable") }));
+      }
+    } catch {
+      setError(t("share.joinFailed", { reason: t("share.unavailable") }));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (name.trim() === "") return;
+    void join({ name: name.trim() });
+  }
+
+  const shut = closed ?? (view.state === "live" || view.state === "full" ? null : view.state);
+  const bar = (
+    <div className={styles.bar}>
+      <Link className="text-button" href="/">{t("account.home")}</Link>
+      <LanguageSwitch />
+    </div>
+  );
+
+  if (shut) {
+    const key = shut === "unavailable" ? "unavailable" : shut;
+    return (
+      <main className={styles.page}>
+        {bar}
+        <h1 className={styles.title}>{t(`share.${key}Title`)}</h1>
+        <p className={styles.lead}>{t(`share.${key}Body`)}</p>
+        <Link className="action" href="/demo">{t("share.demoLink")}</Link>
+      </main>
+    );
+  }
+
+  const open = view as Extract<JoinView, { state: "live" | "full" }>;
+  return (
+    <main className={styles.page}>
+      {bar}
+      <h1 className={styles.title} dir="auto">{open.houseTitle}</h1>
+      <p className={styles.lead}>{t("share.joinIntro")}</p>
+
+      {open.members.length > 0 ? (
+        <section className={styles.block} aria-labelledby="join-known">
+          <h2 id="join-known">{t("share.areYou")}</h2>
+          <ul className={styles.names}>
+            {open.members.map((m) => (
+              <li key={m.id}>
+                <button
+                  type="button" className="text-button" disabled={busy || !ready}
+                  onClick={() => void join({ memberId: m.id })}
+                >
+                  <span dir="auto">{t("share.asName", { name: m.displayName })}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {open.state === "full" ? (
+        <p className={styles.block}>{t("share.fullNote")}</p>
+      ) : (
+        <form className={styles.block} method="post" onSubmit={submit}>
+          <h2>{t(open.members.length > 0 ? "share.orName" : "share.firstName")}</h2>
+          <div className={styles.field}>
+            <label htmlFor={nameId}>{t("share.nameLabel")}</label>
+            <input
+              id={nameId} className="field" name="name" autoComplete="given-name" required maxLength={60} dir="auto"
+              value={name} onChange={(e) => setName(e.target.value)} aria-describedby={hintId}
+            />
+            <span id={hintId} className={styles.hint}>{t("share.nameHint")}</span>
+          </div>
+          <div>
+            <button type="submit" className="action" disabled={busy || !ready || name.trim() === ""}>
+              {busy ? t("share.joining") : t("share.joinButton")}
+            </button>
+          </div>
+        </form>
+      )}
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+    </main>
+  );
+}

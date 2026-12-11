@@ -1,4 +1,5 @@
 import { createIndexedDbBlobStore } from "./blobs.ts";
+import { createCloudStore } from "./cloudStore.ts";
 import { createDemoStore } from "./demoStore.ts";
 import { createLocalStore } from "./localStore.ts";
 import { StoreError } from "./types.ts";
@@ -6,6 +7,7 @@ import type { HouseStore } from "./types.ts";
 
 let demo: HouseStore | null = null;
 let local: HouseStore | null = null;
+let cloud: HouseStore | null = null;
 
 /** The local store of this browser; StoreError("offline") on the server or with storage switched off. */
 function localStore(): HouseStore {
@@ -25,12 +27,16 @@ function localStore(): HouseStore {
   return local;
 }
 
-/** The store for a mode. The cloud store does not exist yet. */
+/** The store for a mode. The cloud store talks to the app's /api routes, so it exists only in the browser. */
 export function getStore(mode: "demo" | "local" | "cloud"): HouseStore {
   if (mode === "demo") {
     demo ??= createDemoStore();
     return demo;
   }
   if (mode === "local") return localStore();
-  throw new StoreError("invalid", "not available yet");
+  if (typeof window === "undefined") {
+    throw new StoreError("invalid", "Saved houses are read in the browser, not on the server.");
+  }
+  cloud ??= createCloudStore();
+  return cloud;
 }

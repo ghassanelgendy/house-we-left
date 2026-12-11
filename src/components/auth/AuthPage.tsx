@@ -1,0 +1,180 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import type { FormEvent } from "react";
+import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { backend, backendConfigured } from "@/lib/backend";
+import { useHydrated } from "@/lib/useHydrated";
+import styles from "./auth.module.css";
+
+type Mode = "sign-in" | "sign-up";
+
+type AuthErrorLike = { code?: string; status?: number } | null | undefined;
+
+/** The skill's sign-in error codes, as messages a person can act on. */
+function messageKey(error: AuthErrorLike): string {
+  if (!error) return "account.errGeneric";
+  if (error.status === 0) return "account.unavailableBody";
+  switch (error.code) {
+    case "INVALID_EMAIL_OR_PASSWORD":
+    case "INVALID_PASSWORD":
+    case "USER_NOT_FOUND":
+      return "account.errBadLogin";
+    case "USER_ALREADY_EXISTS":
+    case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
+      return "account.errExists";
+    case "PASSWORD_TOO_SHORT":
+      return "account.errShortPassword";
+    case "PASSWORD_TOO_LONG":
+      return "account.errLongPassword";
+    case "INVALID_EMAIL":
+      return "account.errEmail";
+  }
+  if (error.status === 429) return "account.errTooMany";
+  if ((error.status ?? 0) >= 500) return "account.unavailableBody";
+  return "account.errGeneric";
+}
+
+/** Only paths on this site are followed after sign-in. */
+function safeNext(next: string | undefined): string {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/houses";
+}
+
+/** Sign in or make an account with email and password. */
+export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode; next?: string }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  // Until the page is interactive the form cannot be sent: a plain browser submit would put the password in the URL.
+  const ready = useHydrated();
+  const ids = { name: useId(), email: useId(), password: useId(), nameHint: useId(), passwordHint: useId(), error: useId() };
+
+  // Inlined at build time, so the server and the browser agree on it.
+  const configured = backendConfigured();
+  const off = unavailable || !configured;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const c = backend();
+    if (!c) {
+      setUnavailable(true);
+      return;
+    }
+    if (mode === "sign-up" && name.trim() === "") {
+      setError(t("account.errName"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = mode === "sign-in"
+        ? await c.auth.signIn.email({ email: email.trim(), password })
+        : await c.auth.signUp.email({ email: email.trim(), password, name: name.trim() });
+      if (result.error) {
+        if (result.error.status === 0) setUnavailable(true);
+        else setError(t(messageKey(result.error)));
+        return;
+      }
+      if (mode === "sign-up" && !result.data?.session) {
+        // Email verification is on: the account exists once the link is opened.
+        setSentTo(email.trim());
+        setMode("sign-in");
+        return;
+      }
+      router.push(safeNext(next));
+      router.refresh();
+    } catch {
+      setError(t("account.errGeneric"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const switchTo = (to: Mode) => {
+    setMode(to);
+    setError(null);
+  };
+
+  return (
+    <main className={styles.page} lang={locale}>
+      <div className={styles.bar}>
+        <Link className="text-button" href="/">{t("account.home")}</Link>
+        <LanguageSwitch />
+      </div>
+      {off ? (
+        <section className={styles.status} aria-labelledby="auth-off">
+          <h1 id="auth-off" className={styles.title}>{t("account.unavailableTitle")}</h1>
+          <p className={styles.lead}>{t("account.unavailableBody")}</p>
+          <div className={styles.row}>
+            <Link className="action" href="/demo">{t("account.demoLink")}</Link>
+            <Link className="text-button" href="/build">{t("account.buildLink")}</Link>
+            {configured ? (
+              <button type="button" className="text-button" onClick={() => setUnavailable(false)}>{t("account.retry")}</button>
+            ) : null}
+          </div>
+        </section>
+      ) : (
+        <section aria-labelledby="auth-title">
+          <h1 id="auth-title" className={styles.title}>
+            {t(mode === "sign-in" ? "account.signInTitle" : "account.signUpTitle")}
+          </h1>
+          <p className={styles.lead}>{t(mode === "sign-in" ? "account.signInIntro" : "account.signUpIntro")}</p>
+          {sentTo ? <p className={styles.notice} role="status">{t("account.checkEmail", { email: sentTo })}</p> : null}
+          <form className={styles.form} method="post" onSubmit={submit} aria-describedby={error ? ids.error : undefined}>
+            {mode === "sign-up" ? (
+              <div className={styles.label}>
+                <label htmlFor={ids.name}>{t("account.nameLabel")}</label>
+                <input
+                  id={ids.name} className="field" name="name" autoComplete="name" required maxLength={60}
+                  value={name} onChange={(e) => setName(e.target.value)} aria-describedby={ids.nameHint} dir="auto"
+                />
+                <span id={ids.nameHint} className={styles.hint}>{t("account.nameHint")}</span>
+              </div>
+            ) : null}
+            <div className={styles.label}>
+              <label htmlFor={ids.email}>{t("account.emailLabel")}</label>
+              <input
+                id={ids.email} className="field" type="email" name="email" autoComplete="email" required
+                inputMode="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className={styles.label}>
+              <label htmlFor={ids.password}>{t("account.passwordLabel")}</label>
+              <input
+                id={ids.password} className="field" type="password" name="password" required minLength={8} maxLength={128}
+                autoComplete={mode === "sign-in" ? "current-password" : "new-password"} dir="ltr"
+                value={password} onChange={(e) => setPassword(e.target.value)}
+                aria-describedby={mode === "sign-up" ? ids.passwordHint : undefined}
+              />
+              {mode === "sign-up" ? (
+                <span id={ids.passwordHint} className={styles.hint}>{t("account.passwordHint")}</span>
+              ) : null}
+            </div>
+            {error ? <p id={ids.error} className={styles.error} role="alert">{error}</p> : null}
+            <div className={styles.row}>
+              <button type="submit" className="action" disabled={busy || !ready}>
+                {busy ? t("account.working") : t(mode === "sign-in" ? "account.signInButton" : "account.signUpButton")}
+              </button>
+            </div>
+          </form>
+          <button
+            type="button" className="text-button"
+            onClick={() => switchTo(mode === "sign-in" ? "sign-up" : "sign-in")}
+          >
+            {t(mode === "sign-in" ? "account.toSignUp" : "account.toSignIn")}
+          </button>
+        </section>
+      )}
+    </main>
+  );
+}

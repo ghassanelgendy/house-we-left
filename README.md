@@ -25,6 +25,65 @@ No AWS account or environment variables are needed for the demo house or for
 building a house stored in your browser. Sign-in and sharing need the Amplify
 backend (see `docs/designs/house-we-left.md`, milestone M6).
 
+## Run the backend locally
+
+Sign-in, invite links and cloud houses run on a local Amplify Gen 3 stack.
+Needs the AWS CLI v2 (latest, for `aws amplifygen3`), Docker, and Node 22.12
+or newer. The ports below leave the defaults (3000, 3001, 5432, 54323, 8025)
+free for another project's stack.
+
+```bash
+npm ci
+aws amplifygen3 local init --type fullstack     # once per checkout; keeps amplify.jsonc
+PORT=3100 aws amplifygen3 local run --port 3101 --db-port 5433 --gui-port 54333 --mail-port 8026
+```
+
+`local run` starts the backend on http://localhost:3101, applies the files in
+`migrations/`, and starts `next dev` on http://localhost:3100 with
+`AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` set. Sign-up email
+(if any) goes to Mailpit at http://localhost:8026; the local console is at
+http://localhost:54333. Stop it with `aws amplifygen3 local stop` (the data
+is kept).
+
+Without a bucket, photos and voice notes are stored in the database (`media`
+table). To use S3 locally instead, set `BUCKET_NAME`, `BUCKET_REGION` and
+`AWS_PROFILE` in the shell before `local run`.
+
+After a schema change: `aws amplifygen3 local migration create --description
+"..."`, write the SQL, then `aws amplifygen3 local migration apply`,
+`aws amplifygen3 local gen-types --output-file src/db.types.ts` and
+`aws amplifygen3 local db lint --schema public,private`.
+
+### Policy tests
+
+With the stack running:
+
+```bash
+node e2e/policies.mjs
+```
+
+It signs up two throwaway users, creates a house through the API, and checks
+through the Data API (`/rest/<table>`) that the second user and a signed-out
+caller read nothing of it, that no client role can insert, update or delete
+any table, and through the routes that invite guests can add only their own
+pins and are shut out when the link is switched off. It prints PASS or FAIL
+per check, exits non-zero on any failure, and deletes its house and users.
+`API`, `APP` and `KEY` override the defaults (`http://localhost:3101`,
+`http://localhost:3100`, `hpk_v1.local`).
+
+### If the deployed backend is paused
+
+The free plan pauses a backend that has not been used for 7 days (or when
+the month's compute allowance runs out). The demo house keeps working.
+`/api/health` answers 503 while the database is unreachable. A resume is
+refused while the month's free compute is used up; it works again on the 1st.
+
+```bash
+aws amplifygen3 app get --app house-we-left   # the backend's status, BCU-hours this month
+aws amplifygen3 backend resume                # runs in the background; app get shows READY when done
+curl -s https://<your-app-url>/api/health     # {"ok":true} once it is back
+```
+
 ## Check it
 
 ```bash
