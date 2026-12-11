@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { DescribeForm } from "@/components/describe/DescribeForm";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
 import { Wizard } from "@/components/wizard/Wizard";
-import { placeRooms } from "@/lib/plan/place";
-import type { HouseSummary, Plan, RoomGraph } from "@/lib/plan/types";
+import { planFromGraph } from "@/lib/plan/fromGraph";
+import type { HouseSummary, Plan, PlanVersion, RoomGraph } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
 import { MAX_TITLE, listUnreadable } from "@/lib/store/localStore";
-import { unplacedKey } from "./LocalHouse";
-import type { UnplacedHint } from "./LocalHouse";
+import { useSession } from "@/lib/useSession";
+import { keepHints } from "./EditTab";
 import styles from "./BuildStart.module.css";
 
 const MAX_OWNER_NAME = 60;
@@ -29,7 +30,9 @@ type Saved =
       last: { title: string; plan: Plan } | null;
     };
 
-type Phase = "list" | "form" | "wizard" | "creating" | "failed";
+type Phase = "list" | "form" | "wizard" | "describe" | "creating" | "failed";
+/** Where the names form leads: the wizard, or a description in the person's own words. */
+type Way = "wizard" | "describe";
 
 function roomsKey(count: number): string {
   if (count === 1) return "build.rooms1";
@@ -56,8 +59,23 @@ async function readSaved(): Promise<Saved> {
   }
 }
 
-/** The build screen: houses already in this browser, and the way to start a new one. */
-export function BuildStart() {
+/**
+ * Shows its children only to a signed-in visitor: /api/describe answers
+ * accounts only. Mounted only when describing is switched on, so nobody
+ * else's visit asks the backend who they are.
+ */
+function SignedInOnly({ children }: { children: ReactNode }) {
+  const { status } = useSession();
+  return status === "signed-in" ? children : null;
+}
+
+export interface BuildStartProps {
+  /** The server's DESCRIBE_ENABLED switch; the offer also needs a signed-in visitor. */
+  describeEnabled?: boolean;
+}
+
+/** The build screen: houses already in this browser, and the ways to start a new one. */
+export function BuildStart({ describeEnabled = false }: BuildStartProps) {
   const t = useT();
   const { locale } = useLocale();
   const router = useRouter();
@@ -66,7 +84,8 @@ export function BuildStart() {
   const [title, setTitle] = useState("");
   const [owner, setOwner] = useState("");
   const [missing, setMissing] = useState<"title" | "owner" | null>(null);
-  const graph = useRef<RoomGraph | null>(null);
+  const [way, setWay] = useState<Way>("wizard");
+  const graph = useRef<{ graph: RoomGraph; source: PlanVersion["source"] } | null>(null);
   const titleField = useRef<HTMLInputElement>(null);
   const ownerField = useRef<HTMLInputElement>(null);
   const titleId = useId();
@@ -108,29 +127,25 @@ export function BuildStart() {
       ownerField.current?.focus();
     } else {
       setMissing(null);
-      setPhase("wizard");
+      setPhase(way);
     }
   };
 
-  const create = useCallback(async (g: RoomGraph) => {
-    graph.current = g;
+  const startWith = (next: Way) => {
+    setWay(next);
+    setPhase("form");
+  };
+
+  /** The wizard and a description end the same way: the graph placed, the house saved, the editor opened. */
+  const create = useCallback(async (g: RoomGraph, source: PlanVersion["source"]) => {
+    graph.current = { graph: g, source };
     setPhase("creating");
     try {
-      const { plan, unplaced } = placeRooms(g);
+      const { plan, hints } = planFromGraph(g);
       const house = await getStore("local").createHouse({
-        title: title.trim(), locale, ownerName: owner.trim(), plan, source: "wizard",
+        title: title.trim(), locale, ownerName: owner.trim(), plan, source,
       });
-      if (unplaced.length > 0) {
-        const nameOf = (id: string) => g.rooms.find((r) => r.id === id)?.name ?? "";
-        const hints: UnplacedHint[] = unplaced.map((rel) => ({
-          room: nameOf(rel.to), from: nameOf(rel.from), direction: rel.direction,
-        }));
-        try {
-          window.sessionStorage.setItem(unplacedKey(house.id), JSON.stringify(hints));
-        } catch {
-          // The hints are a nicety; the house itself is saved.
-        }
-      }
+      keepHints(house.id, hints);
       router.push(`/build/${house.id}`);
     } catch {
       setPhase("failed");
@@ -147,7 +162,7 @@ export function BuildStart() {
   if (phase === "wizard") {
     return (
       <main>
-        <Wizard onDone={(g) => void create(g)} locale={locale}>
+        <Wizard onDone={(g) => void create(g, "wizard")} locale={locale}>
           <header className={styles.wizardHead}>
             {bar}
             <h1 className={styles.houseName}><bdi>{title.trim()}</bdi></h1>
@@ -183,8 +198,18 @@ export function BuildStart() {
             {saved.status === "off" ? (
               <p role="alert" className={styles.strong}>{t("build.storageOff")}</p>
             ) : (
-              <button type="button" className="action" onClick={() => setPhase("form")}>{t("build.start")}</button>
+              <button type="button" className="action" onClick={() => startWith("wizard")}>{t("build.start")}</button>
             )}
+            {describeEnabled && saved.status !== "off" ? (
+              <SignedInOnly>
+                <div className={styles.choice}>
+                  <button type="button" className="text-button" onClick={() => startWith("describe")}>
+                    {t("build.describeOr")}
+                  </button>
+                  <p className={styles.meta}>{t("build.describeOrNote")}</p>
+                </div>
+              </SignedInOnly>
+            ) : null}
 
             {saved.status === "ready" && saved.houses.length + saved.unreadable.length > 0 ? (
               <section className={styles.saved} aria-labelledby="saved-houses">
@@ -262,10 +287,23 @@ export function BuildStart() {
               <p id={ownerHintId} className={styles.meta}>{t("build.ownerNameHint")}</p>
             </div>
             <div className={styles.buttons}>
-              <button type="submit" className="action">{t("build.begin")}</button>
+              <button type="submit" className="action">{t(way === "describe" ? "build.beginDescribe" : "build.begin")}</button>
               <button type="button" className="text-button" onClick={() => setPhase("list")}>{t("build.cancel")}</button>
             </div>
           </form>
+        ) : null}
+
+        {phase === "describe" ? (
+          <>
+            <h1 className={styles.houseName}><bdi>{title.trim()}</bdi></h1>
+            <DescribeForm locale={locale} enabled onGraph={(g) => void create(g, "ai")} />
+            <div className={styles.buttons}>
+              <button type="button" className="text-button" onClick={() => setPhase("wizard")}>
+                {t("build.describeInstead")}
+              </button>
+              <button type="button" className="text-button" onClick={() => setPhase("list")}>{t("build.cancel")}</button>
+            </div>
+          </>
         ) : null}
 
         {phase === "creating" ? <h1 className={styles.heading} role="status">{t("build.creating")}</h1> : null}
@@ -277,7 +315,7 @@ export function BuildStart() {
             <button
               type="button"
               className="action"
-              onClick={() => (graph.current ? void create(graph.current) : setPhase("form"))}
+              onClick={() => (graph.current ? void create(graph.current.graph, graph.current.source) : setPhase("form"))}
             >
               {t("build.tryAgain")}
             </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { useNames } from "@/components/house/names";
@@ -59,6 +59,14 @@ interface Morph {
 
 const easeInOut = (v: number) => (v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2);
 
+/** How long the "no longer in this house" sentence stays on screen. */
+const NOTICE_MS = 8000;
+
+/** Whether the member is still in the house and has a version to walk. */
+function walkable(house: House, versions: { memberId: string }[], id: string): boolean {
+  return house.members.some((m) => m.id === id) && versions.some((v) => v.memberId === id);
+}
+
 export function Walk({
   house, store, locale, localize, children, panel, memberId, canDelete = NOBODY, onChanged,
 }: WalkProps) {
@@ -98,6 +106,62 @@ export function Walk({
   useEffect(() => () => window.cancelAnimationFrame(frame.current), []);
 
   const names = useNames(house, locale, localize);
+
+  /*
+   * A re-read can drop the person being viewed (the owner removed them). The
+   * walk then shows the visitor's own version, or the owner's, stays in the
+   * same room when that version has it (or goes back to the start), and
+   * says so politely.
+   */
+  const [shownHouse, setShownHouse] = useState(house);
+  const [notice, setNotice] = useState("");
+  const [fellBack, setFellBack] = useState(0);
+  if (house !== shownHouse) {
+    setShownHouse(house);
+    if (personId === null ? versions.length > 0 : !walkable(house, versions, personId)) {
+      const owners = new Set(house.members.filter((m) => m.role === "owner").map((m) => m.id));
+      const other =
+        versions.find((v) => v.memberId === memberId && walkable(house, versions, v.memberId))
+        ?? versions.find((v) => owners.has(v.memberId))
+        ?? versions.find((v) => walkable(house, versions, v.memberId))
+        ?? null;
+      const room = currentKey ? other?.plan.rooms.find((r) => r.key === currentKey) : undefined;
+      setPersonId(other?.memberId ?? null);
+      setMorph(null);
+      setGlideMs(0);
+      setFellBack((n) => n + 1);
+      if (room) {
+        setMarker(centre(room));
+      } else {
+        setCurrentKey(null);
+        setVisited([]);
+        setMarker(null);
+        setFinished(false);
+      }
+      if (personId !== null && !house.members.some((m) => m.id === personId)) {
+        const gone =
+          (locale === "ar" ? localize?.memberName?.[personId] : undefined)
+          || shownHouse.members.find((m) => m.id === personId)?.displayName
+          || t("walk.unknownMember");
+        setNotice(other
+          ? t("walk.personGone", { name: gone, other: names.member(other.memberId) })
+          : t("walk.personGoneNoPlan", { name: gone }));
+      }
+    }
+  }
+  // Glides and wall moves still under way belonged to the person who left; stopped before the next paint.
+  useLayoutEffect(() => {
+    if (fellBack === 0) return;
+    clearTimers();
+    window.cancelAnimationFrame(frame.current);
+  }, [fellBack, clearTimers]);
+  // Emptied after a while, so the same sentence is read out again if it happens again.
+  useEffect(() => {
+    if (notice === "") return;
+    const id = window.setTimeout(() => setNotice(""), NOTICE_MS);
+    return () => window.clearTimeout(id);
+  }, [notice, fellBack]);
+
   const pinColor = useCallback((pin: Pin) => memberColor(house, pin.memberId), [house]);
 
   /** Runs inside a tap, so the browser lets the sound start. */
@@ -161,6 +225,7 @@ export function Walk({
     const endAt = nextRoom ? centre(nextRoom) : startAt;
     setPersonId(memberId);
     setGlideMs(0);
+    setNotice("");
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setMorph(null);
@@ -190,6 +255,7 @@ export function Walk({
   };
 
   const restart = () => {
+    setNotice("");
     clearTimers();
     stopMorph();
     audio.pause();
@@ -249,6 +315,9 @@ export function Walk({
         {children}
 
         <div {...panel}>
+        <p role="status" className={notice ? styles.notice : "visually-hidden"}>
+          <bdi>{notice}</bdi>
+        </p>
         {!plan ? (
           <p>{t("walk.noPlan")}</p>
         ) : finished ? (

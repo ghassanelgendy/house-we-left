@@ -65,6 +65,9 @@ export function PinList({
     }
   };
 
+  /** The example house's "photos" are drawings, and say so. */
+  const demo = store.mode === "demo";
+
   return (
     <ul className={styles.pins}>
       {pins.map((pin) => {
@@ -76,7 +79,7 @@ export function PinList({
         const mine = audio.currentKey === pin.id;
         const playing = mine && audio.state === "playing";
         const total = (mine && audio.progress.duration) || pin.durationSec || 0;
-        const kind = pin.kind === "voice" ? "walk.kindVoice" : pin.kind === "photo" ? "walk.kindPhoto" : "walk.kindText";
+        const kind = pin.kind === "voice" ? "walk.kindVoice" : pin.kind === "photo" ? (demo ? "walk.kindPhotoDemo" : "walk.kindPhoto") : "walk.kindText";
         const asking = confirming === pin.id;
         return (
           <li key={pin.id} className={styles.pin}>
@@ -96,7 +99,7 @@ export function PinList({
             {pin.kind === "photo" && found?.status === "ready" ? (
               // Media URLs come from the store (bundled file, blob or signed URL), so next/image does not apply.
               // eslint-disable-next-line @next/next/no-img-element
-              <img className={styles.photo} src={found.url} alt={text || t("walk.photoAlt", { name: author })} />
+              <img className={styles.photo} src={found.url} alt={text || t(demo ? "walk.photoAltDemo" : "walk.photoAlt", { name: author })} />
             ) : null}
             {pin.kind === "photo" && found && found.status !== "ready" ? (
               <p className={styles.note}>{t(found.status === "missing" ? "walk.photoPending" : "walk.photoError")}</p>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { DescribeForm } from "@/components/describe/DescribeForm";
 import { Editor } from "@/components/editor/Editor";
 import type { HouseContext } from "@/components/house/HouseScreen";
 import { useNames } from "@/components/house/names";
@@ -11,15 +12,14 @@ import { PlanView } from "@/components/plan/PlanView";
 import { Wizard } from "@/components/wizard/Wizard";
 import type { ErrorCode } from "@/lib/errorCodes";
 import { errorText } from "@/lib/i18n";
-import { newRoomKey } from "@/lib/plan/keys";
-import { placeRooms } from "@/lib/plan/place";
-import type { Direction, House, Plan, PlanVersion, RoomGraph } from "@/lib/plan/types";
+import { planFromGraph, takenKeys } from "@/lib/plan/fromGraph";
+import type { UnplacedHint } from "@/lib/plan/fromGraph";
+import type { Direction, Plan, PlanVersion, RoomGraph } from "@/lib/plan/types";
 import { errorReason } from "@/lib/store/cloudStore";
 import type { Autosave } from "./useAutosave";
 import styles from "./LocalHouse.module.css";
 
-/** A wizard answer the placer could not honour, kept by name for the hint list. */
-export interface UnplacedHint { room: string; from: string; direction: Direction }
+export type { UnplacedHint };
 
 /** Where the build screen leaves the hints for a new plan until the editor has shown them. */
 export function unplacedKey(houseId: string): string {
@@ -48,10 +48,8 @@ function readHints(houseId: string): UnplacedHint[] {
 }
 
 /** Keeps the hints for the editor; a nicety, so a browser that keeps no session data just skips them. */
-export function keepHints(houseId: string, graph: RoomGraph, unplaced: RoomGraph["relations"]): void {
-  if (unplaced.length === 0) return;
-  const nameOf = (id: string) => graph.rooms.find((r) => r.id === id)?.name ?? "";
-  const hints: UnplacedHint[] = unplaced.map((rel) => ({ room: nameOf(rel.to), from: nameOf(rel.from), direction: rel.direction }));
+export function keepHints(houseId: string, hints: UnplacedHint[]): void {
+  if (hints.length === 0) return;
   try {
     window.sessionStorage.setItem(unplacedKey(houseId), JSON.stringify(hints));
   } catch {
@@ -71,6 +69,8 @@ export interface EditTabProps extends HouseContext {
   header: ReactNode;
   panel: PanelProps;
   saver: Autosave;
+  /** The server's DESCRIBE_ENABLED switch: adds "Describe it in your own words" to "Start my version". */
+  describeEnabled?: boolean;
 }
 
 /**
@@ -92,10 +92,14 @@ export function EditTab(props: EditTabProps) {
 }
 
 /** The editor itself. Leaving it writes what is pending and reads the house again for the other tabs. */
-function EditPlan({ house, store, locale, reload, header, panel, saver, plan }: EditTabProps & { plan: Plan }) {
+function EditPlan({ house, store, locale, memberId, reload, header, panel, saver, plan }: EditTabProps & { plan: Plan }) {
   const t = useT();
   // This tab only mounts in the browser, after the house has been read.
   const [hints, setHints] = useState<UnplacedHint[]>(() => readHints(house.id));
+  /** A plan drawn from a description stays marked as a first guess until the person changes it. */
+  const mine = house.versions.find((v) => v.memberId === memberId) ?? (store.mode === "local" ? house.versions[0] : undefined);
+  const [changed, setChanged] = useState(false);
+  const guess = mine?.source === "ai" && !changed;
   const { change, flush, status, reason } = saver;
 
   const leave = useRef({ flush, reload });
@@ -113,6 +117,7 @@ function EditPlan({ house, store, locale, reload, header, panel, saver, plan }: 
   }, [status, reason, reload]);
 
   const edited = useCallback((next: Plan) => {
+    setChanged(true);
     forgetHints(house.id);
     change(store, house.id, next);
   }, [house.id, change, store]);
@@ -126,6 +131,7 @@ function EditPlan({ house, store, locale, reload, header, panel, saver, plan }: 
     <div {...panel}>
       <Editor plan={plan} onChange={edited} locale={locale}>
         {header}
+        {guess ? <p className={styles.guess}>{t("build.guessNote")}</p> : null}
         {hints.length > 0 ? (
           <section className={styles.hints} aria-label={t("build.hintsTitle")}>
             <h2 className={styles.hintsTitle}>{t("build.hintsTitle")}</h2>
@@ -142,24 +148,21 @@ function EditPlan({ house, store, locale, reload, header, panel, saver, plan }: 
   );
 }
 
-/** Every room key any version of the house has used; a new room never takes one of them. */
-function takenKeys(house: House): Set<string> {
-  return new Set(house.versions.flatMap((v) => v.plan.rooms.map((r) => r.key)));
-}
-
 type Start =
   | { phase: "choose" }
   | { phase: "wizard" }
+  | { phase: "describe" }
   | { phase: "saving"; plan: Plan; source: PlanVersion["source"] }
   | { phase: "failed"; plan: Plan; source: PlanVersion["source"]; reason: ErrorCode | null };
 
 /**
  * "Start my version": a copy of the owner's plan (same room keys, so the
- * family's memories stay in their rooms), or an empty start through the
- * wizard. The first version is saved at once, so it shows as a layer.
+ * family's memories stay in their rooms), an empty start through the
+ * wizard, or (when switched on) a description in the person's own words.
+ * The first version is saved at once, so it shows as a layer.
  */
 function StartVersion({
-  house, store, locale, reload, header, panel, onStarted,
+  house, store, locale, reload, header, panel, onStarted, describeEnabled = false,
 }: EditTabProps & { onStarted: (plan: Plan) => void }) {
   const t = useT();
   const names = useNames(house, locale);
@@ -181,21 +184,17 @@ function StartVersion({
     }
   };
 
-  const fromWizard = (graph: RoomGraph) => {
-    const taken = takenKeys(house);
-    const { plan, unplaced } = placeRooms(graph, (kind) => {
-      const key = newRoomKey(kind, taken);
-      taken.add(key);
-      return key;
-    });
-    keepHints(house.id, graph, unplaced);
-    void begin(plan, "wizard");
+  /** A graph from the wizard or the model: new rooms never take a key another version has used. */
+  const fromGraph = (graph: RoomGraph, source: PlanVersion["source"]) => {
+    const { plan, hints } = planFromGraph(graph, takenKeys(house));
+    keepHints(house.id, hints);
+    void begin(plan, source);
   };
 
   if (state.phase === "wizard") {
     return (
       <div {...panel}>
-        <Wizard onDone={fromWizard} locale={locale}>
+        <Wizard onDone={(graph) => fromGraph(graph, "wizard")} locale={locale}>
           <div className={styles.wizardHead}>
             {header}
             <button type="button" className="text-button" onClick={() => setState({ phase: "choose" })}>
@@ -203,6 +202,29 @@ function StartVersion({
             </button>
           </div>
         </Wizard>
+      </div>
+    );
+  }
+
+  const back = (
+    <button type="button" className="text-button" onClick={() => setState({ phase: "choose" })}>
+      {t("build.startBack")}
+    </button>
+  );
+
+  if (state.phase === "describe") {
+    return (
+      <div className="split">
+        <div className="split-stage">
+          {from ? <PlanView plan={from.plan} locale={locale} roomLabel={names.room} /> : null}
+        </div>
+        <div className="split-column">
+          {header}
+          <div {...panel} className={styles.start}>
+            {back}
+            <DescribeForm locale={locale} enabled onGraph={(graph) => fromGraph(graph, "ai")} />
+          </div>
+        </div>
       </div>
     );
   }
@@ -236,6 +258,14 @@ function StartVersion({
             </button>
             <p className={styles.note}>{t("build.startEmptyNote")}</p>
           </div>
+          {describeEnabled ? (
+            <div className={styles.choice}>
+              <button type="button" className="text-button" disabled={busy} onClick={() => setState({ phase: "describe" })}>
+                {t("build.startDescribe")}
+              </button>
+              <p className={styles.note}>{t("build.startDescribeNote")}</p>
+            </div>
+          ) : null}
           <p role="status">{busy ? t("build.startSaving") : ""}</p>
           {state.phase === "failed" ? (
             <div role="alert" className={styles.choice}>

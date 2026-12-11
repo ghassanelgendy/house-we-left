@@ -21,7 +21,11 @@ const isOwner = ({ house, memberId }: HouseContext) =>
  * and Keep. It is read again every 30 seconds while visible, so the
  * family's new versions and memories appear without a refresh.
  */
-export function CloudHouse({ houseId }: { houseId: string }) {
+export function CloudHouse({ houseId, describeEnabled = false }: {
+  houseId: string;
+  /** The server's DESCRIBE_ENABLED switch, for "Describe it in your own words" in "Start my version". */
+  describeEnabled?: boolean;
+}) {
   const t = useT();
   const { locale } = useLocale();
   const saver = useAutosave();
@@ -35,7 +39,7 @@ export function CloudHouse({ houseId }: { houseId: string }) {
       id: "edit",
       label: "common.tabEdit",
       visible: ({ store, memberId }) => !store.readOnly && memberId !== null,
-      render: (ctx) => <EditTab key={ctx.house.id} {...ctx} saver={saver} />,
+      render: (ctx) => <EditTab key={ctx.house.id} {...ctx} saver={saver} describeEnabled={describeEnabled} />,
     },
     {
       id: "share",

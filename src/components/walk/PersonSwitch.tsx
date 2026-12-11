@@ -7,7 +7,7 @@ import styles from "./PersonSwitch.module.css";
 
 export interface PersonSwitchProps {
   house: House;
-  /** Members who have a version, in the order to show them. */
+  /** Members who have a version, in the order to show them; anyone no longer in the house is left out. */
   memberIds: string[];
   currentId: string | null;
   onSwitch: (memberId: string) => void;
@@ -18,10 +18,11 @@ export interface PersonSwitchProps {
 /** "Walk it as …": one button per relative who drew the house. */
 export function PersonSwitch({ house, memberIds, currentId, onSwitch, memberName }: PersonSwitchProps) {
   const t = useT();
-  if (memberIds.length < 2) return null;
+  const present = memberIds.filter((id) => house.members.some((m) => m.id === id));
+  if (present.length < 2) return null;
   return (
     <div className={styles.row} role="group" aria-label={t("walk.switchLabel")}>
-      {memberIds.map((id) => {
+      {present.map((id) => {
         const name = memberName(id);
         return (
           <button

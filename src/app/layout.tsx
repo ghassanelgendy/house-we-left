@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Naskh_Arabic } from "next/font/google";
 import { cookies } from "next/headers";
+import { BoskaFont } from "@/components/fonts/BoskaFont";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
 import { LOCALE_COOKIE, dirOf } from "@/lib/i18n";
@@ -23,12 +24,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale} dir={dirOf(locale)} className={arabic.variable}>
       <head>
-        {/* Boska is free to use but not to redistribute, so it is linked, not bundled. */}
+        {/* Boska is linked, not bundled (see BoskaFont); it never blocks the page. */}
         <link rel="preconnect" href="https://api.fontshare.com" />
         <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
-        <link href="https://api.fontshare.com/v2/css?f[]=boska@400,500,400i&display=swap" rel="stylesheet" />
       </head>
       <body>
+        <BoskaFont />
         <LocaleProvider initial={locale}>{children}</LocaleProvider>
       </body>
     </html>

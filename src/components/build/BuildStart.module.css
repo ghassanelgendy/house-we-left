@@ -20,6 +20,7 @@
 
 .form { display: grid; gap: 24px; inline-size: 100%; justify-items: start; }
 .row { display: grid; gap: 8px; inline-size: 100%; }
+.choice { display: grid; gap: 4px; justify-items: start; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 
 /* On the stage. */
