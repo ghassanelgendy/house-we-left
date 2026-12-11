@@ -1,0 +1,289 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { PlanView } from "@/components/plan/PlanView";
+import { Wizard } from "@/components/wizard/Wizard";
+import { placeRooms } from "@/lib/plan/place";
+import type { HouseSummary, Plan, RoomGraph } from "@/lib/plan/types";
+import { getStore } from "@/lib/store";
+import { MAX_TITLE, listUnreadable } from "@/lib/store/localStore";
+import { unplacedKey } from "./LocalHouse";
+import type { UnplacedHint } from "./LocalHouse";
+import styles from "./BuildStart.module.css";
+
+const MAX_OWNER_NAME = 60;
+
+type Saved =
+  | { status: "loading" }
+  | { status: "off" }
+  | {
+      status: "ready";
+      houses: HouseSummary[];
+      /** Ids in the list whose saved data is damaged. */
+      unreadable: string[];
+      /** The plan of the house changed last, drawn on the stage. */
+      last: { title: string; plan: Plan } | null;
+    };
+
+type Phase = "list" | "form" | "wizard" | "creating" | "failed";
+
+function roomsKey(count: number): string {
+  if (count === 1) return "build.rooms1";
+  if (count === 2) return "build.rooms2";
+  return count <= 10 ? "build.roomsFew" : "build.roomsMany";
+}
+
+/** What is in this browser right now; never throws. */
+async function readSaved(): Promise<Saved> {
+  try {
+    const store = getStore("local");
+    const houses = [...(await store.listHouses())].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const unreadable = listUnreadable(window.localStorage);
+    let last: { title: string; plan: Plan } | null = null;
+    const newest = houses[0];
+    if (newest) {
+      const house = await store.getHouse(newest.id).catch(() => null);
+      const plan = house?.versions[0]?.plan;
+      if (house && plan && plan.rooms.length > 0) last = { title: house.title, plan };
+    }
+    return { status: "ready", houses, unreadable, last };
+  } catch {
+    return { status: "off" };
+  }
+}
+
+/** The build screen: houses already in this browser, and the way to start a new one. */
+export function BuildStart() {
+  const t = useT();
+  const { locale } = useLocale();
+  const router = useRouter();
+  const [saved, setSaved] = useState<Saved>({ status: "loading" });
+  const [phase, setPhase] = useState<Phase>("list");
+  const [title, setTitle] = useState("");
+  const [owner, setOwner] = useState("");
+  const [missing, setMissing] = useState<"title" | "owner" | null>(null);
+  const graph = useRef<RoomGraph | null>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const ownerField = useRef<HTMLInputElement>(null);
+  const titleId = useId();
+  const ownerId = useId();
+  const titleHintId = useId();
+  const ownerHintId = useId();
+  const errorId = useId();
+
+  useEffect(() => {
+    let live = true;
+    void readSaved().then((next) => {
+      if (live) setSaved(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase === "form") titleField.current?.focus();
+  }, [phase]);
+
+  const remove = async (id: string) => {
+    try {
+      await getStore("local").deleteHouse(id);
+    } catch {
+      // Still listed after the reload below, so the button can be tried again.
+    }
+    setSaved(await readSaved());
+  };
+
+  const submitNames = (e: FormEvent) => {
+    e.preventDefault();
+    if (title.trim() === "") {
+      setMissing("title");
+      titleField.current?.focus();
+    } else if (owner.trim() === "") {
+      setMissing("owner");
+      ownerField.current?.focus();
+    } else {
+      setMissing(null);
+      setPhase("wizard");
+    }
+  };
+
+  const create = useCallback(async (g: RoomGraph) => {
+    graph.current = g;
+    setPhase("creating");
+    try {
+      const { plan, unplaced } = placeRooms(g);
+      const house = await getStore("local").createHouse({
+        title: title.trim(), locale, ownerName: owner.trim(), plan, source: "wizard",
+      });
+      if (unplaced.length > 0) {
+        const nameOf = (id: string) => g.rooms.find((r) => r.id === id)?.name ?? "";
+        const hints: UnplacedHint[] = unplaced.map((rel) => ({
+          room: nameOf(rel.to), from: nameOf(rel.from), direction: rel.direction,
+        }));
+        try {
+          window.sessionStorage.setItem(unplacedKey(house.id), JSON.stringify(hints));
+        } catch {
+          // The hints are a nicety; the house itself is saved.
+        }
+      }
+      router.push(`/build/${house.id}`);
+    } catch {
+      setPhase("failed");
+    }
+  }, [title, owner, locale, router]);
+
+  const bar = (
+    <div className={styles.bar}>
+      <Link className="text-button" href="/">{t("common.home")}</Link>
+      <LanguageSwitch />
+    </div>
+  );
+
+  if (phase === "wizard") {
+    return (
+      <main>
+        <Wizard onDone={(g) => void create(g)} locale={locale}>
+          <header className={styles.wizardHead}>
+            {bar}
+            <h1 className={styles.houseName}><bdi>{title.trim()}</bdi></h1>
+          </header>
+        </Wizard>
+      </main>
+    );
+  }
+
+  const dates = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" });
+  const last = saved.status === "ready" ? saved.last : null;
+
+  return (
+    <main className="split">
+      <div className="split-stage">
+        {last ? (
+          <figure className={styles.last}>
+            <PlanView plan={last.plan} locale={locale} />
+            <figcaption className={styles.caption} dir="auto">{t("build.stageLast", { title: last.title })}</figcaption>
+          </figure>
+        ) : saved.status === "loading" ? null : (
+          <p className={styles.empty}>{t("build.stageEmpty")}</p>
+        )}
+      </div>
+
+      <div className={`split-column ${styles.column}`}>
+        {bar}
+
+        {phase === "list" ? (
+          <>
+            <h1 className={styles.heading}>{t("build.heading")}</h1>
+            <p>{t("build.lead")}</p>
+            {saved.status === "off" ? (
+              <p role="alert" className={styles.strong}>{t("build.storageOff")}</p>
+            ) : (
+              <button type="button" className="action" onClick={() => setPhase("form")}>{t("build.start")}</button>
+            )}
+
+            {saved.status === "ready" && saved.houses.length + saved.unreadable.length > 0 ? (
+              <section className={styles.saved} aria-labelledby="saved-houses">
+                <h2 id="saved-houses" className={styles.sub}>{t("build.savedTitle")}</h2>
+                <ul className={styles.list}>
+                  {saved.houses.map((h) => (
+                    <li key={h.id} className={styles.item}>
+                      <Link className={styles.houseLink} href={`/build/${h.id}`} dir="auto">{h.title}</Link>
+                      <span className={styles.meta}>
+                        {t(roomsKey(h.roomCount), { count: h.roomCount })}
+                        {", "}
+                        {t("build.changed", { date: dates.format(new Date(h.updatedAt)) })}
+                      </span>
+                    </li>
+                  ))}
+                  {saved.unreadable.map((id) => (
+                    <li key={id} className={styles.item}>
+                      <span>{t("build.unreadable")}</span>
+                      <button type="button" className={`text-button ${styles.remove}`} onClick={() => void remove(id)}>
+                        {t("build.remove")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </>
+        ) : null}
+
+        {phase === "form" ? (
+          <form className={styles.form} onSubmit={submitNames} noValidate>
+            <h1 className={styles.heading}>{t("build.formTitle")}</h1>
+            <div className={styles.row}>
+              <label htmlFor={titleId}>{t("build.houseName")}</label>
+              <input
+                ref={titleField}
+                id={titleId}
+                className="field"
+                type="text"
+                dir="auto"
+                autoComplete="off"
+                enterKeyHint="next"
+                maxLength={MAX_TITLE}
+                value={title}
+                aria-invalid={missing === "title" ? true : undefined}
+                aria-describedby={missing === "title" ? `${errorId} ${titleHintId}` : titleHintId}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setMissing(null);
+                }}
+              />
+              {missing === "title" ? <p id={errorId} role="alert" className={styles.strong}>{t("build.houseNameMissing")}</p> : null}
+              <p id={titleHintId} className={styles.meta}>{t("build.houseNameHint")}</p>
+            </div>
+            <div className={styles.row}>
+              <label htmlFor={ownerId}>{t("build.ownerName")}</label>
+              <input
+                ref={ownerField}
+                id={ownerId}
+                className="field"
+                type="text"
+                dir="auto"
+                autoComplete="given-name"
+                enterKeyHint="go"
+                maxLength={MAX_OWNER_NAME}
+                value={owner}
+                aria-invalid={missing === "owner" ? true : undefined}
+                aria-describedby={missing === "owner" ? `${errorId} ${ownerHintId}` : ownerHintId}
+                onChange={(e) => {
+                  setOwner(e.target.value);
+                  setMissing(null);
+                }}
+              />
+              {missing === "owner" ? <p id={errorId} role="alert" className={styles.strong}>{t("build.ownerNameMissing")}</p> : null}
+              <p id={ownerHintId} className={styles.meta}>{t("build.ownerNameHint")}</p>
+            </div>
+            <div className={styles.buttons}>
+              <button type="submit" className="action">{t("build.begin")}</button>
+              <button type="button" className="text-button" onClick={() => setPhase("list")}>{t("build.cancel")}</button>
+            </div>
+          </form>
+        ) : null}
+
+        {phase === "creating" ? <h1 className={styles.heading} role="status">{t("build.creating")}</h1> : null}
+
+        {phase === "failed" ? (
+          <>
+            <h1 className={styles.heading}>{t("build.errorTitle")}</h1>
+            <p role="alert">{t("build.createFailed")}</p>
+            <button
+              type="button"
+              className="action"
+              onClick={() => (graph.current ? void create(graph.current) : setPhase("form"))}
+            >
+              {t("build.tryAgain")}
+            </button>
+          </>
+        ) : null}
+      </div>
+    </main>
+  );
+}

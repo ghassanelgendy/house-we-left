@@ -37,10 +37,23 @@ export interface PlanViewProps {
   roomOpacity?: (key: string) => number;
   /** How long a change of `roomOpacity` takes; 0 (the default) follows the caller frame by frame. */
   fadeMs?: number;
+  /** Grid units to fit in view instead of the plan's own bounds, e.g. held still while a room is dragged. */
+  fit?: Rect;
+}
+
+/** The viewBox (in drawing pixels) that shows a rectangle of grid units with the plan's margin. */
+export function planViewBox(box: Rect): { x: number; y: number; w: number; h: number } {
+  return {
+    x: (box.x - PAD) * S,
+    y: (box.y - PAD) * S,
+    w: (Math.max(box.w, 2) + PAD * 2) * S,
+    h: (Math.max(box.h, 2) + PAD * 2) * S,
+  };
 }
 
 /** Drawing pixels per grid unit. */
-const S = 40;
+export const PLAN_SCALE = 40;
+const S = PLAN_SCALE;
 const PAD = 0.95;
 const WALL = 5;
 /** The marker's radius with its dark rim, in drawing pixels. */
@@ -212,20 +225,14 @@ function fitLabel(text: string, room: Room, base: number): Label {
 
 export function PlanView({
   plan, pins, selectedKey = null, visitedKeys, ghost, marker, onRoomTap, locale, className, roomLabel, pinColor,
-  ghostAbove = false, extraRooms, outline, roomOpacity, fadeMs = 0,
+  ghostAbove = false, extraRooms, outline, roomOpacity, fadeMs = 0, fit,
 }: PlanViewProps) {
   const all = [
     ...plan.rooms,
     ...(ghost ?? []).flatMap((g) => g.plan.rooms),
     ...(extraRooms ?? []).map((e) => e.room),
   ];
-  const box = bounds(all);
-  const vb = {
-    x: (box.x - PAD) * S,
-    y: (box.y - PAD) * S,
-    w: (Math.max(box.w, 2) + PAD * 2) * S,
-    h: (Math.max(box.h, 2) + PAD * 2) * S,
-  };
+  const vb = planViewBox(fit ?? bounds(all));
   const base = Math.min(Math.max(vb.w / 25, 14), 24);
   const gaps = gapsOf(plan);
   const visited = new Set(visitedKeys ?? []);

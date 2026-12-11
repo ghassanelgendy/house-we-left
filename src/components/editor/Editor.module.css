@@ -1,0 +1,54 @@
+/* A room dragged past the edge of the plan must not be drawn over the paper column. */
+.stage { overflow: clip; }
+
+/* The drawing and the surface over it share one box, so one transform moves both. */
+.fit {
+  position: relative; inline-size: 100%; block-size: 100%;
+  transform-origin: 0 0; transition: transform 220ms ease-out;
+}
+.under { position: absolute; inset: 0; }
+
+.surface {
+  position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%;
+  overflow: visible; direction: ltr;
+  /* Only here: the rest of the page still scrolls under a finger. */
+  touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.surface:focus-visible { outline-offset: -3px; }
+
+.room { cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; }
+.hit { fill: transparent; pointer-events: all; }
+.ring { fill: none; stroke: var(--accent); stroke-width: 3; opacity: 0; pointer-events: none; }
+.room:focus-visible .ring { opacity: 1; }
+
+.frame { fill: none; stroke: var(--accent); stroke-width: 2; pointer-events: none; }
+.grabNs, .grabEw { fill: transparent; pointer-events: all; }
+.grabNs { cursor: ns-resize; }
+.grabEw { cursor: ew-resize; }
+.bar { fill: var(--accent); stroke: var(--bg); pointer-events: none; }
+
+.surface[data-dragging="move"] .room { cursor: grabbing; }
+
+.shake { animation: refused 200ms ease-in-out; }
+@keyframes refused {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-9px); }
+  75% { transform: translateX(9px); }
+}
+
+.column { display: flex; flex-direction: column; gap: 28px; }
+.column > * { inline-size: 100%; }
+.tools { display: grid; gap: 12px; }
+.status { min-block-size: 1.5em; font-weight: 500; }
+.help { color: var(--paper-muted); }
+
+/* On a phone the tools come first, right under the plan, where thumbs reach them. */
+@media (max-width: 800px) {
+  .tools { order: -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fit { transition: none; }
+  .shake { animation: none; }
+}

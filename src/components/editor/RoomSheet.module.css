@@ -1,0 +1,11 @@
+.sheet { display: grid; gap: 20px; margin-block-start: 8px; }
+
+.row { display: grid; gap: 8px; }
+.error { font-weight: 500; }
+
+.kinds { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.legend { padding: 0; margin-block-end: 4px; }
+.kindGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.kind { display: flex; align-items: center; gap: 10px; min-block-size: 44px; cursor: pointer; }
+
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }

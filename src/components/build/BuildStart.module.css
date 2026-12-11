@@ -1,0 +1,38 @@
+.column { display: grid; gap: 20px; align-content: start; justify-items: start; }
+.column > * { min-inline-size: 0; }
+
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; inline-size: 100%; }
+.bar :global(.text-button) { display: inline-flex; align-items: center; }
+
+.heading { font-size: var(--step-head); text-align: start; text-wrap: balance; }
+.sub { font-size: var(--step-lead); line-height: 1.15; }
+.strong { font-weight: 500; }
+.meta { color: var(--paper-muted); }
+
+.saved { display: grid; gap: 12px; inline-size: 100%; margin-block-start: 28px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.item { display: grid; justify-items: start; }
+.houseLink {
+  display: inline-flex; align-items: center; min-block-size: 44px;
+  font-size: var(--step-lead); line-height: 1.15; text-underline-offset: 0.2em;
+}
+.remove { padding-block: 0; }
+
+.form { display: grid; gap: 24px; inline-size: 100%; justify-items: start; }
+.row { display: grid; gap: 8px; inline-size: 100%; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+
+/* On the stage. */
+.empty {
+  display: grid; place-items: center; block-size: 100%;
+  color: var(--muted); font-size: var(--step-lead); line-height: 1.25; text-align: center; text-wrap: balance;
+}
+.last { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; block-size: 100%; margin: 0; }
+.caption { color: var(--ink); text-align: center; }
+
+.wizardHead { display: grid; gap: 4px; }
+.houseName { font-size: var(--step-lead); line-height: 1.15; text-align: start; }
+
+@media (max-width: 800px) {
+  .wizardHead .bar { display: none; }
+}

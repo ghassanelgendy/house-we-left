@@ -1,0 +1,38 @@
+.empty {
+  display: grid; place-items: center; block-size: 100%;
+  color: var(--muted); font-size: var(--step-lead); line-height: 1.25; text-align: center; text-wrap: balance;
+}
+
+.column { display: flex; flex-direction: column; gap: 28px; }
+.column > * { inline-size: 100%; }
+
+.block { display: grid; gap: 20px; justify-items: start; }
+.block > * { min-inline-size: 0; }
+.q { font-size: var(--step-lead); line-height: 1.15; letter-spacing: -0.01em; text-align: start; text-wrap: balance; outline: none; }
+
+.row { display: grid; gap: 8px; inline-size: 100%; }
+.hint { color: var(--paper-muted); }
+.error { font-weight: 500; }
+.select { appearance: auto; }
+
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.stack { display: grid; gap: 8px; inline-size: 100%; }
+
+/* An answer: a flat block of darker paper, the whole of it tappable. */
+.choice, .choiceOn {
+  display: flex; align-items: center; inline-size: 100%; min-block-size: 52px; padding: 8px 16px;
+  border: 0; border-radius: 0; cursor: pointer; text-align: start;
+  background: #cfcec4; color: var(--paper-ink);
+}
+.choiceOn { background: var(--paper-ink); color: var(--paper); }
+.centre { justify-content: center; text-align: center; }
+
+.choices { display: grid; gap: 8px; inline-size: 100%; }
+.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; inline-size: 100%; }
+.compass { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; inline-size: 100%; }
+.wide { grid-column: 1 / -1; justify-self: center; inline-size: calc(50% - 4px); }
+
+@media (max-width: 800px) {
+  .column { gap: 16px; }
+  .block { gap: 14px; }
+}
