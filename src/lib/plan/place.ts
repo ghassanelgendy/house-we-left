@@ -60,10 +60,19 @@ export function placeRooms(g: RoomGraph, mintKey?: (kind: RoomKind) => string): 
   if (entranceId === undefined) return { plan: { rooms: [], openings: [] }, unplaced: [] };
 
   const taken = new Set<string>();
-  const random = seededRandom(JSON.stringify([g.entranceRoomId, g.rooms, g.relations]));
+  // Fields are listed in a fixed order so property order in the input cannot change the keys.
+  const random = seededRandom(JSON.stringify([
+    g.entranceRoomId,
+    g.rooms.map((r) => [r.id, r.name, r.kind, r.size, r.shape]),
+    g.relations.map((r) => [r.from, r.to, r.direction, r.connects]),
+  ]));
   const keys = new Map<string, string>();
   for (const [id, spec] of specs) {
-    const key = mintKey ? mintKey(spec.kind) : newRoomKey(spec.kind, taken, random);
+    const minted = mintKey?.(spec.kind);
+    // A caller's key that is already in use is replaced, so keys stay unique.
+    const key = minted !== undefined && !taken.has(minted)
+      ? minted
+      : newRoomKey(spec.kind, taken, random);
     taken.add(key);
     keys.set(id, key);
   }
@@ -72,6 +81,8 @@ export function placeRooms(g: RoomGraph, mintKey?: (kind: RoomKind) => string): 
   const placed = new Map<string, Room>();
   /** For each room but the first: the room it was attached to and how they connect. */
   const attachedTo = new Map<string, { id: string; connects: Connection }>();
+  /** Space no room may take; never a host and never part of the plan. */
+  const keepOut: Rect[] = [];
 
   function put(id: string, rect: Rect): void {
     const spec = specs.get(id)!;
@@ -82,7 +93,7 @@ export function placeRooms(g: RoomGraph, mintKey?: (kind: RoomKind) => string): 
     const spec = specs.get(id)!;
     const [w, h] = SIZE_TABLE[spec.size][spec.shape];
     const ref = placed.get(refId)!;
-    const all = [...placed.values()];
+    const all: Rect[] = [...placed.values(), ...keepOut];
     const tries: { hostId: string; wall: Wall }[] = [];
     if (wall) tries.push({ hostId: refId, wall });
     for (const other of FALLBACK) if (other !== wall) tries.push({ hostId: refId, wall: other });
@@ -120,6 +131,8 @@ export function placeRooms(g: RoomGraph, mintKey?: (kind: RoomKind) => string): 
   const first = specs.get(entranceId)!;
   const [w, h] = SIZE_TABLE[first.size][first.shape];
   put(entranceId, { x: 0, y: 0, w, h });
+  // The ground just outside the front door stays clear, so no room covers the entrance.
+  keepOut.push({ x: Math.floor((w - 1) / 2), y: h, w: 2 - (w % 2), h: 2 });
   spread(entranceId);
   for (const id of specs.keys()) {
     if (placed.has(id)) continue;

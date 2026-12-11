@@ -1,11 +1,18 @@
-import { rectsOverlap } from "../geometry/rect.ts";
+import { rectsOverlap, segmentOffset, sharedWall, wallPoint } from "../geometry/rect.ts";
+import type { WallSegment } from "../geometry/rect.ts";
 import { MAX_ROOMS, ROOM_KINDS } from "./types.ts";
 import type {
   Connection, Direction, GraphRoom, Opening, Plan, Relation, Room, RoomGraph,
-  ShapeClass, SizeClass, Wall,
+  Rect, ShapeClass, SizeClass, Wall,
 } from "./types.ts";
 
+/** The shortest side a room may have, in grid units. */
+export const MIN_ROOM_SIDE = 2;
+
 const MAX_NAME = 60;
+/** Slack for offsets that are fractions of a wall length. */
+const EPSILON = 1e-9;
+const WALL_NAMES: Record<Wall, string> = { n: "north", e: "east", s: "south", w: "west" };
 const LANGUAGES: readonly RoomGraph["language"][] = ["ar", "en", "mixed"];
 const SIZES: readonly SizeClass[] = ["tiny", "small", "medium", "large", "unknown"];
 const SHAPES: readonly ShapeClass[] = ["square", "wide", "long", "narrow", "unknown"];
@@ -65,6 +72,7 @@ export function validateRoomGraph(
     const label = `Room ${i + 1}`;
     if (!isObj(r)) return void errors.push(`${label} must be an object.`);
     const { id, size, shape } = r;
+    // Only ids must be unique. Two rooms may share a name on purpose (two "bedroom"s).
     if (!isText(id)) errors.push(`${label} needs an id.`);
     else if (ids.has(id)) errors.push(`${label} repeats the id "${id}".`);
     else ids.add(id);
@@ -136,7 +144,30 @@ export function validateRoomGraph(
   return { ok: true, graph: { language, entranceRoomId, rooms, relations, unclear: [...unclear] } };
 }
 
-/** Checks a drawn plan and reports every problem. */
+/** True when the point lies inside the rectangle or on its boundary. */
+function covers(r: Rect, p: { x: number; y: number }): boolean {
+  return p.x >= r.x - EPSILON && p.x <= r.x + r.w + EPSILON
+    && p.y >= r.y - EPSILON && p.y <= r.y + r.h + EPSILON;
+}
+
+/** True when the opening's point on `a` lies on the shared stretch of wall. */
+function onSegment(a: Rect, o: Pick<Opening, "wall" | "offset">, seg: WallSegment): boolean {
+  if (o.wall !== seg.wall) return false;
+  const p = wallPoint(a, o.wall, o.offset);
+  const along = o.wall === "n" || o.wall === "s" ? p.x : p.y;
+  return along >= seg.from - EPSILON && along <= seg.to + EPSILON;
+}
+
+/** The first other room that covers the point where this opening of `a` sits. */
+function blocker(a: Room, o: Pick<Opening, "wall" | "offset">, rooms: Room[]): Room | undefined {
+  const p = wallPoint(a, o.wall, o.offset);
+  return rooms.find((r) => r.key !== a.key && covers(r, p));
+}
+
+/**
+ * Checks a drawn plan and reports every problem: the shape of the data, rooms
+ * that overlap, and openings that do not sit where the rooms really are.
+ */
 export function validatePlan(
   p: unknown,
 ): { ok: true; plan: Plan } | { ok: false; errors: string[] } {
@@ -157,9 +188,12 @@ export function validatePlan(
     else keys.add(key);
     const named = nameAndKind(r, label, errors);
     const placed = Number.isInteger(x) && Number.isInteger(y);
-    const sized = Number.isInteger(w) && Number.isInteger(h) && (w as number) >= 1 && (h as number) >= 1;
+    const sized = Number.isInteger(w) && Number.isInteger(h)
+      && (w as number) >= MIN_ROOM_SIDE && (h as number) >= MIN_ROOM_SIDE;
     if (!placed) errors.push(`${label} needs whole-number x and y.`);
-    if (!sized) errors.push(`${label} needs a whole-number width and height of at least 1.`);
+    if (!sized) {
+      errors.push(`${label} needs a whole-number width and height of at least ${MIN_ROOM_SIDE}.`);
+    }
     if (isText(key) && named && placed && sized) {
       rooms.push({ key, ...named, x: x as number, y: y as number, w: w as number, h: h as number });
     }
@@ -197,10 +231,91 @@ export function validatePlan(
       errors.length === before && isText(id) && oneOf(type, OPENING_TYPES) && isText(a)
       && (b === null || isText(b)) && oneOf(wall, WALLS) && along
     ) {
-      openings.push({ id, type, a, b, wall, offset });
+      const opening: Opening = { id, type, a, b, wall, offset };
+      openings.push(opening);
+      checkOpeningPlace(opening, label, rooms, errors);
     }
   });
   if (entrances !== 1) errors.push(`A plan needs exactly one entrance; this one has ${entrances}.`);
 
   return errors.length > 0 ? { ok: false, errors } : { ok: true, plan: { rooms, openings } };
+}
+
+/** Checks that an opening sits on a wall its rooms really share, or on a free outside wall. */
+function checkOpeningPlace(o: Opening, label: string, rooms: Room[], errors: string[]): void {
+  const a = rooms.find((r) => r.key === o.a);
+  // A room that failed its own checks has been reported already.
+  if (!a) return;
+  const side = `the ${WALL_NAMES[o.wall]} wall of room "${a.key}"`;
+  if (o.type === "entrance") {
+    if (o.b !== null) {
+      errors.push(`${label} is the entrance of room "${a.key}", so it must lead outside, not to room "${o.b}".`);
+      return;
+    }
+    const other = blocker(a, o, rooms);
+    if (other) errors.push(`${label}, the entrance on ${side}, is blocked by room "${other.key}".`);
+    return;
+  }
+  if (o.b === null) return;
+  const b = rooms.find((r) => r.key === o.b);
+  if (!b) return;
+  const seg = sharedWall(a, b);
+  if (!seg) {
+    errors.push(`${label} joins rooms "${a.key}" and "${b.key}", but they do not share a wall.`);
+  } else if (seg.wall !== o.wall) {
+    errors.push(
+      `${label} is on ${side}, but room "${b.key}" is on its ${WALL_NAMES[seg.wall]} wall.`,
+    );
+  } else if (!onSegment(a, o, seg)) {
+    errors.push(`${label} is on ${side}, but not on the part of it that room "${b.key}" touches.`);
+  }
+}
+
+/** Entrance offset moved to the nearest free point of its wall, in half-unit steps. */
+function freeOffset(a: Room, o: Opening, rooms: Room[]): number {
+  if (!blocker(a, o, rooms)) return o.offset;
+  const length = o.wall === "n" || o.wall === "s" ? a.w : a.h;
+  const at = o.offset * length;
+  // Corners are skipped: a door needs wall on both sides of it.
+  for (let d = 0.5; at - d > 0 || at + d < length; d += 0.5) {
+    for (const along of [at - d, at + d]) {
+      if (along <= 0 || along >= length) continue;
+      const offset = along / length;
+      if (!blocker(a, { wall: o.wall, offset }, rooms)) return offset;
+    }
+  }
+  return o.offset;
+}
+
+/**
+ * Puts openings back where the rooms now are, after rooms were moved or
+ * resized. Returns a copy; the plan passed in is not changed.
+ *
+ * A door or window between two rooms is dropped when the rooms no longer
+ * share a wall, and moved to the middle of the shared stretch when it has
+ * fallen off it. The entrance is always kept; when another room now covers
+ * it, it moves to the nearest free point on the same wall, if there is one.
+ */
+export function repairOpenings(plan: Plan): Plan {
+  const rooms = plan.rooms.map((r) => ({ ...r }));
+  const byKey = new Map(rooms.map((r) => [r.key, r]));
+  const openings: Opening[] = [];
+  for (const o of plan.openings) {
+    const a = byKey.get(o.a);
+    if (o.type === "entrance") {
+      openings.push(a && o.b === null ? { ...o, offset: freeOffset(a, o, rooms) } : { ...o });
+      continue;
+    }
+    if (o.b === null) {
+      openings.push({ ...o });
+      continue;
+    }
+    const b = byKey.get(o.b);
+    const seg = a && b && a !== b ? sharedWall(a, b) : null;
+    if (!a || !seg) continue;
+    openings.push(
+      onSegment(a, o, seg) ? { ...o } : { ...o, wall: seg.wall, offset: segmentOffset(a, seg) },
+    );
+  }
+  return { rooms, openings };
 }

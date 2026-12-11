@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Green balcony shutters, the left one slightly open">
+  <rect width="800" height="600" fill="#161c1a"/>
+  <g fill="none" stroke="#e3e2da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- wall opening -->
+    <path d="M214 92 L588 88 L591 498 L211 501 Z" fill="#1f2725"/>
+    <!-- left shutter, ajar -->
+    <path d="M232 108 L372 121 L370 476 L229 486 Z" fill="#9fc7b8"/>
+    <!-- right shutter, closed -->
+    <path d="M402 104 L572 106 L574 484 L401 483 Z" fill="#9fc7b8"/>
+  </g>
+  <!-- strip of light through the gap -->
+  <path d="M374 123 L399 106 L398 483 L372 474 Z" fill="#e3e2da"/>
+  <path d="M372 503 L398 503 L486 584 L446 585 Z" fill="#e3e2da"/>
+  <g fill="none" stroke="#161c1a" stroke-width="4" stroke-linecap="round">
+    <!-- slats, left -->
+    <path d="M250 142 L355 150"/><path d="M249 172 L356 178"/><path d="M250 202 L355 207"/>
+    <path d="M249 232 L356 235"/><path d="M250 262 L355 264"/><path d="M249 322 L356 321"/>
+    <path d="M250 352 L355 349"/><path d="M249 382 L356 378"/><path d="M250 412 L355 407"/>
+    <path d="M249 442 L356 435"/>
+    <path d="M240 292 L364 292" stroke-width="6"/>
+    <!-- slats, right -->
+    <path d="M420 138 L556 139"/><path d="M421 168 L555 168"/><path d="M420 198 L556 199"/>
+    <path d="M421 228 L555 228"/><path d="M420 258 L556 259"/><path d="M421 322 L555 322"/>
+    <path d="M420 352 L556 353"/><path d="M421 382 L555 382"/><path d="M420 412 L556 413"/>
+    <path d="M421 442 L555 442"/>
+    <path d="M410 290 L566 291" stroke-width="6"/>
+  </g>
+  <g fill="none" stroke="#8e948d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- floor line and railing -->
+    <path d="M70 502 L211 501"/><path d="M591 498 L735 500"/>
+    <path d="M96 392 L196 390"/><path d="M606 388 L712 391"/>
+    <path d="M110 392 L111 500"/><path d="M140 391 L141 501"/><path d="M170 391 L171 501"/>
+    <path d="M628 389 L629 499"/><path d="M658 390 L659 499"/><path d="M688 390 L689 500"/>
+  </g>
+  <!-- hinges -->
+  <g fill="#161c1a">
+    <rect x="566" y="150" width="12" height="22"/><rect x="567" y="410" width="12" height="22"/>
+    <rect x="226" y="154" width="12" height="22"/><rect x="225" y="414" width="12" height="22"/>
+  </g>
+</svg>

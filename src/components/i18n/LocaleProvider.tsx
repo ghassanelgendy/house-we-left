@@ -2,12 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Locale } from "@/lib/plan/types";
-import { dirOf, translate } from "@/lib/i18n";
+import { LOCALE_COOKIE, dirOf, translate } from "@/lib/i18n";
 
 type Ctx = { locale: Locale; setLocale: (l: Locale) => void };
 const LocaleContext = createContext<Ctx>({ locale: "en", setLocale: () => {} });
-
-export const LOCALE_COOKIE = "hwl_locale";
 
 export function LocaleProvider({ initial, children }: { initial: Locale; children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(initial);

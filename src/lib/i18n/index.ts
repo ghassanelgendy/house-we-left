@@ -41,3 +41,6 @@ export function translate(
 export function dirOf(locale: Locale): "ltr" | "rtl" {
   return locale === "ar" ? "rtl" : "ltr";
 }
+
+/** Cookie that remembers the visitor's language. Read on the server in the root layout. */
+export const LOCALE_COOKIE = "hwl_locale";

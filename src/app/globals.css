@@ -14,7 +14,7 @@
   --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
   --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
 
-  --font-text: "Boska", "Noto Naskh Arabic", Georgia, "Times New Roman", serif;
+  --font-text: "Boska", var(--font-arabic), Georgia, "Times New Roman", serif;
   --margin: clamp(16px, 3vw, 32px);
 }
 
@@ -52,4 +52,20 @@ button { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.action:disabled { opacity: 0.45; cursor: default; }
+
+/* The split stage: the plan on a fixed green-black half, reading column on paper. */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100svh; }
+.split-stage {
+  position: sticky; top: 0; align-self: start; height: 100svh; min-width: 0;
+  padding: var(--margin); background: var(--bg); color: var(--ink);
+}
+.split-column { min-width: 0; padding: var(--margin); padding-block-end: 96px; }
+.split-column > * { max-width: 46ch; }
+
+@media (max-width: 800px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .split-stage { height: 46svh; z-index: 2; padding-block: 12px; }
 }

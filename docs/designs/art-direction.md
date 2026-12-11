@@ -27,7 +27,7 @@ hear) what the family remembers there.
 
 ## Type
 
-Boska (Fontshare, weights 400 and 500), self-hosted in `public/fonts`.
+Boska (Fontshare, weights 400 and 500), linked from Fontshare because its licence does not allow redistribution in a public repo.
 Display: weight 400, tracking -0.02em, leading 0.95. Text: 17 to 19px,
 leading 1.5. Arabic text uses Noto Naskh Arabic. Four size steps:
 

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { rectsOverlap, sharedWall, wallPoint } from "../geometry/rect.ts";
 import { validatePlan } from "./graph.ts";
 import { placeRooms } from "./place.ts";
-import { reachableKeys } from "./walk.ts";
+import { reachableKeys, walkPath } from "./walk.ts";
 import { ROOM_KINDS } from "./types.ts";
 import type {
-  Connection, Direction, GraphRoom, Placement, Relation, Room, RoomGraph, ShapeClass,
+  Connection, Direction, GraphRoom, Placement, Rect, Relation, Room, RoomGraph, ShapeClass,
   SizeClass, Wall,
 } from "./types.ts";
 
@@ -55,6 +55,14 @@ function randomGraph(seed: number): RoomGraph {
   return { language: "en", entranceRoomId: pick(rooms).id, rooms, relations, unclear: [] };
 }
 
+/** The first seeded graph with at least `min` rooms. */
+function bigGraph(min: number): RoomGraph {
+  for (let seed = 1; ; seed++) {
+    const g = randomGraph(seed);
+    if (g.rooms.length >= min) return g;
+  }
+}
+
 function single(id: string, name: string, kind: GraphRoom["kind"]): GraphRoom {
   return { id, name, kind, size: "medium", shape: "square" };
 }
@@ -72,6 +80,16 @@ function isHonoured(g: RoomGraph, placement: Placement, r: Relation): boolean {
   const seg = sharedWall(roomOf(g, placement, r.from), roomOf(g, placement, r.to));
   const wall = WALL_OF[r.direction];
   return seg !== null && (wall === null || seg.wall === wall);
+}
+
+/** Inside the rectangle or on its boundary. */
+function covers(r: Rect, p: { x: number; y: number }): boolean {
+  return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+}
+
+/** The ground just outside the front door that the placer keeps clear. */
+function keepOutOf(hall: Rect): Rect {
+  return { x: hall.x + Math.floor((hall.w - 1) / 2), y: hall.y + hall.h, w: 2 - (hall.w % 2), h: 2 };
 }
 
 function checkInvariants(g: RoomGraph, label: string): Placement {
@@ -113,6 +131,23 @@ function checkInvariants(g: RoomGraph, label: string): Placement {
     const p = wallPoint(a, o.wall, o.offset);
     const along = o.wall === "n" || o.wall === "s" ? p.x : p.y;
     assert.ok(Math.abs(along - (seg.from + seg.to) / 2) < 1e-9, `${label}: door ${o.id} offset`);
+  }
+
+  // Nothing stands in front of the entrance, and every walk stays inside the house.
+  const entrance = plan.openings.find((o) => o.type === "entrance")!;
+  const hall = byKey.get(entrance.a)!;
+  assert.deepEqual([entrance.b, entrance.wall, entrance.offset], [null, "s", 0.5], `${label}: entrance`);
+  const front = { x: hall.x + hall.w / 2, y: hall.y + hall.h };
+  for (const r of rooms) {
+    if (r !== hall) {
+      assert.ok(!covers(r, front), `${label}: ${r.key} covers the entrance`);
+      assert.ok(!rectsOverlap(r, keepOutOf(hall)), `${label}: ${r.key} stands in front of the entrance`);
+    }
+    const path = walkPath(plan, hall.key, r.key);
+    assert.ok(path.length >= 1, `${label}: no walk to ${r.key}`);
+    for (const point of path) {
+      assert.ok(rooms.some((room) => covers(room, point)), `${label}: walk to ${r.key} leaves the house`);
+    }
   }
 
   for (const r of g.relations) {
@@ -185,12 +220,17 @@ test("six rooms all left of the hall do not overlap; the extras are reported", (
     unclear: [],
   };
   const placement = checkInvariants(g, "six left");
-  const hall = placement.plan.rooms[0];
-  const onLeft = placement.plan.rooms.filter((r) => sharedWall(hall, r)?.wall === "w");
-  assert.ok(onLeft.length >= 1);
-  assert.equal(placement.unplaced.length, 6 - onLeft.length);
-  assert.ok(placement.unplaced.length > 0);
-  assert.deepEqual(placement.unplaced[0], g.relations[1]);
+  // a takes the left wall; the rest go ahead, right, either side of the front door, then onto a.
+  assert.deepEqual(placement.plan.rooms.map((r) => [r.x, r.y, r.w, r.h]), [
+    [0, 0, 4, 4],
+    [-4, 0, 4, 4],
+    [0, -4, 4, 4],
+    [4, 0, 4, 4],
+    [3, 4, 4, 4],
+    [-3, 4, 4, 4],
+    [-4, -4, 4, 4],
+  ]);
+  assert.deepEqual(placement.unplaced, g.relations.slice(1));
   assert.equal(placement.plan.openings.filter((o) => o.type === "door").length, 6);
 });
 
@@ -261,6 +301,74 @@ test("rooms with no relation at all are still attached and reachable", () => {
   };
   const placement = checkInvariants(g, "orphans");
   assert.deepEqual(placement.unplaced, []);
+});
+
+test("a room behind the entrance room slides aside and leaves the front door clear", () => {
+  const g: RoomGraph = {
+    language: "en",
+    entranceRoomId: "hall",
+    rooms: [
+      single("hall", "Hall", "hall"), single("a", "A", "bedroom"), single("b", "B", "bedroom"),
+      single("c", "C", "bedroom"),
+    ],
+    relations: ["a", "b", "c"].map((id) => rel("hall", id, "behind")),
+    unclear: [],
+  };
+  const placement = checkInvariants(g, "behind");
+  // a and b keep 1 unit of the south wall on either side of the door; c has no room left there.
+  assert.deepEqual(placement.plan.rooms.map((r) => [r.x, r.y]), [[0, 0], [3, 4], [-3, 4], [0, -4]]);
+  assert.deepEqual(placement.unplaced, [g.relations[2]]);
+  const [hall, a, b] = placement.plan.rooms;
+  assert.deepEqual(placement.plan.openings.slice(0, 3), [
+    { id: "entrance", type: "entrance", a: hall.key, b: null, wall: "s", offset: 0.5 },
+    { id: "door-1", type: "door", a: hall.key, b: a.key, wall: "s", offset: 0.875 },
+    { id: "door-2", type: "door", a: hall.key, b: b.key, wall: "s", offset: 0.125 },
+  ]);
+});
+
+test("the front door stays clear for entrance rooms of every width", () => {
+  for (const [size, shape] of [["tiny", "square"], ["small", "square"], ["medium", "wide"], ["large", "long"]] as const) {
+    const g: RoomGraph = {
+      language: "en",
+      entranceRoomId: "hall",
+      rooms: [{ ...single("hall", "Hall", "hall"), size, shape }, single("yard", "Yard", "garden")],
+      relations: [rel("yard", "hall", "ahead")],
+      unclear: [],
+    };
+    const placement = checkInvariants(g, `behind ${size} ${shape}`);
+    const [hall, yard] = placement.plan.rooms;
+    // A 2-wide entrance room has no south wall left beside its door, so the yard goes elsewhere.
+    const fits = hall.w > 2;
+    assert.equal(sharedWall(hall, yard)?.wall === "s", fits, `${size} ${shape}`);
+    assert.deepEqual(placement.unplaced, fits ? [] : g.relations);
+  }
+});
+
+test("property order in the graph does not change the plan or its keys", () => {
+  const g = bigGraph(8);
+  const shuffled = {
+    unclear: g.unclear,
+    relations: g.relations.map((r) => ({
+      evidence: r.evidence, connects: r.connects, direction: r.direction, to: r.to, from: r.from,
+    })),
+    rooms: g.rooms.map((r) => ({ shape: r.shape, size: r.size, kind: r.kind, name: r.name, id: r.id })),
+    entranceRoomId: g.entranceRoomId,
+    language: g.language,
+  } satisfies RoomGraph;
+  assert.notEqual(JSON.stringify(shuffled.rooms), JSON.stringify(g.rooms));
+  assert.deepEqual(placeRooms(shuffled).plan, placeRooms(g).plan);
+});
+
+test("a mintKey that repeats a key falls back to a fresh key", () => {
+  const g = bigGraph(8);
+  const { plan } = placeRooms(g, () => "other-same");
+  assert.equal(plan.rooms[0].key, "other-same");
+  for (const [i, r] of plan.rooms.entries()) {
+    if (i > 0) assert.match(r.key, new RegExp(`^${g.rooms[i].kind}-[a-z0-9]{4}$`));
+  }
+  assert.equal(new Set(plan.rooms.map((r) => r.key)).size, plan.rooms.length);
+  assert.ok(validatePlan(plan).ok);
+  assert.deepEqual(placeRooms(g, () => "other-same").plan, plan);
 });
 
 test("a custom mintKey names the rooms", () => {

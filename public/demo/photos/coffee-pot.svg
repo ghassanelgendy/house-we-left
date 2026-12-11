@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="A brass coffee pot with a bent handle on a stove burner, beside a small cup">
+  <rect width="800" height="600" fill="#161c1a"/>
+  <!-- stove top -->
+  <path d="M60 452 L742 448 L744 540 L58 544 Z" fill="#1f2725" stroke="#e3e2da" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="none" stroke="#8e948d" stroke-width="5" stroke-linecap="round">
+    <!-- burner grate -->
+    <path d="M236 448 L240 426 L472 423 L476 447"/>
+    <path d="M290 425 L289 446"/><path d="M356 424 L356 446"/><path d="M422 424 L423 446"/>
+    <!-- stove knobs -->
+    <circle cx="150" cy="496" r="18"/><circle cx="356" cy="495" r="18"/><circle cx="562" cy="494" r="18"/>
+  </g>
+  <g fill="none" stroke="#e3e2da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- pot body: wide base, narrow neck, flared lip with spout -->
+    <path d="M268 422 Q262 352 300 300 Q312 282 306 258 L286 236 L420 232 L404 258 Q400 284 412 300 Q452 352 444 420 Z" fill="#9fc7b8"/>
+    <!-- bent handle -->
+    <path d="M410 274 L520 214 Q560 196 604 226 L690 246" stroke-width="12" stroke="#8e948d"/>
+    <path d="M410 274 L520 214 Q560 196 604 226 L690 246" stroke-width="3" stroke="#161c1a"/>
+    <!-- cup and saucer -->
+    <path d="M566 372 L640 370 Q642 418 604 420 Q568 420 566 372 Z" fill="#e3e2da"/>
+    <path d="M640 380 Q664 382 660 398 Q656 410 636 406"/>
+    <path d="M542 424 Q604 440 668 422"/>
+  </g>
+  <g fill="none" stroke="#161c1a" stroke-width="4" stroke-linecap="round">
+    <path d="M300 300 Q356 310 412 300"/>
+    <path d="M286 362 Q356 374 432 360"/>
+    <path d="M580 388 L626 387"/>
+  </g>
+  <!-- steam -->
+  <g fill="none" stroke="#8e948d" stroke-width="4" stroke-linecap="round">
+    <path d="M330 212 Q316 184 334 160 Q350 138 336 110"/>
+    <path d="M368 208 Q356 176 372 150 Q386 126 374 96"/>
+  </g>
+</svg>

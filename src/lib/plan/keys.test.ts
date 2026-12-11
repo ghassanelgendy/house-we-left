@@ -36,3 +36,10 @@ test("seededRandom repeats for the same seed and stays in [0, 1)", () => {
   assert.notDeepEqual(fromA, Array.from({ length: 50 }, c));
   assert.ok(fromA.every((n) => n >= 0 && n < 1));
 });
+
+test("a random that is not a finite number counts as 0", () => {
+  for (const broken of [NaN, Infinity, -Infinity]) {
+    assert.equal(newRoomKey("kitchen", [], () => broken), "kitchen-aaaa");
+    assert.equal(newRoomKey("kitchen", ["kitchen-aaaa"], () => broken), "kitchen-aaab");
+  }
+});

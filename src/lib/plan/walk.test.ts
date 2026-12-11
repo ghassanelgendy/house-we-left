@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { validatePlan } from "./graph.ts";
 import type { Opening, Plan, Room } from "./types.ts";
 import { reachableKeys, walkOrder, walkPath } from "./walk.ts";
 
@@ -13,8 +14,8 @@ function door(a: string, b: string, wall: Opening["wall"], offset: number): Open
 
 /*
  *   bed  | hall | living | far
- *        | bath |
- * shed is detached; far touches living but has only a window.
+ *        |     bath      |
+ * bath runs under both hall and living; shed is detached; far touches living but has only a window.
  */
 const plan: Plan = {
   rooms: [
@@ -23,17 +24,21 @@ const plan: Plan = {
     room("bed", -4, 0, 4, 4),
     room("hall", 0, 0, 4, 4),
     room("living", 4, 0, 4, 4),
-    room("bath", 0, 4, 4, 2),
+    room("bath", 0, 4, 8, 2),
   ],
   openings: [
     { id: "entrance", type: "entrance", a: "hall", b: null, wall: "n", offset: 0.5 },
     door("hall", "living", "e", 0.5),
     door("bed", "hall", "e", 0.25),
-    door("bath", "hall", "n", 0.5),
-    door("bath", "living", "n", 0.5),
+    door("bath", "hall", "n", 0.25),
+    door("bath", "living", "n", 0.75),
     { id: "w1", type: "window", a: "living", b: "far", wall: "e", offset: 0.5 },
   ],
 };
+
+test("the fixture is a valid plan: every door sits on a wall its rooms share", () => {
+  assert.deepEqual(validatePlan(plan), { ok: true, plan });
+});
 
 test("walkOrder starts at the entrance room and goes breadth-first by door order", () => {
   assert.deepEqual(walkOrder(plan), ["hall", "living", "bed", "bath", "shed", "far"]);
@@ -64,7 +69,7 @@ test("walkPath works against the direction a door was recorded in", () => {
   assert.deepEqual(walkPath(plan, "hall", "bath"), [
     { x: 2, y: 2 },
     { x: 2, y: 4 },
-    { x: 2, y: 5 },
+    { x: 4, y: 5 },
   ]);
 });
 

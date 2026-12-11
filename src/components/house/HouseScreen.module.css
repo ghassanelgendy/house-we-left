@@ -1,0 +1,16 @@
+.header { display: grid; gap: 12px; margin-block-end: 28px; }
+
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; }
+.bar :global(.text-button) { display: inline-flex; align-items: center; }
+
+.title { font-size: var(--step-head); text-align: start; text-wrap: balance; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.tab, .tabOn {
+  background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer;
+  min-block-size: 44px; min-inline-size: 44px; text-align: start;
+}
+.tab { color: var(--paper-muted); text-decoration: underline; text-underline-offset: 0.2em; }
+.tabOn { font-weight: 500; }
+
+.problem { display: grid; gap: 20px; justify-items: start; }

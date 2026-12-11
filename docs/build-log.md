@@ -34,3 +34,12 @@ and "aha" moments on the day they happen; the article needs them.
 | Date | Item | Cost |
 |---|---|---|
 | 2026-12-11 | Nothing deployed yet | 0 USD |
+
+## Review notes
+
+*   2026-12-11: a fresh reviewer read the placer with no knowledge of how it
+    was written and found that a room described as "behind" the hall was
+    placed on top of the front door. All 58 tests passed at the time, because
+    no test asserted the entrance stays clear. Fixed with a keep-out area and
+    a stricter plan validator that checks every door sits on a wall the two
+    rooms really share; the 300 random-graph test now runs that validator.

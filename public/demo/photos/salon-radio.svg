@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="An old valve radio on a wall shelf">
+  <rect width="800" height="600" fill="#161c1a"/>
+  <g fill="none" stroke="#e3e2da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- shelf and brackets -->
+    <path d="M118 402 L684 398 L686 420 L116 424 Z" fill="#1f2725"/>
+    <path d="M196 424 L198 492 L250 425"/>
+    <path d="M604 421 L603 490 L552 422"/>
+    <!-- radio body -->
+    <path d="M232 196 Q230 172 256 171 L548 167 Q572 167 573 192 L575 398 L230 401 Z" fill="#1f2725"/>
+    <!-- speaker cloth -->
+    <path d="M258 204 L410 201 L411 368 L257 370 Z" fill="#8e948d"/>
+    <!-- dial window -->
+    <path d="M436 204 L548 202 L549 276 L437 278 Z" fill="#e3e2da"/>
+    <!-- knobs -->
+    <circle cx="462" cy="334" r="24" fill="#161c1a"/>
+    <circle cx="526" cy="333" r="24" fill="#161c1a"/>
+    <!-- aerial wire -->
+    <path d="M560 168 Q600 120 596 70 Q594 46 622 40" stroke="#8e948d" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke="#161c1a" stroke-width="4" stroke-linecap="round">
+    <!-- speaker weave -->
+    <path d="M282 206 L281 367"/><path d="M308 205 L309 367"/><path d="M334 205 L333 368"/>
+    <path d="M360 204 L361 368"/><path d="M386 204 L385 368"/>
+    <!-- dial ticks -->
+    <path d="M452 216 L452 232"/><path d="M470 216 L470 226"/><path d="M488 216 L488 232"/>
+    <path d="M506 216 L506 226"/><path d="M524 216 L524 232"/>
+    <path d="M448 258 L538 257"/>
+  </g>
+  <!-- stuck needle -->
+  <path d="M495 210 L493 270" fill="none" stroke="#9fc7b8" stroke-width="6" stroke-linecap="round"/>
+  <g fill="none" stroke="#e3e2da" stroke-width="4" stroke-linecap="round">
+    <path d="M462 334 L474 320"/><path d="M526 333 L526 315"/>
+  </g>
+  <!-- small vase beside the radio -->
+  <g fill="none" stroke="#e3e2da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M146 398 Q128 360 148 334 L146 312 L176 311 L175 334 Q196 362 178 398 Z" fill="#9fc7b8"/>
+    <path d="M160 310 Q150 268 128 250" stroke="#8e948d" stroke-width="4"/>
+    <path d="M162 310 Q172 262 192 240" stroke="#8e948d" stroke-width="4"/>
+  </g>
+  <circle cx="126" cy="246" r="9" fill="#e3e2da"/>
+  <circle cx="195" cy="236" r="9" fill="#e3e2da"/>
+</svg>

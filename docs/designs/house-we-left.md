@@ -250,7 +250,8 @@ pin's key, the pin is listed in a "rooms not in this version" tray.
 |---|---|
 | `rectsOverlap`, `sharedWall`, `adjacency` | Basic rectangle relations |
 | `snapMove`, `snapResize` | Grid and neighbour-wall snapping; refuse overlap |
-| `validateRoomGraph` | Checks ids, connectivity, room cap of 20, duplicate names |
+| `validateRoomGraph` | Checks ids, connectivity and the room cap of 20. Two rooms may share a name (a house can have two "bedrooms") |
+| `validatePlan`, `repairOpenings` | A plan is valid when rooms are whole-number rectangles of at least 2 by 2 that do not overlap, every door sits on the wall its two rooms really share, and there is one entrance that no room covers. `repairOpenings` drops or re-seats doors after rooms move, so the editor always saves a valid plan |
 | `placeRooms(graph)` | Deterministic placer, described below. Returns a `Placement`: the plan plus the relations it could not honour |
 | `alignPlan`, `bestFlip` | Described under "Alignment and agreement" |
 | `diffPlans`, `agreement`, `questionsFromDiff` | Per room key: present or missing, side of the entrance room, agreement count; neutral questions built from the differences |
@@ -279,6 +280,9 @@ table of size class and shape to whole `w`,`h` (in `place.ts`).
     to a placed room is attached the same way after all others.
 6.  Every placed room gets a door to the room it was attached to, unless the
     relation says `connects: none` and the room already has another door.
+
+The two cells outside the front door are kept free, so no room can be placed
+over the entrance.
 
 Guarantees, each covered by a randomised test: no two rooms overlap; every
 room shares at least 1 unit of wall with another room; every room is reachable
@@ -585,6 +589,7 @@ snapResize(room: Room, wall: Wall, delta: Unit, others: Room[]): Room | null
 // plan/graph.ts
 validateRoomGraph(g: unknown): { ok: true; graph: RoomGraph } | { ok: false; errors: string[] }
 validatePlan(p: unknown): { ok: true; plan: Plan } | { ok: false; errors: string[] }
+repairOpenings(plan: Plan): Plan
 // plan/place.ts
 placeRooms(g: RoomGraph, mintKey?: (kind: RoomKind) => string): Placement
 // plan/keys.ts
@@ -594,11 +599,13 @@ walkOrder(plan: Plan): string[]                                 // room keys, en
 walkPath(plan: Plan, fromKey: string, toKey: string): { x: number; y: number }[]
 // plan/align.ts
 alignPlan(p: Plan): Plan
+flipPlan(p: Plan): Plan
 bestFlip(p: Plan, reference: Plan): Plan
 interpolate(a: Plan, b: Plan, t: number): Plan                  // rooms in both; others fade by caller
 // plan/diff.ts
 agreement(plans: Plan[], roomKey: string): { agree: number; total: number; reference: Rect | null }
 diffPlans(a: Plan, b: Plan): RoomDiff[]
+alignedVersions(house: House): { memberId: string; plan: Plan }[]
 questionsFromDiff(house: House, locale: Locale): { roomKey: string; text: string }[]
 // plan/editor.ts
 type EditorState = { plan: Plan; selectedKey: string | null; past: Plan[]; future: Plan[] }

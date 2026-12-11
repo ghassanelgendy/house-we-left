@@ -19,7 +19,11 @@ export function newRoomKey(
   random: () => number = Math.random,
 ): string {
   const used = new Set(taken);
-  const start = Math.min(SUFFIXES - 1, Math.max(0, Math.floor(random() * SUFFIXES)));
+  const drawn = random();
+  // A broken generator (NaN, Infinity) counts as 0.
+  const start = Number.isFinite(drawn)
+    ? Math.min(SUFFIXES - 1, Math.max(0, Math.floor(drawn * SUFFIXES)))
+    : 0;
   // Counting on from a taken suffix always ends, whatever `random` returns.
   for (let i = 0; i < SUFFIXES; i++) {
     const key = `${kind}-${suffix((start + i) % SUFFIXES)}`;
