@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { backend, backendConfigured } from "@/lib/backend";
+import { safeNext } from "@/lib/safeNext";
 import { useHydrated } from "@/lib/useHydrated";
 import styles from "./auth.module.css";
 
@@ -35,11 +36,6 @@ function messageKey(error: AuthErrorLike): string {
   if (error.status === 429) return "account.errTooMany";
   if ((error.status ?? 0) >= 500) return "account.unavailableBody";
   return "account.errGeneric";
-}
-
-/** Only paths on this site are followed after sign-in. */
-function safeNext(next: string | undefined): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/houses";
 }
 
 /** Sign in or make an account with email and password. */
@@ -91,7 +87,8 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
         setMode("sign-in");
         return;
       }
-      router.push(safeNext(next));
+      // Only paths on this site are followed after sign-in.
+      router.push(safeNext(next, window.location.origin));
       router.refresh();
     } catch {
       setError(t("account.errGeneric"));

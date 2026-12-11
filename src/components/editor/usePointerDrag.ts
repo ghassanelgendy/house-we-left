@@ -22,6 +22,8 @@ export interface PointerDragProps {
   onPointerMove: (e: ReactPointerEvent<Element>) => void;
   onPointerUp: (e: ReactPointerEvent<Element>) => void;
   onPointerCancel: (e: ReactPointerEvent<Element>) => void;
+  /** Losing the capture without a lift (the element was moved or the browser took it) is a cancel. */
+  onLostPointerCapture: (e: ReactPointerEvent<Element>) => void;
 }
 
 /** Movement in CSS pixels below which a press is a tap, not a drag. */
@@ -85,6 +87,13 @@ export function usePointerDrag<T>(
         else latest.current.onTap?.(a.target, { x: e.clientX, y: e.clientY });
       },
       onPointerCancel(e) {
+        const a = active.current;
+        if (!a || a.pointerId !== e.pointerId || a.el !== e.currentTarget) return;
+        active.current = null;
+        if (a.dragging) latest.current.onCancel?.(a.target);
+      },
+      onLostPointerCapture(e) {
+        // After a normal lift, onPointerUp has already cleared the press, so this does nothing.
         const a = active.current;
         if (!a || a.pointerId !== e.pointerId || a.el !== e.currentTarget) return;
         active.current = null;

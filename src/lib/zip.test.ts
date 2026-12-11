@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crc32, createZip } from "./zip.ts";
+import { crc32, crc32Chunked, createZip, createZipParts } from "./zip.ts";
 
 const text = (s: string) => new TextEncoder().encode(s);
 const when = new Date(2026, 11, 11, 14, 30, 20);
@@ -93,4 +93,36 @@ test("unsafe paths are cleaned and repeated names refused", () => {
   assert.deepEqual(files.map((f) => f.name), ["etc/x.txt", "a/b.txt"]);
   assert.throws(() => createZip([{ name: "a.txt", data: text("1") }, { name: "./a.txt", data: text("2") }]));
   assert.throws(() => createZip([{ name: "../", data: text("1") }]));
+});
+
+test("createZipParts joined is byte for byte createZip, and the files' own bytes are not copied", () => {
+  const photo = new Uint8Array(5000).map((_, i) => (i * 31) % 256);
+  const files = [
+    { name: "house.json", data: text("{}\n"), date: when },
+    { name: "media/صورة.jpg", data: photo, date: when },
+    { name: "empty.txt", data: new Uint8Array(0), date: when },
+    { name: "README.txt", data: text("read me"), date: when },
+  ];
+  const parts = createZipParts(files);
+  const joined = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    joined.set(p, at);
+    at += p.length;
+  }
+  assert.deepEqual(joined, createZip(files));
+  assert.ok(parts.includes(photo as Uint8Array<ArrayBuffer>), "the photo's own array is one of the parts");
+  assert.equal(readZip(joined).length, 4);
+});
+
+test("crc32Chunked gives the same CRC as crc32, pausing between chunks", async () => {
+  const data = new Uint8Array(10_000).map((_, i) => (i * 7 + 3) % 256);
+  let pauses = 0;
+  const got = await crc32Chunked(data, 1024, async () => { pauses += 1; });
+  assert.equal(got, crc32(data));
+  assert.equal(pauses, 9);
+  assert.equal(await crc32Chunked(new Uint8Array(0)), crc32(new Uint8Array(0)));
+  // A given CRC is used as is.
+  const withCrc = createZip([{ name: "a.bin", data, date: when, crc: got }]);
+  assert.deepEqual(withCrc, createZip([{ name: "a.bin", data, date: when }]));
 });

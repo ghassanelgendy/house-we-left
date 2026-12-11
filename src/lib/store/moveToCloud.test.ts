@@ -283,3 +283,79 @@ test("the cloud store maps a missing house to null and remembers the member", as
     (e: unknown) => e instanceof StoreError && e.code === "too_large",
   );
 });
+
+test("a file that cannot be read right now (not confirmed gone) stops the move instead of sending words", async () => {
+  const server = fakeServer();
+  const local = house([pin(0), pin(1, "photo"), pin(2)]);
+  const state = newMoveState(HOUSE_ID);
+  const offline = async () => { throw new StoreError("offline", "IndexedDB is blocked by another tab."); };
+  await assert.rejects(
+    moveToCloud(local, { fetch: server.fetch, readMedia: offline }, state),
+    (e: unknown) => e instanceof StoreError && e.code === "offline",
+  );
+  // Only the text pin before it went; the photo was not sent as words.
+  assert.deepEqual(state.pinsDone, [pin(0).id]);
+  assert.equal(server.pins.has(pin(1).id), false);
+  assert.equal(state.fileMissing, undefined);
+
+  // Any other error (not a StoreError) also stops it, as offline.
+  await assert.rejects(
+    moveToCloud(local, { fetch: server.fetch, readMedia: async () => { throw new TypeError("boom"); } }, state),
+    (e: unknown) => e instanceof StoreError && e.code === "offline",
+  );
+  assert.deepEqual(state.pinsDone, [pin(0).id]);
+
+  // Once storage is back, the retry carries on and sends the real file.
+  const { textOnly, fileRefused } = await moveToCloud(local, { fetch: server.fetch, readMedia: media }, state);
+  assert.deepEqual(textOnly, []);
+  assert.deepEqual(fileRefused, []);
+  assert.ok((server.pins.get(pin(1).id) as { file?: Blob }).file instanceof Blob);
+});
+
+test("a confirmed-missing file goes as words, and a resumed move still reports it", async () => {
+  const server = fakeServer({ failAt: 4 });
+  const local = house([pin(1, "photo"), pin(2)]);
+  const state = newMoveState(HOUSE_ID);
+  // Calls: create, version, photo (as words), then the text pin fails.
+  await assert.rejects(moveToCloud(local, { fetch: server.fetch, readMedia: async () => null }, state));
+  assert.deepEqual(state.fileMissing, [pin(1).id]);
+  const { textOnly, fileRefused } = await moveToCloud(local, { fetch: server.fetch, readMedia: async () => null }, state);
+  assert.deepEqual(textOnly, [pin(1).id]);
+  assert.deepEqual(fileRefused, []);
+});
+
+test("a file the server refused is reported in fileRefused, so the local copy is kept, also on a resumed run", async () => {
+  const server = fakeServer({ refuseFiles: true });
+  const local = house([pin(1, "photo")]);
+  const state = newMoveState(HOUSE_ID);
+  const first = await moveToCloud(local, { fetch: server.fetch, readMedia: media }, state);
+  assert.deepEqual(first.fileRefused, [pin(1).id]);
+  const second = await moveToCloud(local, { fetch: server.fetch, readMedia: media }, state);
+  assert.deepEqual(second.fileRefused, [pin(1).id]);
+});
+
+test("every move request carries a timeout signal, and a request that hangs fails the move as offline", async () => {
+  const signals: (AbortSignal | null | undefined)[] = [];
+  const server = fakeServer();
+  const watching = async (url: string, init: RequestInit = {}) => {
+    signals.push(init.signal);
+    return server.fetch(url, init);
+  };
+  await moveToCloud(house([pin(0), pin(1, "photo")]), { fetch: watching, readMedia: media });
+  assert.ok(signals.length >= 4);
+  assert.ok(signals.every((s) => s instanceof AbortSignal));
+
+  // A server that never answers: the move gives up after the timeout.
+  const hanging = (_url: string, init: RequestInit = {}) => new Promise<Response>((_resolve, reject) => {
+    init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+  });
+  const state = newMoveState(HOUSE_ID);
+  // Node does not hold the process open for a timeout signal's own timer.
+  const keepAlive = setTimeout(() => undefined, 1000);
+  await assert.rejects(
+    moveToCloud(house([pin(0)]), { fetch: hanging, readMedia: media, timeoutMs: 20 }, state),
+    (e: unknown) => e instanceof StoreError && e.code === "offline",
+  );
+  clearTimeout(keepAlive);
+  assert.equal(state.created, false);
+});

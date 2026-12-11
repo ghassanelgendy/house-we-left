@@ -29,7 +29,12 @@ export function JoinPage({ token, view }: { token: string; view: JoinView }) {
   const nameId = useId();
   const hintId = useId();
 
+  /** Set at once (before the next render), so two quick presses send one request. */
+  const sending = useRef(false);
+
   async function join(body: { name: string } | { memberId: string }) {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setError(null);
     setPickFromList(false);
@@ -42,6 +47,7 @@ export function JoinPage({ token, view }: { token: string; view: JoinView }) {
       const data = (await response.json().catch(() => null)) as
         { houseId?: string; error?: string; state?: string; code?: string } | null;
       if (response.ok && data?.houseId) {
+        // Stays busy while the house opens, so the form cannot be sent twice.
         router.push(`/h/${data.houseId}`);
         return;
       }
@@ -57,9 +63,11 @@ export function JoinPage({ token, view }: { token: string; view: JoinView }) {
       } else {
         setError(t("share.joinFailed", { reason: errorText(locale, data?.code ?? (response.status >= 500 ? "unavailable" : null)) }));
       }
+      sending.current = false;
+      setBusy(false);
     } catch {
       setError(t("share.joinFailed", { reason: errorText(locale, "unavailable") }));
-    } finally {
+      sending.current = false;
       setBusy(false);
     }
   }

@@ -30,6 +30,8 @@ export const CLIENT_TIMEOUT_MS = 10_000;
  * than a JSON call, so it gets its own, longer limit.
  */
 export const UPLOAD_TIMEOUT_MS = 60_000;
+/** Browsers refuse a keepalive request whose body is over 64 KiB; a little room is left. */
+export const KEEPALIVE_MAX_BODY = 60_000;
 
 /**
  * A StoreError from the cloud store also carries the route's stable `code`
@@ -198,16 +200,19 @@ export function createCloudStore(deps: CloudDeps = {}): HouseStore {
       await call(path(`/houses/${id(houseId)}`), jsonInit("PATCH", { title }));
     },
 
-    async saveVersion(houseId, plan, source) {
-      const got = await call<{ version: PlanVersion }>(
-        path(`/houses/${id(houseId)}/version`), jsonInit("PUT", { plan, source }),
-      );
+    async saveVersion(houseId, plan, source, options) {
+      const init = jsonInit("PUT", { plan, source });
+      // keepalive lets the write outlive a closing tab; browsers cap such a body at 64 KiB.
+      if (options?.keepalive && typeof init.body === "string" && new TextEncoder().encode(init.body).length < KEEPALIVE_MAX_BODY) {
+        init.keepalive = true;
+      }
+      const got = await call<{ version: PlanVersion }>(path(`/houses/${id(houseId)}/version`), init);
       return got.version;
     },
 
     async addPin(houseId, pin, media) {
       if (media && media.size > MAX_MEDIA_BYTES) throw cloudError("too_large", "too_large", "The file is larger than 4 MB.");
-      const fields = { ...pin, id: (pin as { id?: string }).id ?? uuid() };
+      const fields = { ...pin, id: pin.id ?? uuid() };
       if (!media) {
         const got = await call<{ pin: Pin }>(path(`/houses/${id(houseId)}/pins`), jsonInit("POST", fields));
         return got.pin;

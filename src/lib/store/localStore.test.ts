@@ -515,3 +515,51 @@ test("an empty file is refused, as on the server", async () => {
   );
   assert.equal((await store.getHouse(house.id))?.pins.length, 0);
 });
+
+test("addPin with a given id keeps that id, and the same id again returns the kept pin", async () => {
+  const { store, blobs } = kit();
+  const house = await newHouse(store);
+  const me = house.members[0].id;
+  const id = "77777777-7777-4777-8777-777777777777";
+  const png = () => new Blob([PNG_HEAD, "x"], { type: "image/png" });
+  const first = await store.addPin(house.id, textPin(me, { kind: "photo", id }), png());
+  assert.equal(first.id, id);
+  const again = await store.addPin(house.id, textPin(me, { kind: "photo", id }), png());
+  assert.deepEqual(again, first);
+  const after = await store.getHouse(house.id);
+  assert.equal(after?.pins.length, 1);
+  assert.deepEqual(await blobs.keys(`${house.id}/`), [first.mediaKey]);
+});
+
+test("addPin writes onto a fresh copy: a rename made while the file was stored is kept", async () => {
+  const storage = memoryStorage();
+  const inner = createMemoryBlobStore();
+  const box: { store?: HouseStore } = {};
+  let houseId = "";
+  // The rename lands while the blob is being stored (between addPin's read and its write).
+  const blobs: BlobStore = {
+    ...inner,
+    async put(key, blob) {
+      await inner.put(key, blob);
+      await box.store?.renameHouse(houseId, "Renamed meanwhile");
+    },
+  };
+  const store = createLocalStore({ storage, blobs });
+  box.store = store;
+  const house = await newHouse(store);
+  houseId = house.id;
+  await store.addPin(house.id, textPin(house.members[0].id, { kind: "photo" }), new Blob([PNG_HEAD, "x"], { type: "image/png" }));
+  const after = await store.getHouse(house.id);
+  assert.equal(after?.title, "Renamed meanwhile");
+  assert.equal(after?.pins.length, 1);
+});
+
+test("deleteHouse leaves the house in place when the file store cannot list its files", async () => {
+  const { storage, blobs: inner } = kit();
+  const blobs: BlobStore = { ...inner, keys: async () => { throw new StoreError("offline", "blocked"); } };
+  const store = createLocalStore({ storage, blobs });
+  const house = await newHouse(store);
+  await rejects(store.deleteHouse(house.id), "offline");
+  assert.ok(await store.getHouse(house.id));
+  assert.deepEqual((await store.listHouses()).map((h) => h.id), [house.id]);
+});

@@ -28,7 +28,7 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
   const t = useT();
   const router = useRouter();
   const saver = useAutosave();
-  const { status, setStatus, flush, isPending } = saver;
+  const { status, retry, reportTitle } = saver;
 
   const removeCorrupt = async () => {
     try {
@@ -73,7 +73,7 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
   const note = (
     <p className={styles.note}>
       {t("build.deviceOnly")}{" "}
-      <SaveState status={status} onRetry={() => void flush()} />
+      <SaveState status={status} onRetry={retry} />
     </p>
   );
 
@@ -104,7 +104,7 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
           house={ctx.house}
           store={ctx.store}
           onRenamed={ctx.reload}
-          setStatus={(s) => setStatus(s === "saved" && isPending() ? "saving" : s)}
+          reportStatus={reportTitle}
         />
       )}
       note={note}

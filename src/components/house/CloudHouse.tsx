@@ -29,7 +29,7 @@ export function CloudHouse({ houseId, describeEnabled = false }: {
   const t = useT();
   const { locale } = useLocale();
   const saver = useAutosave();
-  const { status, reason, setStatus, flush, isPending } = saver;
+  const { status, reason, retry, reportTitle, isPending } = saver;
   /** The save status shows once this visitor has changed something. */
   const [touched, setTouched] = useState(false);
   if (status !== "saved" && !touched) setTouched(true);
@@ -51,7 +51,7 @@ export function CloudHouse({ houseId, describeEnabled = false }: {
 
   const note = touched ? (
     <p>
-      <SaveState status={status} onRetry={() => void flush()} />
+      <SaveState status={status} onRetry={retry} />
       {status === "error" && reason && reason !== "unavailable" ? (
         <span className={styles.saveReason}> {errorText(locale, reason)}</span>
       ) : null}
@@ -72,7 +72,7 @@ export function CloudHouse({ houseId, describeEnabled = false }: {
           house={ctx.house}
           store={ctx.store}
           onRenamed={ctx.reload}
-          setStatus={(s) => setStatus(s === "saved" && isPending() ? "saving" : s)}
+          reportStatus={reportTitle}
         />
       ) : null)}
       note={note}

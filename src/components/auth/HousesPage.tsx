@@ -8,7 +8,8 @@ import { getStore } from "@/lib/store";
 import { cloudPinId, moveToCloud, newMoveState, verifyMove } from "@/lib/store/moveToCloud";
 import type { MoveState } from "@/lib/store/moveToCloud";
 import { errorText } from "@/lib/i18n";
-import { errorReason } from "@/lib/store/cloudStore";
+import { UPLOAD_TIMEOUT_MS, errorReason } from "@/lib/store/cloudStore";
+import { StoreError } from "@/lib/store/types";
 import { useSession } from "@/lib/useSession";
 import styles from "./auth.module.css";
 
@@ -94,12 +95,22 @@ export function HousesPage() {
       try {
         const house = await store.getHouse(summary.id);
         if (!house) continue;
-        const readMedia = async (houseId: string, key: string) => {
+        // Null only when the file is confirmed gone; any other failure (storage
+        // offline or blocked, a stalled read) throws, so this house is kept.
+        const readMedia = async (houseId: string, key: string): Promise<Blob | null> => {
+          let url: string;
           try {
-            const url = await store.mediaUrl(houseId, key);
-            return await (await fetch(url)).blob();
+            url = await store.mediaUrl(houseId, key);
+          } catch (e) {
+            if (e instanceof StoreError && e.code === "not_found") return null;
+            throw e;
+          }
+          try {
+            const response = await fetch(url, { signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS) });
+            if (!response.ok) throw new Error(`status ${response.status}`);
+            return await response.blob();
           } catch {
-            return null;
+            throw new StoreError("offline", "A photo or recording in this browser could not be read.");
           }
         };
         const state = readMoveState(house.id);
@@ -113,10 +124,19 @@ export function HousesPage() {
         const moved = house.pins.filter((p) => !result.notMoved.includes(p.id)).map((p) => cloudPinId(state, p.id));
         const check = await verifyMove(result.cloudId, moved, { fetch: (url, init) => fetch(url, init) });
         const left = result.notMoved.length + check.missing.length;
-        if (check.readBack && left === 0) {
-          await store.deleteHouse(house.id);
-          writeMoveState(null, house.id);
-          notes.push(t("account.moved", { title: summary.title }));
+        if (check.readBack && left === 0 && result.fileRefused.length > 0) {
+          // The server would not take some files, which are still here: keep this copy so they are not lost.
+          notes.push(t("account.moveFilesKept", { title: summary.title, n: result.fileRefused.length }));
+        } else if (check.readBack && left === 0) {
+          let removed = true;
+          try {
+            await store.deleteHouse(house.id);
+          } catch {
+            // The house is in the account; only the clean-up here failed. Say so, not "not saved".
+            removed = false;
+          }
+          if (removed) writeMoveState(null, house.id);
+          notes.push(t(removed ? "account.moved" : "account.movedNotRemoved", { title: summary.title }));
           if (result.textOnly.length > 0) {
             notes.push(t("account.movedTextOnly", { title: summary.title, n: result.textOnly.length }));
           }

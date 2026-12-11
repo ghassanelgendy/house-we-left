@@ -578,10 +578,12 @@ export function Editor({ plan, onChange, locale, children }: EditorProps) {
             ))}
 
             {selected ? (
-              // A new key for each refusal starts the shake again.
-              <g key={note?.shake === selected.key ? `no-${note.id}` : "frame"} className={note?.shake === selected.key ? styles.shake : undefined}>
+              // The handles' group is never remounted: a handle holding the pointer must stay on the page.
+              <g>
                 <rect
-                  className={styles.frame}
+                  // Only the frame shakes, and a new key for each refusal starts the shake again.
+                  key={note?.shake === selected.key ? `no-${note.id}` : "frame"}
+                  className={note?.shake === selected.key ? `${styles.frame} ${styles.shake}` : styles.frame}
                   x={selected.x * S + 6}
                   y={selected.y * S + 6}
                   width={Math.max(selected.w * S - 12, 0)}

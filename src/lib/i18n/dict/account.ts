@@ -61,6 +61,10 @@ export const account: Dict = {
       "“{title}”: {n} memories could not be moved; your copy on this device was kept.",
     movedTextOnly:
       "{n} memories of “{title}” were moved as words only: their photo or recording was no longer on this device.",
+    moveFilesKept:
+      "“{title}” is in your account, but {n} photos or recordings could not be saved there, so the copy on this device was kept with them.",
+    movedNotRemoved:
+      "“{title}” is now in your account, but its copy on this device could not be fully removed. Press the button again to finish.",
     photoNotMoved: "(The photo of this memory was no longer on the device it was saved on.)",
     voiceNotMoved: "(The recording of this memory was no longer on the device it was saved on.)",
   },
@@ -120,6 +124,8 @@ export const account: Dict = {
     moveKept: "صار «{title}» في حسابك، لكننا لم نتمكّن من التحقّق من كل الذكريات، فأبقينا النسخة الموجودة في هذا المتصفح.",
     moveSome: "«{title}»: تعذّر نقل {n} من الذكريات، فأبقينا نسختك على هذا الجهاز.",
     movedTextOnly: "نُقلت {n} من ذكريات «{title}» نصًّا فقط: لم تعد صورتها أو تسجيلها على هذا الجهاز.",
+    moveFilesKept: "صار «{title}» في حسابك، لكن تعذّر حفظ {n} من الصور أو التسجيلات هناك، فأبقينا النسخة الموجودة على هذا الجهاز معها.",
+    movedNotRemoved: "صار «{title}» في حسابك، لكن تعذّر حذف نسخته من هذا الجهاز بالكامل. اضغط الزر مرة أخرى لإكمال ذلك.",
     photoNotMoved: "(لم تعد صورة هذه الذكرى على الجهاز الذي حُفظت عليه.)",
     voiceNotMoved: "(لم يعد تسجيل هذه الذكرى على الجهاز الذي حُفظ عليه.)",
   },

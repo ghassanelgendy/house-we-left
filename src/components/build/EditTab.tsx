@@ -80,8 +80,12 @@ export interface EditTabProps extends HouseContext {
  * relative with no version yet first chooses how to start one.
  */
 export function EditTab(props: EditTabProps) {
-  const { house, memberId, store } = props;
+  const { house, memberId, store, saver } = props;
   const [plan, setPlan] = useState<Plan | null>(() => {
+    // The plan last handed to the saver wins: the house on screen may be a read
+    // from before that change was written (switching tabs away and back quickly).
+    const handed = saver.lastPlan(house.id);
+    if (handed) return handed;
     const mine = house.versions.find((v) => v.memberId === memberId);
     if (mine) return mine.plan;
     // A house in this browser always has its one person's version; the first is the fallback.

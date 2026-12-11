@@ -33,8 +33,14 @@ export interface HouseStore {
     source: PlanVersion["source"];
   }): Promise<House>;
   renameHouse(id: string, title: string): Promise<void>;
-  /** Replaces the current member's version (one version per member). */
-  saveVersion(houseId: string, plan: Plan, source: PlanVersion["source"]): Promise<PlanVersion>;
+  /**
+   * Replaces the current member's version (one version per member).
+   * `options.keepalive` asks a store that sends requests to let this one
+   * outlive the page (used when the tab is closed); others ignore it.
+   */
+  saveVersion(
+    houseId: string, plan: Plan, source: PlanVersion["source"], options?: { keepalive?: boolean },
+  ): Promise<PlanVersion>;
   addPin(houseId: string, pin: NewPin, media?: Blob): Promise<Pin>;
   deletePin(houseId: string, pinId: string): Promise<void>;
   /** A URL playable or showable right now. May be short-lived. */

@@ -25,6 +25,10 @@ export const keep: Dict = {
     downloadError: "The ZIP file could not be made: {reason} Nothing was changed. Try again.",
     reasonTooBig: "the house is too large to pack in this browser.",
     reasonUnknown: "something went wrong in the browser.",
+    bigWarning:
+      "This download is about {mb} MB. Packing it needs that much free memory again, so it may be slow or fail on a phone.",
+    bigContinue: "Pack it anyway",
+    bigStop: "Not now",
 
     deleteTitle: "Delete this house",
     deleteBodyLocal:
@@ -87,6 +91,9 @@ export const keep: Dict = {
     downloadError: "تعذّر صنع ملف ZIP: {reason} لم يتغيّر شيء. حاول مرة أخرى.",
     reasonTooBig: "البيت أكبر من أن يُجمع في هذا المتصفح.",
     reasonUnknown: "حدث خطأ في المتصفح.",
+    bigWarning: "حجم هذا التنزيل نحو {mb} ميغابايت. يحتاج تجهيزه إلى قدر مماثل من الذاكرة الفارغة، فقد يكون بطيئًا أو يفشل على الهاتف.",
+    bigContinue: "جهّزه على أي حال",
+    bigStop: "ليس الآن",
 
     deleteTitle: "احذف هذا البيت",
     deleteBodyLocal:

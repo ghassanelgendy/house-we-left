@@ -1,6 +1,6 @@
 import { translate } from "../i18n/index.ts";
 import type { House, Pin } from "../plan/types.ts";
-import { callApi, codeForStatus } from "./cloudStore.ts";
+import { UPLOAD_TIMEOUT_MS, callApi, codeForStatus } from "./cloudStore.ts";
 import type { FetchLike } from "./cloudStore.ts";
 import { MAX_PIN_TEXT } from "./localStore.ts";
 import { StoreError } from "./types.ts";
@@ -12,14 +12,17 @@ import { StoreError } from "./types.ts";
  * server, so a move that stopped half way can be run again with the same
  * state object and carries on where it stopped.
  *
- * A pin whose file is gone from this browser (or that the server will not
- * take) is still moved, as words: its caption and a note that the photo or
- * recording was not on the device any more. An id the server already holds
+ * A pin whose file is confirmed gone from this browser (`readMedia` gives
+ * null) or that the server will not take (415) is still moved, as words: its
+ * caption and a note that the photo or recording did not come along. Any
+ * other failure to read a file (storage offline, blocked) stops the move, so
+ * the local copy with its files is kept and a retry carries on. An id the server already holds
  * for someone else (409) is replaced by a fresh one and remembered in the
  * state, so a retry uses the same new id.
  *
  * The local copy is not touched here. The caller removes it only when
- * `notMoved` is empty and `verifyMove` finds every moved pin in the account.
+ * `notMoved` and `fileRefused` are empty and `verifyMove` finds every moved
+ * pin in the account.
  */
 
 export interface MoveState {
@@ -33,15 +36,25 @@ export interface MoveState {
   cloudId?: string;
   /** Local pin id → its id in the account, for ids that were taken. */
   pinIds?: Record<string, string>;
+  /** Local ids of pins moved as words because their file was confirmed gone from this browser. */
+  fileMissing?: string[];
+  /** Local ids of pins moved as words because the server refused their file; their file is still here. */
+  fileRefused?: string[];
 }
 
 export interface MoveDeps {
   fetch: FetchLike;
-  /** The media blob of a local pin, or null when it is gone. */
+  /**
+   * The media blob of a local pin. Null ONLY when the file is confirmed gone
+   * (for example StoreError "not_found"); any other failure must throw, and
+   * then the move stops so the local copy is kept.
+   */
   readMedia: (houseId: string, mediaKey: string) => Promise<Blob | null>;
   base?: string;
   /** New ids when a local id is taken on the server. */
   uuid?: () => string;
+  /** How long one request may take; UPLOAD_TIMEOUT_MS when omitted. */
+  timeoutMs?: number;
 }
 
 export interface MoveResult {
@@ -49,8 +62,10 @@ export interface MoveResult {
   state: MoveState;
   /** Local ids of pins that were not moved (by another member: the account acts as the owner). */
   notMoved: string[];
-  /** Local ids of pins moved as words only, because their file was gone or refused. */
+  /** Local ids of pins moved as words only, because their file was gone or refused (this run and earlier ones). */
   textOnly: string[];
+  /** The part of `textOnly` whose file the server refused: the file is still here, so keep the local copy. */
+  fileRefused: string[];
 }
 
 /** A fresh state for one house; keep it (for example in localStorage) to resume a failed move. */
@@ -97,14 +112,24 @@ async function send(
   url: string,
   init: RequestInit,
   allow: number[],
+  timeoutMs: number,
 ): Promise<{ status: number; body: unknown }> {
   let response: Response;
+  let body: unknown = null;
   try {
-    response = await fetchImpl(url, { credentials: "same-origin", cache: "no-store", ...init });
+    // A request that hangs (a stalled upload) counts as offline: the move stops and the local copy is kept.
+    response = await fetchImpl(url, {
+      credentials: "same-origin", cache: "no-store", ...init, signal: init.signal ?? AbortSignal.timeout(timeoutMs),
+    });
+    try {
+      body = await response.json();
+    } catch (e) {
+      if (e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError")) throw e;
+      body = null;
+    }
   } catch {
     throw new StoreError("offline", "We can't reach your saved houses right now.");
   }
-  const body: unknown = await response.json().catch(() => null);
   if (response.ok || allow.includes(response.status)) return { status: response.status, body };
   const message = typeof body === "object" && body !== null && "error" in body && typeof body.error === "string"
     ? body.error
@@ -131,6 +156,7 @@ export async function moveToCloud(
   if (state.houseId !== house.id) throw new StoreError("invalid", "The move state belongs to another house.");
   const uuid = deps.uuid ?? (() => globalThis.crypto.randomUUID());
   const api = (p: string) => `${deps.base ?? ""}/api${p}`;
+  const timeoutMs = deps.timeoutMs ?? UPLOAD_TIMEOUT_MS;
   const owner = ownerOf(house);
   const version = house.versions.find((v) => v.memberId === owner.id) ?? house.versions[0];
   if (!version) throw new StoreError("invalid", "The house has no plan to move.");
@@ -146,7 +172,7 @@ export async function moveToCloud(
         plan: version.plan,
         source: version.source,
         createdAt: house.createdAt,
-      }), [409]);
+      }), [409], timeoutMs);
       if (got.status !== 409) break;
       // Another account holds this house id: create it under a new one.
       if (attempt >= ID_RETRIES) throw new StoreError("invalid", "The house could not be given a new id.");
@@ -162,12 +188,11 @@ export async function moveToCloud(
     // The house may have existed already from an earlier try: make the plan the latest one.
     await callApi(deps.fetch, api(`/houses/${encodeURIComponent(cloudId)}/version`), json("PUT", {
       plan: version.plan, source: version.source,
-    }));
+    }), timeoutMs);
     state.versionSaved = true;
   }
 
   const notMoved: string[] = [];
-  const textOnly: string[] = [];
   const pinsUrl = api(`/houses/${encodeURIComponent(cloudId)}/pins`);
   for (const pin of house.pins) {
     // Only the owner's own pins can be replayed: the account acts as the owner.
@@ -176,8 +201,19 @@ export async function moveToCloud(
       continue;
     }
     if (state.pinsDone.includes(pin.id)) continue;
-    const blob = pin.kind !== "text" && pin.mediaKey ? await deps.readMedia(house.id, pin.mediaKey) : null;
-    let words = pin.kind !== "text" && !blob;
+    let blob: Blob | null = null;
+    if (pin.kind !== "text" && pin.mediaKey) {
+      try {
+        blob = await deps.readMedia(house.id, pin.mediaKey);
+      } catch (e) {
+        // Not confirmed gone, just not readable now: stop, so the file is never left behind.
+        throw e instanceof StoreError
+          ? e
+          : new StoreError("offline", "A photo or recording in this browser could not be read.");
+      }
+    }
+    const missing = pin.kind !== "text" && !blob;
+    let words = missing;
     for (let attempt = 0; ; attempt += 1) {
       const id = cloudPinId(state, pin.id);
       let init: RequestInit;
@@ -191,7 +227,7 @@ export async function moveToCloud(
         form.set("file", blob.type || !pin.mediaType ? blob : new Blob([blob], { type: pin.mediaType }));
         init = { method: "POST", body: form };
       }
-      const got = await send(deps.fetch, pinsUrl, init, [409, 415]);
+      const got = await send(deps.fetch, pinsUrl, init, [409, 415], timeoutMs);
       if (got.status === 415 && !words) {
         // The server will not keep this file: move the memory as words.
         words = true;
@@ -205,11 +241,16 @@ export async function moveToCloud(
       if (got.status === 415) throw new StoreError("invalid", "A memory could not be moved.");
       break;
     }
-    if (words) textOnly.push(pin.id);
+    // Remembered in the state, so a resumed move still knows a file did not come along.
+    if (words && missing) state.fileMissing = [...(state.fileMissing ?? []), pin.id];
+    else if (words) state.fileRefused = [...(state.fileRefused ?? []), pin.id];
     state.pinsDone.push(pin.id);
   }
 
-  return { cloudId, state, notMoved, textOnly };
+  const fileMissing = state.fileMissing ?? [];
+  const fileRefused = state.fileRefused ?? [];
+  const textOnly = house.pins.map((p) => p.id).filter((pid) => fileMissing.includes(pid) || fileRefused.includes(pid));
+  return { cloudId, state, notMoved, textOnly, fileRefused: house.pins.map((p) => p.id).filter((pid) => fileRefused.includes(pid)) };
 }
 
 /**

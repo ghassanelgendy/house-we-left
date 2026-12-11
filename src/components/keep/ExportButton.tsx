@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
 import type { House } from "@/lib/plan/types";
 import type { HouseStore } from "@/lib/store/types";
-import { createZip } from "@/lib/zip";
+import { crc32Chunked, createZipParts } from "@/lib/zip";
 import type { ZipEntry } from "@/lib/zip";
 import { mediaPath, pinsWithMedia, planFiles, readmeText, zipName } from "./bundle";
 import styles from "./keep.module.css";
@@ -12,9 +12,13 @@ import styles from "./keep.module.css";
 type Status =
   | { kind: "idle" }
   | { kind: "packing"; n: number; total: number }
+  | { kind: "big"; mb: number }
   | { kind: "zipping" }
   | { kind: "done"; name: string; missing: number }
   | { kind: "error"; reason: string };
+
+/** Above this many bytes the person is asked before the ZIP is made (it needs about as much memory again). */
+export const BIG_EXPORT_BYTES = 150 * 1024 * 1024;
 
 /** Fetches one media file; null when the store or the network does not have it. */
 async function fetchMedia(store: HouseStore, houseId: string, mediaKey: string): Promise<Uint8Array | null> {
@@ -28,9 +32,8 @@ async function fetchMedia(store: HouseStore, houseId: string, mediaKey: string):
   }
 }
 
-/** Hands the bytes to the browser as a download. */
-function save(bytes: Uint8Array, name: string): void {
-  const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/zip" });
+/** Hands the archive to the browser as a download. */
+function save(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -43,18 +46,44 @@ function save(bytes: Uint8Array, name: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** Files gathered and waiting to be packed (while a large download is being confirmed). */
+interface Gathered { files: ZipEntry[]; missing: number; name: string }
+
 /**
  * "Download everything": a ZIP made in the browser with house.json, a
- * drawing of each version, README.txt and every photo and recording.
+ * drawing of each version, README.txt and every photo and recording. The
+ * ZIP is a Blob of parts (headers and the files' own bytes), so the house
+ * is not copied into one big buffer first.
  */
 export function ExportButton({ house, store }: { house: House; store: HouseStore }) {
   const t = useT();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const busy = useRef(false);
+  const held = useRef<Gathered | null>(null);
+
+  /** Makes the ZIP from gathered files and lets go of them. */
+  const pack = async (gathered: Gathered) => {
+    setStatus({ kind: "zipping" });
+    // Lets the status paint before the packing starts.
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    let blob: Blob;
+    try {
+      blob = new Blob(createZipParts(gathered.files), { type: "application/zip" });
+    } catch {
+      setStatus({ kind: "error", reason: t("keep.reasonTooBig") });
+      return;
+    } finally {
+      // The Blob holds its own copy; the arrays can go.
+      gathered.files.length = 0;
+    }
+    save(blob, gathered.name);
+    setStatus({ kind: "done", name: gathered.name, missing: gathered.missing });
+  };
 
   const run = async () => {
     if (busy.current) return;
     busy.current = true;
+    held.current = null;
     try {
       const now = new Date();
       const encoder = new TextEncoder();
@@ -65,6 +94,7 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
       const step = () => setStatus({ kind: "packing", n: ++n, total });
 
       const files: ZipEntry[] = [];
+      let bytes = 0;
       step();
       files.push({ name: "house.json", data: encoder.encode(JSON.stringify(house, null, 2) + "\n"), date: now });
       for (const plan of plans) {
@@ -75,9 +105,15 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
       for (const pin of media) {
         step();
         const path = mediaPath(pin);
-        const bytes = await fetchMedia(store, house.id, pin.mediaKey as string);
-        if (bytes) files.push({ name: path, data: bytes, date: new Date(pin.createdAt) });
-        else missing.push(path);
+        const data = await fetchMedia(store, house.id, pin.mediaKey as string);
+        if (!data) {
+          missing.push(path);
+          continue;
+        }
+        // Checked a chunk at a time, with pauses, so the page keeps answering.
+        const crc = await crc32Chunked(data);
+        bytes += data.length;
+        files.push({ name: path, data, date: new Date(pin.createdAt), crc });
       }
       step();
       files.push({
@@ -86,19 +122,14 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
         date: now,
       });
 
-      setStatus({ kind: "zipping" });
-      // Lets the status paint before the (synchronous) packing starts.
-      await new Promise((resolve) => window.setTimeout(resolve, 0));
-      let zip: Uint8Array;
-      try {
-        zip = createZip(files);
-      } catch {
-        setStatus({ kind: "error", reason: t("keep.reasonTooBig") });
+      const gathered: Gathered = { files, missing: missing.length, name: zipName(house) };
+      if (bytes > BIG_EXPORT_BYTES) {
+        // Asked first: making the ZIP needs about this much memory again.
+        held.current = gathered;
+        setStatus({ kind: "big", mb: Math.round(bytes / (1024 * 1024)) });
         return;
       }
-      const name = zipName(house);
-      save(zip, name);
-      setStatus({ kind: "done", name, missing: missing.length });
+      await pack(gathered);
     } catch {
       setStatus({ kind: "error", reason: t("keep.reasonUnknown") });
     } finally {
@@ -106,10 +137,30 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
     }
   };
 
-  const working = status.kind === "packing" || status.kind === "zipping";
+  const goOn = async () => {
+    const gathered = held.current;
+    held.current = null;
+    if (!gathered || busy.current) return;
+    busy.current = true;
+    try {
+      await pack(gathered);
+    } catch {
+      setStatus({ kind: "error", reason: t("keep.reasonUnknown") });
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const stop = () => {
+    held.current = null;
+    setStatus({ kind: "idle" });
+  };
+
+  const working = status.kind === "packing" || status.kind === "zipping" || status.kind === "big";
   const message =
     status.kind === "packing" ? t("keep.packing", { n: status.n, total: status.total })
     : status.kind === "zipping" ? t("keep.zipping")
+    : status.kind === "big" ? t("keep.bigWarning", { mb: status.mb })
     : status.kind === "done"
       ? status.missing > 0
         ? t("keep.packedMissing", { name: status.name, count: status.missing })
@@ -133,6 +184,12 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
       >
         {message}
       </p>
+      {status.kind === "big" ? (
+        <div className={styles.buttons}>
+          <button type="button" className="action" onClick={() => void goOn()}>{t("keep.bigContinue")}</button>
+          <button type="button" className="text-button" onClick={stop}>{t("keep.bigStop")}</button>
+        </div>
+      ) : null}
     </div>
   );
 }

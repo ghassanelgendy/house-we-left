@@ -151,3 +151,24 @@ test("errorReason fits a plain StoreError and ignores other errors", () => {
   assert.equal(errorReason(new Error("x")), null);
   assert.equal(codeForStatus(415), "invalid");
 });
+
+test("saveVersion sends keepalive only when asked (for a closing tab), and only for a small body", async () => {
+  const { calls, fetch } = fake(() => Response.json({ version: { id: "v" } }));
+  const store = createCloudStore({ fetch });
+  const plan = { rooms: [], openings: [] };
+  await store.saveVersion(HOUSE, plan, "manual");
+  await store.saveVersion(HOUSE, plan, "manual", { keepalive: true });
+  const big = { rooms: [{ key: "x", name: "غرفة".repeat(20_000), kind: "other", x: 0, y: 0, w: 1, h: 1 }], openings: [] };
+  await store.saveVersion(HOUSE, big as never, "manual", { keepalive: true });
+  assert.deepEqual(calls.map((c) => c.init.keepalive === true), [false, true, false]);
+  assert.ok(calls.every((c) => c.method === "PUT" && c.init.signal instanceof AbortSignal));
+});
+
+test("addPin sends the pin id it is given, so a retry of the same memory keeps one pin", async () => {
+  const { calls, fetch } = fake(() => Response.json({ pin: { id: "given" } }));
+  const store = createCloudStore({ fetch, uuid: () => "made-here" });
+  const pin: NewPin = { id: "given-id", roomKey: "hall", u: 0.5, v: 0.5, memberId: MEMBER, kind: "text", text: "hi", consent: false };
+  await store.addPin(HOUSE, pin);
+  await store.addPin(HOUSE, pin);
+  assert.deepEqual(calls.map((c) => JSON.parse(String(c.init.body)).id), ["given-id", "given-id"]);
+});

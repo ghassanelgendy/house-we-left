@@ -96,6 +96,17 @@ export function VoiceRecorder({ onChange, describedBy }: VoiceRecorderProps) {
     if (chosen) URL.revokeObjectURL(chosen.url);
   }, [chosen]);
 
+  /** False once the recorder has left the page; a file still being read then frees its URL itself. */
+  const mounted = useRef(true);
+  /** Numbers each file chosen, so only the newest one is kept. */
+  const picks = useRef(0);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const playUrl = chosen?.url ?? recording?.url ?? null;
 
   const togglePlay = () => {
@@ -150,7 +161,14 @@ export function VoiceRecorder({ onChange, describedBy }: VoiceRecorderProps) {
     }
     const blob = file.type ? file : new Blob([file], { type });
     const url = URL.createObjectURL(blob);
+    picks.current += 1;
+    const pick = picks.current;
     const seconds = await readDuration(url);
+    // Gone from the page, or another file was chosen meanwhile: this URL would never be freed.
+    if (!mounted.current || pick !== picks.current) {
+      URL.revokeObjectURL(url);
+      return;
+    }
     if (seconds !== undefined && seconds > MAX_VOICE_SECONDS + 0.5) {
       URL.revokeObjectURL(url);
       setFileError(t("pins.fileTooLong"));

@@ -78,7 +78,8 @@ function mustClean(text: unknown, max: number, what: "title" | "name"): string {
   return cleaned;
 }
 
-function randomUuid(): string {
+/** A version 4 UUID, also on pages served without https (where crypto.randomUUID is missing). */
+export function randomUuid(): string {
   const c = globalThis.crypto;
   if (typeof c.randomUUID === "function") return c.randomUUID();
   // Pages served without https have no randomUUID; build a version 4 id by hand.
@@ -351,6 +352,10 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
       const house = mustRead(houseId);
       const bad = (message: string) => new StoreError("invalid", message);
       if (!isObj(pin)) throw bad("The pin is not an object.");
+      if (pin.id !== undefined && !isText(pin.id)) throw bad("The pin id must be text.");
+      // The same id again is a retry of a pin already kept: give that pin back, do not add a second.
+      const again = pin.id === undefined ? undefined : house.pins.find((p) => p.id === pin.id);
+      if (again) return { ...again };
       if (!isText(pin.roomKey)) throw bad("The pin needs a room.");
       if (!inUnit(pin.u) || !inUnit(pin.v)) throw bad("The pin must sit inside its room (u and v from 0 to 1).");
       if (!house.members.some((m) => m.id === pin.memberId)) throw bad("The pin's author is not a member of this house.");
@@ -364,7 +369,7 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
 
       const at = now().toISOString();
       const saved: Pin = {
-        id: uuid(), roomKey: pin.roomKey, u: pin.u, v: pin.v, memberId: pin.memberId,
+        id: pin.id ?? uuid(), roomKey: pin.roomKey, u: pin.u, v: pin.v, memberId: pin.memberId,
         kind: pin.kind, text: pin.text, consent: pin.consent, createdAt: at,
       };
       if (pin.kind === "text") {
@@ -398,7 +403,15 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
       }
 
       try {
-        write({ ...house, pins: [...house.pins, saved], updatedAt: at });
+        // Read again just before writing: a rename or another pin saved while the
+        // file was being stored must not be overwritten by the copy read above.
+        const fresh = mustRead(houseId);
+        const raced = fresh.pins.find((p) => p.id === saved.id);
+        if (raced) {
+          if (saved.mediaKey) await blobs.delete(saved.mediaKey).catch(() => undefined);
+          return { ...raced };
+        }
+        write({ ...fresh, pins: [...fresh.pins, saved], updatedAt: at });
       } catch (e) {
         // Do not leave a blob behind that no pin points at.
         if (saved.mediaKey) await blobs.delete(saved.mediaKey).catch(() => undefined);
@@ -435,10 +448,13 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
 
     async deleteHouse(id) {
       // Works on a damaged record too: that is how an unreadable house is removed.
+      // The file list is read first: if the file store cannot be reached, nothing is
+      // removed and the house stays listed, instead of leaving its files behind unseen.
+      const mediaKeys = await blobs.keys(`${id}/`);
       const index = readIndex(storage);
       removeItem(houseKey(id));
       if (index.includes(id)) setItem(INDEX_KEY, JSON.stringify(index.filter((other) => other !== id)));
-      for (const key of await blobs.keys(`${id}/`)) {
+      for (const key of mediaKeys) {
         forgetUrl(key);
         await blobs.delete(key);
       }

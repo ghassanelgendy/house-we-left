@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import { isolate } from "@/components/house/names";
 import { translate } from "@/lib/i18n";
 import type { House, Locale, NewPin, Pin, PinKind } from "@/lib/plan/types";
-import { MAX_PIN_TEXT } from "@/lib/store/localStore";
+import { MAX_PIN_TEXT, randomUuid } from "@/lib/store/localStore";
 import { StoreError } from "@/lib/store/types";
 import type { HouseStore } from "@/lib/store/types";
 import { PhotoPicker } from "./PhotoPicker";
@@ -79,6 +79,11 @@ export function AddPin({ house, roomKey, store, onAdded, locale, memberId, roomN
   const [speaker, setSpeaker] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
+  /**
+   * One id for this memory, made once per form and sent with every try: a
+   * try that reached the store but whose answer was lost is not saved twice.
+   */
+  const [pinId] = useState(randomUuid);
   const [problem, setProblem] = useState<Problem | null>(null);
   const speakerName = speaker ?? authorName;
 
@@ -125,7 +130,7 @@ export function AddPin({ house, roomKey, store, onAdded, locale, memberId, roomN
     }
     const spot = pinSpot(house.pins.filter((p) => p.roomKey === roomKey).length);
     const pin: NewPin = {
-      roomKey, u: spot.u, v: spot.v, memberId: author as string, kind,
+      id: pinId, roomKey, u: spot.u, v: spot.v, memberId: author as string, kind,
       text: (kind === "text" ? text : caption).trim(),
       consent: kind === "voice" ? consent : false,
     };

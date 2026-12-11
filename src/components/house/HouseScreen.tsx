@@ -67,6 +67,24 @@ const FINAL: readonly HouseProblem[] = ["missing", "signed_out", "link_revoked",
 export const POLL_MS = 30_000;
 export const POLL_MAX_MS = 5 * 60_000;
 
+/**
+ * Numbers reads in the order they start. `accept(n)` is false for an answer
+ * older than one already accepted, so a slow, stale read never replaces a
+ * newer house on screen.
+ */
+export function newerOnly() {
+  let issued = 0;
+  let applied = 0;
+  return {
+    issue: () => ++issued,
+    accept(n: number): boolean {
+      if (n < applied) return false;
+      applied = n;
+      return true;
+    },
+  };
+}
+
 /** The problem a failed read stands for. */
 function problemOf(e: unknown): HouseProblem {
   const reason = errorReason(e);
@@ -167,7 +185,10 @@ export function HouseScreen({
     return () => window.clearTimeout(id);
   }, [news]);
 
-  const read = useCallback(async (): Promise<Load> => {
+  /** Each read is numbered; a response older than the newest one put on screen is dropped. */
+  const [reads] = useState(newerOnly);
+
+  const readOnce = useCallback(async (): Promise<Load> => {
     try {
       const store = getStore(mode);
       const house = await store.getHouse(houseId);
@@ -179,10 +200,17 @@ export function HouseScreen({
     }
   }, [houseId, mode]);
 
+  /** A numbered read: its answer and its number, to compare with the newest applied. */
+  const read = useCallback(async (): Promise<{ n: number; next: Load }> => {
+    const n = reads.issue();
+    return { n, next: await readOnce() };
+  }, [readOnce, reads]);
+
   useEffect(() => {
     let live = true;
-    void read().then((next) => {
-      if (!live) return;
+    void read().then(({ n, next }) => {
+      // An answer older than one already on screen must not replace it.
+      if (!live || !reads.accept(n)) return;
       setLoad(next);
       const pick = firstTab.current;
       if (next.status === "ready" && typeof pick === "function") setTab((was) => was ?? pick(next.house));
@@ -190,14 +218,16 @@ export function HouseScreen({
     return () => {
       live = false;
     };
-  }, [read, attempt]);
+  }, [read, attempt, reads]);
 
   /**
    * Puts a re-read on screen. The house object changes, but every view keeps
    * its own state (tab, room, person, typed text), so nothing jumps. Returns
    * false when the house could not be reached.
    */
-  const apply = useCallback((next: Load): boolean => {
+  const apply = useCallback(({ n, next }: { n: number; next: Load }): boolean => {
+    // An answer that started before one already shown is older news: drop it.
+    if (!reads.accept(n)) return true;
     if (next.status === "ready") {
       setLoad(next);
       setFresh("ok");
@@ -210,7 +240,7 @@ export function HouseScreen({
     }
     setFresh("failed");
     return false;
-  }, []);
+  }, [reads]);
 
   const reload = useCallback(async () => {
     apply(await read());
@@ -294,7 +324,9 @@ export function HouseScreen({
     refocus.current = true;
     setTab(id);
     // A house in an account may have changed meanwhile; the next view reads it fresh.
-    if (poll) void reload();
+    // Not while a save is on its way, nor when leaving the editor: its own
+    // unmount writes what is pending and then reads again (flush().then(reload)).
+    if (poll && current !== "edit" && !paused.current?.()) void reload();
   };
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = tabs.findIndex((item) => item.id === current);

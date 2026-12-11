@@ -84,7 +84,11 @@ export interface Pin {
   createdAt: string;
 }
 
-export type NewPin = Omit<Pin, "id" | "createdAt" | "mediaKey">;
+/**
+ * A pin to add. `id` is optional: a form that may send the same memory twice
+ * (a retry) makes one id and sends it every time, so the store keeps one pin.
+ */
+export type NewPin = Omit<Pin, "id" | "createdAt" | "mediaKey"> & { id?: string };
 
 export interface House {
   id: string;
