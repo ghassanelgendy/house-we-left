@@ -9,6 +9,17 @@ import type { LocalStorageLike } from "./localStore.ts";
 import { MAX_MEDIA_BYTES, StoreError } from "./types.ts";
 import type { HouseStore, StoreErrorCode } from "./types.ts";
 
+/** First bytes of real files: the store checks them against the type, as the server does. */
+const PNG_HEAD = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const JPEG_HEAD = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+const WEBM_HEAD = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);
+const MP4_HEAD = new Uint8Array([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70]);
+function sized(head: Uint8Array, size: number): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(size);
+  bytes.set(head);
+  return bytes;
+}
+
 interface MemoryStorage extends LocalStorageLike {
   data: Map<string, string>;
   /** When set, a write that would take the total past this many characters fails. */
@@ -155,7 +166,7 @@ test("round trip: create, save a version, add a text pin and a voice pin, reload
   assert.equal(text.kind, "text");
   assert.equal(text.mediaKey, undefined);
 
-  const recording = new Blob(["la la la"], { type: "audio/webm" });
+  const recording = new Blob([WEBM_HEAD, "la la la"], { type: "audio/webm" });
   const voice = await store.addPin(
     created.id,
     textPin(memberId, { kind: "voice", text: "Teta singing", consent: true, durationSec: 12 }),
@@ -179,7 +190,7 @@ test("round trip: create, save a version, add a text pin and a voice pin, reload
 
   const url = await fresh.mediaUrl(created.id, voice.mediaKey!);
   assert.equal(url, "blob:test/1");
-  assert.equal(await urls[0].text(), "la la la");
+  assert.ok((await urls[0].text()).endsWith("la la la"));
   // Asking again gives the same URL instead of a second copy.
   assert.equal(await fresh.mediaUrl(created.id, voice.mediaKey!), url);
 
@@ -224,8 +235,8 @@ test("addPin checks position, text, author and that kind and media fit", async (
   const { store, blobs } = kit();
   const house = await newHouse(store);
   const me = house.members[0].id;
-  const sound = new Blob(["x"], { type: "audio/webm" });
-  const picture = new Blob(["x"], { type: "image/jpeg" });
+  const sound = new Blob([WEBM_HEAD, "x"], { type: "audio/webm" });
+  const picture = new Blob([JPEG_HEAD, "x"], { type: "image/jpeg" });
   const add = (over: Partial<NewPin>, media?: Blob) => store.addPin(house.id, textPin(me, over), media);
 
   await rejects(add({ u: 1.2 }), "invalid");
@@ -252,17 +263,30 @@ test("addPin checks position, text, author and that kind and media fit", async (
   assert.equal(photo.mediaType, "image/jpeg");
   assert.equal(photo.durationSec, undefined);
   // A blob with no type of its own takes the type the caller states.
-  const untyped = await add({ kind: "voice", consent: true, mediaType: "audio/mp4" }, new Blob(["x"]));
+  const untyped = await add({ kind: "voice", consent: true, mediaType: "audio/mp4" }, new Blob([MP4_HEAD]));
   assert.equal(untyped.mediaType, "audio/mp4");
+});
+
+test("addPin keeps only the types and contents the server accepts", async () => {
+  const { store, blobs } = kit();
+  const house = await newHouse(store);
+  const me = house.members[0].id;
+  const add = (over: Partial<NewPin>, media?: Blob) => store.addPin(house.id, textPin(me, over), media);
+  const xhtml = '<html xmlns="http://www.w3.org/1999/xhtml"><script>alert(1)</script></html>';
+  await rejects(add({ kind: "voice", consent: true }, new Blob([xhtml], { type: "audio/x+xml" })), "invalid");
+  await rejects(add({ kind: "photo" }, new Blob([xhtml], { type: "image/svg+xml" })), "invalid");
+  // The right type with the wrong contents: a JPEG labelled audio/mp4.
+  await rejects(add({ kind: "voice", consent: true }, new Blob([JPEG_HEAD, "x"], { type: "audio/mp4" })), "invalid");
+  assert.deepEqual(await blobs.keys(""), []);
 });
 
 test("addPin refuses media over the size limit", async () => {
   const { store, blobs } = kit();
   const house = await newHouse(store);
   const me = house.members[0].id;
-  const big = new Blob([new Uint8Array(MAX_MEDIA_BYTES + 1)], { type: "image/png" });
+  const big = new Blob([sized(PNG_HEAD, MAX_MEDIA_BYTES + 1)], { type: "image/png" });
   await rejects(store.addPin(house.id, textPin(me, { kind: "photo" }), big), "too_large");
-  const fits = new Blob([new Uint8Array(MAX_MEDIA_BYTES)], { type: "image/png" });
+  const fits = new Blob([sized(PNG_HEAD, MAX_MEDIA_BYTES)], { type: "image/png" });
   await store.addPin(house.id, textPin(me, { kind: "photo" }), fits);
   assert.equal((await blobs.keys(`${house.id}/`)).length, 1);
 });
@@ -273,7 +297,7 @@ test("deletePin removes the pin and its blob", async () => {
   const me = house.members[0].id;
   const keep = await store.addPin(house.id, textPin(me));
   const photo = await store.addPin(
-    house.id, textPin(me, { kind: "photo" }), new Blob(["x"], { type: "image/png" }),
+    house.id, textPin(me, { kind: "photo" }), new Blob([PNG_HEAD, "x"], { type: "image/png" }),
   );
   await store.mediaUrl(house.id, photo.mediaKey!);
   await store.deletePin(house.id, photo.id);
@@ -288,7 +312,7 @@ test("mediaUrl never serves another house's media", async () => {
   const a = await newHouse(store, "A");
   const b = await newHouse(store, "B");
   const pin = await store.addPin(
-    a.id, textPin(a.members[0].id, { kind: "photo" }), new Blob(["x"], { type: "image/png" }),
+    a.id, textPin(a.members[0].id, { kind: "photo" }), new Blob([PNG_HEAD, "x"], { type: "image/png" }),
   );
   await rejects(store.mediaUrl(b.id, pin.mediaKey!), "not_found");
   await rejects(store.mediaUrl(a.id, `${a.id}/unknown`), "not_found");
@@ -299,7 +323,7 @@ test("deleteHouse removes the record, the index entry and every blob of that hou
   const { store, storage, blobs } = kit();
   const a = await newHouse(store, "A");
   const b = await newHouse(store, "B");
-  const png = () => new Blob(["x"], { type: "image/png" });
+  const png = () => new Blob([PNG_HEAD, "x"], { type: "image/png" });
   await store.addPin(a.id, textPin(a.members[0].id, { kind: "photo" }), png());
   await store.addPin(a.id, textPin(a.members[0].id, { kind: "photo" }), png());
   const kept = await store.addPin(b.id, textPin(b.members[0].id, { kind: "photo" }), png());
@@ -372,7 +396,7 @@ test("a full storage surfaces as too_large and leaves things as they were", asyn
 
   await rejects(store.addPin(house.id, textPin(me, { text: "x".repeat(500) })), "too_large");
   await rejects(
-    store.addPin(house.id, textPin(me, { kind: "photo", text: "y".repeat(500) }), new Blob(["x"], { type: "image/png" })),
+    store.addPin(house.id, textPin(me, { kind: "photo", text: "y".repeat(500) }), new Blob([PNG_HEAD, "x"], { type: "image/png" })),
     "too_large",
   );
   await rejects(newHouse(store, "Second"), "too_large");

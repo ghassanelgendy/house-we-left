@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
 import { useHydrated } from "@/lib/useHydrated";
@@ -21,6 +21,8 @@ export function JoinPage({ token, view }: { token: string; view: JoinView }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState<"revoked" | "expired" | "full" | "missing" | null>(null);
+  const [pickFromList, setPickFromList] = useState(false);
+  const knownList = useRef<HTMLUListElement>(null);
   const ready = useHydrated();
   const nameId = useId();
   const hintId = useId();
@@ -28,18 +30,25 @@ export function JoinPage({ token, view }: { token: string; view: JoinView }) {
   async function join(body: { name: string } | { memberId: string }) {
     setBusy(true);
     setError(null);
+    setPickFromList(false);
     try {
       const response = await fetch("/api/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token, ...body }),
       });
-      const data = (await response.json().catch(() => null)) as { houseId?: string; error?: string; state?: string } | null;
+      const data = (await response.json().catch(() => null)) as
+        { houseId?: string; error?: string; state?: string; code?: string } | null;
       if (response.ok && data?.houseId) {
         router.push(`/h/${data.houseId}`);
         return;
       }
-      if (data?.state === "revoked" || data?.state === "expired" || data?.state === "missing") {
+      if (response.status === 409 && data?.code === "name_taken") {
+        // Someone of this house already uses the name: they should choose it from the list.
+        setError(t("share.nameTaken"));
+        setPickFromList(true);
+        window.setTimeout(() => knownList.current?.querySelector("button")?.focus(), 0);
+      } else if (data?.state === "revoked" || data?.state === "expired" || data?.state === "missing") {
         setClosed(data.state);
       } else if (data?.state === "full") {
         setError(t("share.fullNote"));
@@ -89,7 +98,7 @@ export function JoinPage({ token, view }: { token: string; view: JoinView }) {
       {open.members.length > 0 ? (
         <section className={styles.block} aria-labelledby="join-known">
           <h2 id="join-known">{t("share.areYou")}</h2>
-          <ul className={styles.names}>
+          <ul ref={knownList} className={pickFromList ? `${styles.names} ${styles.namesPick}` : styles.names}>
             {open.members.map((m) => (
               <li key={m.id}>
                 <button

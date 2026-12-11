@@ -16,6 +16,7 @@ export type Database = {
           created_at: string
           id: string
           locale: string
+          media_bytes: number
           owner_id: string
           title: string
           updated_at: string
@@ -24,6 +25,7 @@ export type Database = {
           created_at?: string
           id?: string
           locale?: string
+          media_bytes?: number
           owner_id: string
           title: string
           updated_at?: string
@@ -32,6 +34,7 @@ export type Database = {
           created_at?: string
           id?: string
           locale?: string
+          media_bytes?: number
           owner_id?: string
           title?: string
           updated_at?: string
@@ -179,6 +182,7 @@ export type Database = {
           kind: string
           media_bytes: number | null
           media_key: string | null
+          media_store: string | null
           media_type: string | null
           member_id: string
           room_key: string
@@ -195,6 +199,7 @@ export type Database = {
           kind: string
           media_bytes?: number | null
           media_key?: string | null
+          media_store?: string | null
           media_type?: string | null
           member_id: string
           room_key: string
@@ -211,6 +216,7 @@ export type Database = {
           kind?: string
           media_bytes?: number | null
           media_key?: string | null
+          media_store?: string | null
           media_type?: string | null
           member_id?: string
           room_key?: string
@@ -304,6 +310,57 @@ export type Database = {
     Functions: {
       bump_usage: {
         Args: { p_kind: string; p_limit: number; p_subject: string }
+        Returns: number
+      }
+      create_house: {
+        Args: {
+          p_created_at: string
+          p_id: string
+          p_locale: string
+          p_max_houses: number
+          p_owner: string
+          p_title: string
+        }
+        Returns: {
+          created: boolean
+          house_id: string
+          house_owner: string
+        }[]
+      }
+      create_invite: {
+        Args: { p_house: string; p_max_live: number; p_token_hash: string }
+        Returns: {
+          created_at: string
+          expires_at: string
+          house_id: string
+          id: string
+          joined_count: number
+          max_joins: number
+          revoked_at: string | null
+          token_hash: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "invites"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      join_new_member: {
+        Args: {
+          p_invite: string
+          p_member: string
+          p_name: string
+          p_secret_hash: string
+        }
+        Returns: string
+      }
+      release_house_media: {
+        Args: { p_bytes: number; p_house: string }
+        Returns: number
+      }
+      reserve_house_media: {
+        Args: { p_bytes: number; p_house: string; p_limit: number }
         Returns: number
       }
       take_invite_join: { Args: { p_invite: string }; Returns: number }

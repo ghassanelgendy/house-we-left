@@ -1,11 +1,19 @@
 import "server-only";
+import { ERROR_CODES, codeForHttpStatus } from "../errorCodes.ts";
+import type { ErrorCode } from "../errorCodes.ts";
+import { runtimeEnv } from "./env.ts";
+import { originAllowed, parseAppOrigins, readLimited } from "./request.ts";
 import { MAX_JSON_BYTES } from "./validate.ts";
 
 /**
  * Small helpers every route handler shares: JSON answers with a plain-English
- * `error`, the Origin check on state-changing requests, and a bounded JSON
- * body reader. Nothing here ever sends a stack trace.
+ * `error` and a stable `code`, the Origin check on state-changing requests,
+ * and bounded body readers. Nothing here ever sends a stack trace.
  */
+
+/** Every `code` a JSON error may carry (the same list as src/lib/errorCodes.ts, which the UI imports). */
+export { ERROR_CODES };
+export type { ErrorCode };
 
 const NO_STORE = { "cache-control": "no-store" };
 
@@ -13,22 +21,45 @@ export function json(body: unknown, status = 200, headers: Record<string, string
   return Response.json(body, { status, headers: { ...NO_STORE, ...headers } });
 }
 
-export function fail(status: number, error: string, extra: Record<string, unknown> = {}): Response {
-  return json({ error, ...extra }, status);
+/**
+ * A JSON error: `{ error, code, ...extra }`. The code comes from the status
+ * unless `extra.code` names a more specific one.
+ */
+export function fail(status: number, error: string, extra: { code?: ErrorCode } & Record<string, unknown> = {}): Response {
+  return json({ error, ...extra, code: extra.code ?? codeForHttpStatus(status) }, status);
 }
 
 export const UNAVAILABLE = "We can't reach your saved houses right now. Please try again in a moment.";
+export const TOO_LARGE = "This is too large to save.";
 
 /** The backend is not configured or did not answer. */
 export function unavailable(): Response {
-  return fail(503, UNAVAILABLE);
+  return fail(503, UNAVAILABLE, { code: "unavailable" });
 }
 
-/** Logs a backend error by code only (no rows, no secrets) and answers 503. */
+/** A backend error's code (or an AWS SDK error's name): never its message, rows or secrets. */
+function codeOf(error: unknown): string {
+  if (typeof error !== "object" || error === null) return "unknown";
+  if ("code" in error && error.code) return String(error.code);
+  if ("name" in error && error.name) return String(error.name);
+  return "unknown";
+}
+
+/**
+ * Logs a backend error by code only (no rows, no secrets) and answers 503,
+ * or 413 when Postgres refused the row for a check (23514): every check the
+ * app does not already make itself is a size cap.
+ */
 export function backendFailed(where: string, error: unknown): Response {
-  const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "unknown";
+  const code = codeOf(error);
   console.error(`[api] ${where} failed: ${code}`);
+  if (code === "23514") return fail(413, TOO_LARGE, { code: "too_large" });
   return unavailable();
+}
+
+/** Logs a failure that the route goes on after (a leftover file), by code only. */
+export function logFailure(where: string, error: unknown): void {
+  console.error(`[api] ${where} failed: ${codeOf(error)}`);
 }
 
 /** The host the browser used, behind any proxy. */
@@ -39,20 +70,15 @@ function requestHost(request: Request): string | null {
 
 /**
  * State-changing requests must come from this site's own pages: the Origin
- * header has to name the host the request was sent to. Returns an error
- * response, or null when the request may go on.
+ * header has to be one of APP_ORIGINS (comma-separated, for a proxy such as
+ * CloudFront that hands the app another Host), or name the host the request
+ * was sent to. Returns an error response, or null when the request may go on.
  */
 export function checkOrigin(request: Request): Response | null {
-  const origin = request.headers.get("origin");
-  const host = requestHost(request);
-  if (!origin || !host) return fail(403, "This request did not come from the app's own pages.");
-  let originHost: string;
-  try {
-    originHost = new URL(origin).host;
-  } catch {
-    return fail(403, "This request did not come from the app's own pages.");
-  }
-  return originHost === host ? null : fail(403, "This request did not come from the app's own pages.");
+  const allowed = originAllowed(
+    request.headers.get("origin"), requestHost(request), parseAppOrigins(runtimeEnv("APP_ORIGINS")),
+  );
+  return allowed ? null : fail(403, "This request did not come from the app's own pages.");
 }
 
 /** True when the page was served over https (directly or behind a proxy). */
@@ -62,26 +88,53 @@ export function isHttps(request: Request): boolean {
   return new URL(request.url).protocol === "https:";
 }
 
+/** Cookies get `Secure` in production, and whenever the request came over https. */
+export function secureCookies(request: Request): boolean {
+  return process.env.NODE_ENV === "production" || isHttps(request);
+}
+
 /** The origin the browser used, for links handed back to it. */
 export function publicOrigin(request: Request): string {
   const host = requestHost(request) ?? new URL(request.url).host;
   return `${isHttps(request) ? "https" : "http"}://${host}`;
 }
 
-/** Reads a JSON body of at most MAX_JSON_BYTES. */
-export async function readJson(request: Request): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
+type Read<T> = { ok: true; body: T } | { ok: false; response: Response };
+
+/** The body's bytes, read with a running limit (Content-Length is not trusted). */
+export async function readBytes(request: Request, limit: number, tooLarge = "The request is too large."): Promise<Read<Uint8Array>> {
   const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_JSON_BYTES) return { ok: false, response: fail(413, "The request is too large.") };
-  let text: string;
-  try {
-    text = await request.text();
-  } catch {
-    return { ok: false, response: fail(400, "The request could not be read.") };
+  if (declared > limit) return { ok: false, response: fail(413, tooLarge) };
+  const got = await readLimited(request.body, limit);
+  if (!got.ok) {
+    return {
+      ok: false,
+      response: got.reason === "too_large" ? fail(413, tooLarge) : fail(400, "The request could not be read."),
+    };
   }
-  if (text.length > MAX_JSON_BYTES) return { ok: false, response: fail(413, "The request is too large.") };
+  return { ok: true, body: got.bytes };
+}
+
+/** Reads a JSON body of at most MAX_JSON_BYTES. */
+export async function readJson(request: Request): Promise<Read<unknown>> {
+  const read = await readBytes(request, MAX_JSON_BYTES);
+  if (!read.ok) return read;
   try {
-    return { ok: true, body: JSON.parse(text) as unknown };
+    return { ok: true, body: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(read.body)) as unknown };
   } catch {
     return { ok: false, response: fail(400, "The request is not valid JSON.") };
+  }
+}
+
+/** Reads a multipart form of at most `limit` bytes: buffered with the limit, then parsed. */
+export async function readForm(request: Request, limit: number, tooLarge: string): Promise<Read<FormData>> {
+  const read = await readBytes(request, limit, tooLarge);
+  if (!read.ok) return read;
+  try {
+    const headers = { "content-type": request.headers.get("content-type") ?? "" };
+    const body = read.body as Uint8Array<ArrayBuffer>;
+    return { ok: true, body: await new Response(body, { headers }).formData() };
+  } catch {
+    return { ok: false, response: fail(400, "The upload could not be read. Please try again.") };
   }
 }

@@ -5,6 +5,7 @@
  */
 import { validatePlan } from "../plan/graph.ts";
 import type { Locale, Pin, Plan, PlanVersion } from "../plan/types.ts";
+import { allowedMediaType, matchesMagic } from "../media/mediaTypes.ts";
 import { MAX_MEDIA_BYTES, MAX_VOICE_SECONDS } from "../store/types.ts";
 
 export const MAX_TITLE = 80;
@@ -12,21 +13,27 @@ export const MAX_NAME = 60;
 export const MAX_PIN_TEXT = 1000;
 export const MAX_ROOM_KEY = 64;
 export const MAX_MEDIA_TYPE = 100;
-/** The plan's JSON must stay under this many bytes (the database checks it too). */
-export const MAX_PLAN_BYTES = 65535;
+/**
+ * The plan's compact JSON may be at most this many bytes (48 KiB). The
+ * database also checks `octet_length(plan::text) < 65536`, but jsonb's text
+ * form adds a space after every `:` and `,`, so it is larger than compact
+ * JSON. Keeping the app's own cap well below means the app's 413 is always
+ * the one a person sees, never a database error.
+ */
+export const MAX_PLAN_BYTES = 48 * 1024;
 /** A JSON request body larger than this is refused before parsing. */
 export const MAX_JSON_BYTES = 200 * 1024;
 
-export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string; status: 400 | 413 };
+export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string; status: 400 | 413 | 415 };
 
 const SOURCES: readonly PlanVersion["source"][] = ["ai", "wizard", "manual"];
 const PIN_KINDS: readonly Pin["kind"][] = ["text", "photo", "voice"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const MEDIA_TYPE = /^[a-z]+\/[a-z0-9.+-]+(\s*;\s*[a-z0-9-]+=[a-z0-9.,"=-]+)*$/i;
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
 
 type Obj = Record<string, unknown>;
 
-function fail<T>(error: string, status: 400 | 413 = 400): Parsed<T> {
+function fail<T>(error: string, status: 400 | 413 | 415 = 400): Parsed<T> {
   return { ok: false, error, status };
 }
 
@@ -71,6 +78,18 @@ function parseLocale(v: unknown): Locale | null {
   return v === "en" || v === "ar" ? v : null;
 }
 
+/**
+ * An optional creation time kept from a house or pin moved from this
+ * browser: used when it is a valid ISO time not after `now`; otherwise null
+ * (the database then uses now()).
+ */
+export function pastTimeOf(v: unknown, now: Date = new Date()): string | null {
+  if (typeof v !== "string" || !ISO_TIME.test(v)) return null;
+  const at = Date.parse(v);
+  if (!Number.isFinite(at) || at > now.getTime()) return null;
+  return new Date(at).toISOString();
+}
+
 /** Optional client-made id: absent is fine, present must be a UUID. */
 function optionalId(body: Obj, key: string): { ok: true; id: string | null } | { ok: false } {
   if (body[key] === undefined || body[key] === null) return { ok: true, id: null };
@@ -88,6 +107,8 @@ export interface CreateHouseBody {
   ownerName: string;
   plan: Plan;
   source: PlanVersion["source"];
+  /** Kept from a moved house, or null. */
+  createdAt: string | null;
 }
 
 export function parseCreateHouse(body: unknown): Parsed<CreateHouseBody> {
@@ -108,7 +129,10 @@ export function parseCreateHouse(body: unknown): Parsed<CreateHouseBody> {
   if (!source) return fail('The plan source must be "ai", "wizard" or "manual".');
   const plan = parsePlan(body.plan);
   if (!plan.ok) return plan;
-  return { ok: true, value: { ...ids, title, locale, ownerName, plan: plan.value, source } };
+  return {
+    ok: true,
+    value: { ...ids, title, locale, ownerName, plan: plan.value, source, createdAt: pastTimeOf(body.createdAt) },
+  };
 }
 
 export function parseRename(body: unknown): Parsed<{ title: string }> {
@@ -139,6 +163,8 @@ export interface PinBody {
   text: string;
   durationSec: number | null;
   consent: boolean;
+  /** Kept from a moved pin, or null. */
+  createdAt: string | null;
 }
 
 function unit(v: unknown): number | null {
@@ -186,18 +212,24 @@ export function parsePin(body: unknown): Parsed<PinBody> {
     ok: true,
     value: {
       id: id.id, roomKey, u, v, memberId: memberId.id, kind, text, durationSec,
-      consent: body.consent,
+      consent: body.consent, createdAt: pastTimeOf(body.createdAt),
     },
   };
 }
 
-/** The media sent with a pin: its declared type and size. */
+/** The media sent with a pin: its declared type, its size and its first bytes. */
 export interface MediaFacts {
   type: string;
   size: number;
+  /** The file's first bytes (MAGIC_BYTES of them), checked against the type. */
+  head: Uint8Array;
 }
 
-/** Checks that the pin's kind and its file fit together. Returns the media type to store. */
+/**
+ * Checks that the pin's kind and its file fit together: the type must be on
+ * the exact list in media/mediaTypes.ts and the file must start the way such
+ * a file does. Returns the media type to store; 415 otherwise.
+ */
 export function checkPinMedia(pin: PinBody, media: MediaFacts | null): Parsed<string | null> {
   if (pin.kind === "text") {
     return media ? fail("A text pin cannot carry a photo or a recording.") : { ok: true, value: null };
@@ -205,15 +237,13 @@ export function checkPinMedia(pin: PinBody, media: MediaFacts | null): Parsed<st
   if (!media || media.size === 0) {
     return fail(pin.kind === "photo" ? "A photo pin needs a photo." : "A voice pin needs a recording.");
   }
-  const type = media.type.trim().toLowerCase();
-  if (type.length > MAX_MEDIA_TYPE || !MEDIA_TYPE.test(type)) return fail("The file's type is not readable.");
-  const wanted = pin.kind === "photo" ? "image/" : "audio/";
-  // A voice note recorded as video/webm or video/mp4 (some browsers label audio-only recordings so) is accepted.
-  const fits = type.startsWith(wanted) || (pin.kind === "voice" && /^video\/(webm|mp4)/.test(type));
-  if (!fits || type.startsWith("image/svg")) {
-    return fail(pin.kind === "photo" ? "The file is not a picture." : "The file is not a sound recording.");
-  }
   if (media.size > MAX_MEDIA_BYTES) return fail("The file is larger than 4 MB.", 413);
+  const notIt = pin.kind === "photo"
+    ? "The file is not a picture this app can keep (JPEG, PNG, WebP, GIF or HEIC)."
+    : "The file is not a sound recording this app can keep (M4A, AAC, MP3, Ogg, WebM or WAV).";
+  const type = media.type.length <= MAX_MEDIA_TYPE ? allowedMediaType(media.type.trim(), pin.kind) : null;
+  if (!type) return fail(notIt, 415);
+  if (!matchesMagic(type, media.head)) return fail(`${notIt} Its contents do not match its type.`, 415);
   return { ok: true, value: type };
 }
 

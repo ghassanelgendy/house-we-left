@@ -20,7 +20,9 @@ export interface Allowed {
  * The common start of every route about one house: the backend, the house's
  * facts, the caller, and the decision for `action`. `target` builds the
  * target from the facts and the caller's member id (for version and pin
- * actions). Returns the allowed context, or the response to send.
+ * actions). Returns the allowed context, or the response to send. Every
+ * backend call here gives up after BACKEND_TIMEOUT_MS (the admin client's
+ * fetch), and the route then answers 503.
  */
 export async function guardHouse(
   request: Request,
@@ -38,10 +40,10 @@ export async function guardHouse(
   }
   // First the caller's standing (as a reader), so the target can name their member id.
   const standing: Decision = authorise(caller, "house.read", { kind: "house", house: facts });
-  if (!standing.ok) return { ok: false, response: fail(standing.status, standing.error) };
+  if (!standing.ok) return { ok: false, response: fail(standing.status, standing.error, { code: standing.code }) };
   const memberId = standing.member?.id ?? null;
   const decision = authorise(caller, action, target ? target(facts, memberId) : { kind: "house", house: facts });
-  if (!decision.ok) return { ok: false, response: fail(decision.status, decision.error) };
+  if (!decision.ok) return { ok: false, response: fail(decision.status, decision.error, { code: decision.code }) };
   if (!decision.member) return { ok: false, response: fail(403, "You are not part of this house.") };
   return { ok: true, value: { admin, caller, facts, memberId: decision.member.id } };
 }

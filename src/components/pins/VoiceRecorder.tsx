@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
+import { allowedMediaType } from "@/lib/media/mediaTypes";
 import { audioTypeFromName, formatDuration } from "@/lib/media/recordingType";
 import { MAX_MEDIA_BYTES, MAX_VOICE_SECONDS } from "@/lib/store/types";
 import { useRecorder } from "./useRecorder";
@@ -136,7 +137,8 @@ export function VoiceRecorder({ onChange, describedBy }: VoiceRecorderProps) {
     setFileError(null);
     if (!file) return;
     const type = file.type || audioTypeFromName(file.name) || "";
-    if (!type.startsWith("audio/")) {
+    // The same list the server accepts (src/lib/media/mediaTypes.ts).
+    if (!allowedMediaType(type, "voice")) {
       setFileError(t("pins.fileNotAudio"));
       e.target.value = "";
       return;

@@ -1,7 +1,7 @@
 import { guardHouse } from "@/lib/server/guard";
 import { isBackendError, loadHouse } from "@/lib/server/houses";
-import { backendFailed, checkOrigin, fail, json, readJson } from "@/lib/server/http";
-import { deleteHouseMedia } from "@/lib/server/media";
+import { backendFailed, checkOrigin, fail, json, logFailure, readJson } from "@/lib/server/http";
+import { deleteHouseObjects } from "@/lib/server/media";
 import { parseRename } from "@/lib/server/validate";
 
 export const runtime = "nodejs";
@@ -48,7 +48,13 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 }
 
-/** Deletes the house, its rows and its stored files, at once and for good. Owner only. */
+/**
+ * Deletes the house, its rows and its stored files, at once and for good.
+ * Owner only. The row goes first (invites, members, versions, pins and media
+ * table rows go with it: on delete cascade), so the house is gone even if
+ * the bucket does not answer; its S3 objects are then removed best effort,
+ * and a failure is logged by code only.
+ */
 export async function DELETE(request: Request, { params }: Context) {
   const refused = checkOrigin(request);
   if (refused) return refused;
@@ -57,10 +63,9 @@ export async function DELETE(request: Request, { params }: Context) {
     const guard = await guardHouse(request, id, "house.delete");
     if (!guard.ok) return guard.response;
     const { admin, facts } = guard.value;
-    await deleteHouseMedia(admin, facts.id);
-    // Invites, members, versions, pins (and media rows) go with the house: on delete cascade.
     const { error } = await admin.from("houses").delete().eq("id", facts.id);
     if (error) return backendFailed("delete house", error);
+    await deleteHouseObjects(facts.id).catch((e: unknown) => logFailure("delete house media", e));
     return json({ ok: true });
   } catch (e) {
     return backendFailed("delete house", isBackendError(e) ? e : null);

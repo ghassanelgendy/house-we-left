@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { downscaleImage } from "@/lib/media/downscale";
+import { allowedMediaType } from "@/lib/media/mediaTypes";
 import { MAX_MEDIA_BYTES } from "@/lib/store/types";
 import styles from "./Pins.module.css";
 
@@ -39,7 +40,8 @@ export function PhotoPicker({ onChange }: PhotoPickerProps) {
       setPicked({ status: "empty" });
       return;
     }
-    if (!file.type.startsWith("image/")) {
+    // Any picture may be picked (it is redrawn as JPEG or WebP); an SVG never.
+    if (!file.type.startsWith("image/") || file.type.toLowerCase().includes("svg")) {
       setPicked({ status: "error", message: t("pins.fileNotImage") });
       e.target.value = "";
       return;
@@ -57,6 +59,11 @@ export function PhotoPicker({ onChange }: PhotoPickerProps) {
       blob = file;
     }
     if (attempt.current !== mine) return;
+    // What is kept must be on the same list the server accepts (src/lib/media/mediaTypes.ts).
+    if (!allowedMediaType(blob.type, "photo")) {
+      setPicked({ status: "error", message: t("pins.fileNotImage") });
+      return;
+    }
     if (blob.size > MAX_MEDIA_BYTES) {
       setPicked({ status: "error", message: t("pins.fileTooBig") });
       return;

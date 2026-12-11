@@ -3,6 +3,7 @@ import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import type { Admin } from "./admin.ts";
 import { backendEnv } from "./admin.ts";
 import type { Caller } from "./authorise.ts";
+import { BACKEND_TIMEOUT_MS, timedFetch } from "./env.ts";
 import { guestCookieName, parseGuestCookie, tokenMatches } from "./secrets.ts";
 
 /** Reads one cookie from the request's Cookie header. */
@@ -35,6 +36,8 @@ async function signedInUser(request: Request): Promise<string | null> {
       baseUrl: `${env.url}/auth`,
       publishableKey: env.publishableKey,
       cookies,
+      // A slow auth service must not hold the request until the platform's limit.
+      fetch: timedFetch(BACKEND_TIMEOUT_MS),
     });
     const { data } = await auth.getUser();
     return data.user?.id ?? null;
@@ -43,22 +46,30 @@ async function signedInUser(request: Request): Promise<string | null> {
   }
 }
 
-/** The guest of `houseId`, when the request carries that house's cookie and its secret matches. */
+/**
+ * The guest of `houseId`, when the request carries that house's cookie and
+ * its secret matches. `removed`: the cookie names a member who is no longer
+ * in the house.
+ */
 async function guestOf(
   request: Request,
   admin: Admin,
   houseId: string,
-): Promise<Caller["guest"]> {
+): Promise<{ guest: Caller["guest"]; removed: boolean }> {
   const parsed = parseGuestCookie(readCookie(request, guestCookieName(houseId)));
-  if (!parsed) return null;
+  if (!parsed) return { guest: null, removed: false };
   const { data, error } = await admin
     .from("members")
     .select("id, guest_secret_hash")
     .eq("id", parsed.memberId)
     .eq("house_id", houseId)
     .maybeSingle();
-  if (error || !data) return null;
-  return tokenMatches(parsed.secret, data.guest_secret_hash) ? { houseId, memberId: data.id } : null;
+  if (error) return { guest: null, removed: false };
+  if (!data) return { guest: null, removed: true };
+  return {
+    guest: tokenMatches(parsed.secret, data.guest_secret_hash) ? { houseId, memberId: data.id } : null,
+    removed: false,
+  };
 }
 
 /**
@@ -69,7 +80,7 @@ async function guestOf(
 export async function resolveCaller(request: Request, admin: Admin, houseId?: string): Promise<Caller> {
   const [userId, guest] = await Promise.all([
     signedInUser(request),
-    houseId ? guestOf(request, admin, houseId) : Promise.resolve(null),
+    houseId ? guestOf(request, admin, houseId) : Promise.resolve({ guest: null, removed: false }),
   ]);
-  return { userId, guest };
+  return { userId, guest: guest.guest, removedGuest: guest.removed };
 }

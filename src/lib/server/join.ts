@@ -13,7 +13,10 @@ export type InviteLookup =
       inviteId: string;
       houseId: string;
       houseTitle: string;
-      /** People who already joined through this link: "Are you one of these?". */
+      /**
+       * Relatives who already joined this house, through this link or any
+       * other (live or switched off): "Are you one of these?".
+       */
       members: { id: string; displayName: string }[];
     };
 
@@ -30,7 +33,8 @@ export async function lookupInvite(admin: Admin, token: string): Promise<InviteL
   const state = inviteState(invite.data);
   if (state === "revoked" || state === "expired") return { state, houseTitle: house.data.title };
   const members = await admin.from("members").select("id, display_name, created_at")
-    .eq("invite_id", invite.data.id).is("user_id", null).order("created_at");
+    .eq("house_id", invite.data.house_id).is("user_id", null).eq("role", "contributor")
+    .order("created_at").order("id");
   if (members.error) throw backendError("list guests", members.error);
   return {
     state,

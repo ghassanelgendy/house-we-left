@@ -12,7 +12,14 @@
  *   - that no client role can INSERT, UPDATE or DELETE any table directly;
  *   - through the app's routes, that B cannot save a version or add a pin to
  *     A's house, that a relative who joined by invite can add their own pin
- *     but not delete A's, and that revoking the invite shuts that relative out.
+ *     but not delete A's, and that revoking the invite shuts that relative out;
+ *   - media: only allow-listed types whose first bytes match are stored
+ *     (XHTML typed audio/x+xml or image/svg+xml, a JPEG typed audio/mp4 are
+ *     415), and every media answer carries a sandbox CSP and nosniff;
+ *   - limits that must hold under concurrency (live links per house), typed
+ *     name collisions on join (409), moving a relative across links, the
+ *     owner removing a relative, stable error codes, and bodies over the cap
+ *     without Content-Length (413).
  * Prints PASS or FAIL per check and exits non-zero on any FAIL. Deletes the
  * house and both users at the end.
  *
@@ -20,7 +27,7 @@
  * http://localhost:3100), KEY (default hpk_v1.local). No dependencies beyond
  * the app's own (the SDK's server admin removes the test users).
  */
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 const API = process.env.API ?? "http://localhost:3101";
 const APP = process.env.APP ?? "http://localhost:3100";
@@ -118,9 +125,13 @@ const refused = (r) => r.status === 401 || r.status === 403 || r.status === 404 
 
 /* ---------- Run ---------- */
 
+/** Every answer from /api/media, for the header check. */
+const mediaAnswers = [];
+
 async function main() {
   const health = await app("/api/health");
   check("GET /api/health answers 200 {ok:true}", health.status === 200 && health.json?.ok === true, `${health.status}`);
+  check("/api/health reports db:true and the media store", health.json?.db === true && ["s3", "table"].includes(health.json?.media), health.text.slice(0, 120));
 
   const A = await signUp("a");
   const B = await signUp("b");
@@ -213,6 +224,17 @@ async function main() {
     check(`${who} cannot call rpc/bump_usage`, rpc.status >= 400, `${rpc.status}`);
     const rpc2 = await rest("rpc/take_invite_join", { jwt, method: "POST", body: { p_invite: inviteId } });
     check(`${who} cannot call rpc/take_invite_join`, rpc2.status >= 400, `${rpc2.status}`);
+    const newRpcs = {
+      create_house: { p_id: randomUUID(), p_owner: A.id, p_title: "x", p_locale: "en", p_created_at: new Date().toISOString(), p_max_houses: 99 },
+      create_invite: { p_house: houseId, p_token_hash: "1".repeat(64), p_max_live: 99 },
+      join_new_member: { p_invite: inviteId, p_member: randomUUID(), p_name: "Direct", p_secret_hash: "2".repeat(64) },
+      reserve_house_media: { p_house: houseId, p_bytes: 1, p_limit: 999999999 },
+      release_house_media: { p_house: houseId, p_bytes: 1 },
+    };
+    for (const [fn, args] of Object.entries(newRpcs)) {
+      const r = await rest(`rpc/${fn}`, { jwt, method: "POST", body: args });
+      check(`${who} cannot call rpc/${fn}`, r.status >= 400, `${r.status}`);
+    }
     const priv = await rest("rpc/my_house_ids", { jwt, method: "POST", body: {} });
     check(`${who} cannot reach private.my_house_ids over /rest`, priv.status >= 400, `${priv.status}`);
   }
@@ -224,8 +246,10 @@ async function main() {
   /* --- Routes as B and signed out --- */
   const bRead = await app(`/api/houses/${houseId}`, { cookies: B.cookies });
   check("B cannot read A's house through the route (403)", bRead.status === 403, `${bRead.status}`);
+  check("a refusal carries a stable code (forbidden) next to the English error", bRead.json?.code === "forbidden" && typeof bRead.json?.error === "string", bRead.text.slice(0, 120));
   const anonRead = await app(`/api/houses/${houseId}`);
   check("a signed-out caller cannot read A's house (401)", anonRead.status === 401, `${anonRead.status}`);
+  check("a signed-out refusal carries code signed_out", anonRead.json?.code === "signed_out", anonRead.text.slice(0, 120));
   const bVersion = await app(`/api/houses/${houseId}/version`, { method: "PUT", cookies: B.cookies, body: { plan: PLAN, source: "manual" } });
   check("B cannot PUT a version to A's house (403)", bVersion.status === 403, `${bVersion.status}`);
   const bPin = await app(`/api/houses/${houseId}/pins`, { method: "POST", cookies: B.cookies, body: textPin("B was here") });
@@ -244,6 +268,20 @@ async function main() {
   check("a state-changing request without Origin is refused (403)", noOrigin.status === 403, `${noOrigin.status}`);
   const badOrigin = await call(`${APP}/api/houses/${houseId}/pins`, { method: "POST", cookies: A.cookies, headers: { origin: "https://evil.example" }, body: textPin("evil") });
   check("a state-changing request from another origin is refused (403)", badOrigin.status === 403, `${badOrigin.status}`);
+  const huge = new TextEncoder().encode(JSON.stringify({ title: "x".repeat(300 * 1024) }));
+  const streamed = await fetch(`${APP}/api/houses/${houseId}`, {
+    method: "PATCH",
+    headers: { origin: APP, cookie: A.cookies.join("; "), "content-type": "application/json" },
+    body: new ReadableStream({ start(c) { c.enqueue(huge); c.close(); } }),
+    duplex: "half",
+  });
+  check("a JSON body over the cap sent without Content-Length is refused (413)", streamed.status === 413, `${streamed.status}`);
+  const oldPin = await app(`/api/houses/${houseId}/pins`, { method: "POST", cookies: A.cookies, body: textPin("An old memory", { createdAt: "2020-01-02T03:04:05Z" }) });
+  check("a moved pin keeps its past createdAt", oldPin.status === 201 && String(oldPin.json?.pin?.createdAt).startsWith("2020-01-02T03:04:05"), `${oldPin.status} ${oldPin.json?.pin?.createdAt}`);
+  const futurePin = await app(`/api/houses/${houseId}/pins`, { method: "POST", cookies: A.cookies, body: textPin("From the future", { createdAt: "2999-01-01T00:00:00Z" }) });
+  check("a createdAt in the future is ignored (now is used)", futurePin.status === 201 && !String(futurePin.json?.pin?.createdAt).startsWith("2999"), `${futurePin.status} ${futurePin.json?.pin?.createdAt}`);
+  const missingPin = await app(`/api/houses/${houseId}/pins/${randomUUID()}`, { method: "DELETE", cookies: A.cookies });
+  check("deleting a pin that is not in the house is 404 (not 403)", missingPin.status === 404 && missingPin.json?.code === "not_found", `${missingPin.status}`);
 
   /* --- A relative joins by invite --- */
   const join = await app("/api/join", { method: "POST", body: { token, name: "Karim" } });
@@ -252,6 +290,10 @@ async function main() {
   check("a relative joins by invite (200) and gets the guest cookie", join.status === 200 && guestCookies.length === 1, `${join.status} ${join.text.slice(0, 120)}`);
   check("the guest cookie is HttpOnly and SameSite=Lax", /HttpOnly/i.test(setCookie) && /SameSite=Lax/i.test(setCookie));
   const guestMemberId = join.json?.memberId;
+  const typedAgain = await app("/api/join", { method: "POST", body: { token, name: "karim" } });
+  check("typing a name a relative already uses is refused (409 name_taken), not a takeover", typedAgain.status === 409 && typedAgain.json?.code === "name_taken" && typedAgain.response.headers.getSetCookie().length === 0, `${typedAgain.status} ${typedAgain.text.slice(0, 120)}`);
+  const stillIn = await app(`/api/houses/${houseId}`, { cookies: guestCookies });
+  check("after the refused typed name, the relative's own cookie still works", stillIn.status === 200, `${stillIn.status}`);
   const gRead = await app(`/api/houses/${houseId}`, { cookies: guestCookies });
   check("the guest reads the house (200)", gRead.status === 200 && gRead.json?.memberId === guestMemberId, `${gRead.status}`);
   const gVersion = await app(`/api/houses/${houseId}/version`, { method: "PUT", cookies: guestCookies, body: { plan: PLAN, source: "manual" } });
@@ -273,6 +315,8 @@ async function main() {
 
   // A voice note with a file, then playback with Range.
   const audio = new Uint8Array(5000).map((_, i) => i % 251);
+  // An MP4 (M4A) file starts with a box whose type, at offset 4, is "ftyp"; the server checks it.
+  audio.set([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20]);
   const form = new FormData();
   form.set("pin", JSON.stringify({ roomKey: "kitchen-bbbb", u: 0.5, v: 0.5, kind: "voice", text: "Teta singing", consent: true, durationSec: 3 }));
   form.set("file", new Blob([audio], { type: "audio/mp4" }), "voice.m4a");
@@ -283,14 +327,53 @@ async function main() {
     const ranged = await call(`${APP}/api/media/${mediaKey}`, { cookies: A.cookies, headers: { range: "bytes=100-199" } });
     check("A plays the voice note with Range (206, Content-Range)", ranged.status === 206 && ranged.headers.get("content-range") === "bytes 100-199/5000", `${ranged.status} ${ranged.headers.get("content-range")}`);
     check("media is sent with private cache headers", /private/.test(ranged.headers.get("cache-control") ?? ""));
+    check("media is revalidated on every use (private, no-cache)", ranged.headers.get("cache-control") === "private, no-cache", ranged.headers.get("cache-control") ?? "");
+    check("an allow-listed type is served inline with its own type", ranged.headers.get("content-disposition") === "inline" && ranged.headers.get("content-type") === "audio/mp4", `${ranged.headers.get("content-disposition")} ${ranged.headers.get("content-type")}`);
+    const beyond = await call(`${APP}/api/media/${mediaKey}`, { cookies: A.cookies, headers: { range: "bytes=9000-9100" } });
+    check("a range past the end is 416 with Content-Range bytes */<size>", beyond.status === 416 && beyond.headers.get("content-range") === "bytes */5000", `${beyond.status} ${beyond.headers.get("content-range")}`);
+    mediaAnswers.push(ranged, beyond);
     const whole = await fetch(`${APP}/api/media/${mediaKey}`, { headers: { cookie: guestCookies.join("; ") } });
     const bytes = new Uint8Array(await whole.arrayBuffer());
-    check("the guest reads the whole file back unchanged (200)", whole.status === 200 && bytes.length === 5000 && bytes.every((b, i) => b === i % 251), `${whole.status} ${bytes.length}`);
+    check("the guest reads the whole file back unchanged (200)", whole.status === 200 && bytes.length === 5000 && bytes.every((b, i) => b === audio[i]), `${whole.status} ${bytes.length}`);
+    mediaAnswers.push({ status: whole.status, headers: whole.headers });
     const bMedia = await call(`${APP}/api/media/${mediaKey}`, { cookies: B.cookies });
     check("B cannot fetch the house's media (403)", bMedia.status === 403, `${bMedia.status}`);
     const anonMedia = await call(`${APP}/api/media/${mediaKey}`);
     check("a signed-out caller cannot fetch the house's media (401)", anonMedia.status === 401, `${anonMedia.status}`);
+    const noFile = await call(`${APP}/api/media/${houseId}/${randomUUID()}`, { cookies: A.cookies });
+    check("a media key with no pin in the house is 404", noFile.status === 404, `${noFile.status}`);
+    mediaAnswers.push(bMedia, anonMedia, noFile);
   }
+
+  /* --- Uploads: exact types, and contents that match them --- */
+  const xhtml = '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><body><script>alert(document.domain)</script></body></html>';
+  const jpeg = new Uint8Array(64);
+  jpeg.set([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const upload = (who, kind, blob) => {
+    const f = new FormData();
+    f.set("pin", JSON.stringify({ roomKey: "hall-aaaa", u: 0.5, v: 0.5, kind, text: "", consent: kind === "voice" }));
+    f.set("file", blob, "file");
+    return app(`/api/houses/${houseId}/pins`, { method: "POST", cookies: who, body: f });
+  };
+  for (const [who, cookies] of [["the owner", A.cookies], ["the guest", guestCookies]]) {
+    const xmlAudio = await upload(cookies, "voice", new Blob([xhtml], { type: "audio/x+xml" }));
+    check(`${who}'s XHTML typed audio/x+xml is refused (415)`, xmlAudio.status === 415 && xmlAudio.json?.code === "bad_type", `${xmlAudio.status} ${xmlAudio.text.slice(0, 120)}`);
+    const svg = await upload(cookies, "photo", new Blob([xhtml], { type: "image/svg+xml" }));
+    check(`${who}'s image/svg+xml is refused (415)`, svg.status === 415, `${svg.status} ${svg.text.slice(0, 120)}`);
+    const lying = await upload(cookies, "voice", new Blob([jpeg], { type: "audio/mp4" }));
+    check(`${who}'s JPEG body typed audio/mp4 is refused (415, contents do not match)`, lying.status === 415, `${lying.status} ${lying.text.slice(0, 120)}`);
+  }
+  const realJpeg = await upload(A.cookies, "photo", new Blob([jpeg], { type: "image/jpeg" }));
+  check("a real JPEG typed image/jpeg is kept (201)", realJpeg.status === 201, `${realJpeg.status} ${realJpeg.text.slice(0, 120)}`);
+  if (realJpeg.json?.pin?.mediaKey) {
+    const shown = await call(`${APP}/api/media/${realJpeg.json.pin.mediaKey}`, { cookies: A.cookies });
+    mediaAnswers.push(shown);
+  }
+  check(
+    `every media answer (${mediaAnswers.length}: 200, 206, 401, 403, 404, 416) carries CSP "default-src 'none'; sandbox" and nosniff`,
+    mediaAnswers.length >= 6 && mediaAnswers.every((r) => r.headers.get("content-security-policy") === "default-src 'none'; sandbox" && r.headers.get("x-content-type-options") === "nosniff"),
+    mediaAnswers.map((r) => `${r.status}:${r.headers.get("content-security-policy")}/${r.headers.get("x-content-type-options")}`).join(" "),
+  );
   const noConsent = new FormData();
   noConsent.set("pin", JSON.stringify({ roomKey: "kitchen-bbbb", u: 0.5, v: 0.5, kind: "voice", text: "", consent: false }));
   noConsent.set("file", new Blob([audio], { type: "audio/mp4" }));
@@ -318,10 +401,18 @@ async function main() {
   check("after revoking, the guest cannot add a pin (403)", gPinAfter.status === 403, `${gPinAfter.status}`);
   const joinAfter = await app("/api/join", { method: "POST", body: { token, name: "Someone" } });
   check("the revoked link refuses new joins (410 revoked)", joinAfter.status === 410 && joinAfter.json?.state === "revoked", `${joinAfter.status}`);
+  check("the revoked link's refusal carries code link_revoked", joinAfter.json?.code === "link_revoked", joinAfter.text.slice(0, 120));
 
   /* --- The join cap: 12 new people per link --- */
   const capped = await app("/api/invites", { method: "POST", cookies: A.cookies, body: { houseId } });
   const capToken = capped.json?.token;
+
+  // A relative of the switched-off link is listed on the new one and moves to it (not counted as new).
+  const moved = await app("/api/join", { method: "POST", body: { token: capToken, memberId: guestMemberId } });
+  const movedCookies = cookiesFrom(moved.response).filter((c) => c.startsWith(`hwl_g_${houseId}=`));
+  check("a relative of an old link picks their name on a new link and is moved to it (200)", moved.status === 200 && moved.json?.memberId === guestMemberId, `${moved.status} ${moved.text.slice(0, 120)}`);
+  const movedRead = await app(`/api/houses/${houseId}`, { cookies: movedCookies });
+  check("after moving to the live link, that relative reads the house again (200)", movedRead.status === 200, `${movedRead.status}`);
   let joined = 0;
   for (let i = 0; i < 12; i += 1) {
     const r = await app("/api/join", { method: "POST", body: { token: capToken, name: `Cousin ${i + 1}` } });
@@ -329,8 +420,46 @@ async function main() {
   }
   const thirteenth = await app("/api/join", { method: "POST", body: { token: capToken, name: "Cousin 13" } });
   check("a link lets 12 new people in, then refuses the 13th (410 full)", joined === 12 && thirteenth.status === 410 && thirteenth.json?.state === "full", `${joined} ${thirteenth.status}`);
-  const returning = await app("/api/join", { method: "POST", body: { token: capToken, name: "Cousin 3" } });
+  const cousins = (await app(`/api/houses/${houseId}`, { cookies: A.cookies })).json?.house?.members ?? [];
+  const cousin3 = cousins.find((m) => m.displayName === "Cousin 3")?.id;
+  const returning = await app("/api/join", { method: "POST", body: { token: capToken, memberId: cousin3 } });
   check("a full link still lets a returning name back in", returning.status === 200, `${returning.status}`);
+  const typedFull = await app("/api/join", { method: "POST", body: { token: capToken, name: "COUSIN 3" } });
+  check("on a full link, typing a name already there is 409 (choose it from the list)", typedFull.status === 409, `${typedFull.status}`);
+
+  /* --- The owner removes a relative --- */
+  const cousinCookies = cookiesFrom(returning.response).filter((c) => c.startsWith(`hwl_g_${houseId}=`));
+  const cousin4 = cousins.find((m) => m.displayName === "Cousin 4")?.id;
+  const guestRemoves = await app(`/api/houses/${houseId}/members/${cousin4}`, { method: "DELETE", cookies: cousinCookies });
+  check("a guest cannot remove a relative (403)", guestRemoves.status === 403, `${guestRemoves.status}`);
+  const removeSelf = await app(`/api/houses/${houseId}/members/${ownerMemberId}`, { method: "DELETE", cookies: A.cookies });
+  check("the owner cannot remove themselves (400)", removeSelf.status === 400, `${removeSelf.status}`);
+  const cousinPin = await app(`/api/houses/${houseId}/pins`, { method: "POST", cookies: cousinCookies, body: textPin("Cousin 3 was here") });
+  const removeCousin = await app(`/api/houses/${houseId}/members/${cousin3}`, { method: "DELETE", cookies: A.cookies });
+  check("the owner removes a relative (200)", removeCousin.status === 200 && cousinPin.status === 201, `${removeCousin.status} ${cousinPin.status}`);
+  const removedRead = await app(`/api/houses/${houseId}`, { cookies: cousinCookies });
+  check("after removal, the relative's cookie gets 403 (code removed)", removedRead.status === 403 && removedRead.json?.code === "removed", `${removedRead.status} ${removedRead.text.slice(0, 120)}`);
+  const afterRemoval = (await app(`/api/houses/${houseId}`, { cookies: A.cookies })).json?.house;
+  check("the removed relative's memories went with them", Boolean(afterRemoval) && !afterRemoval.pins.some((p) => p.memberId === cousin3) && !afterRemoval.members.some((m) => m.id === cousin3), "");
+  check("versions come back owner first", afterRemoval?.versions?.[0]?.memberId === ownerMemberId, afterRemoval?.versions?.[0]?.memberId ?? "");
+
+  /* --- Live links per house hold under concurrency --- */
+  const liveNow = async () => ((await app(`/api/invites?house=${houseId}`, { cookies: A.cookies })).json?.invites ?? [])
+    .filter((i) => i.state === "live").length;
+  let live = await liveNow();
+  while (live < 8) {
+    const r = await app("/api/invites", { method: "POST", cookies: A.cookies, body: { houseId } });
+    if (r.status !== 201) break;
+    live += 1;
+  }
+  const burst = await Promise.all(Array.from({ length: 5 }, () => app("/api/invites", { method: "POST", cookies: A.cookies, body: { houseId } })));
+  const madeInBurst = burst.filter((r) => r.status === 201).length;
+  const liveAfter = await liveNow();
+  check(
+    "five links made at once when 8 are live: 2 made, 3 refused (429), never more than 10 live",
+    live === 8 && madeInBurst === 2 && burst.filter((r) => r.status === 429).length === 3 && liveAfter === 10,
+    `before ${live}, made ${madeInBurst}, statuses ${burst.map((r) => r.status).join(",")}, after ${liveAfter}`,
+  );
 
   /* --- Clean up --- */
   const del = await app(`/api/houses/${houseId}`, { method: "DELETE", cookies: A.cookies });

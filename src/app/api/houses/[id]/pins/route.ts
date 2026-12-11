@@ -1,7 +1,11 @@
+import { MAGIC_BYTES } from "@/lib/media/mediaTypes";
 import { guardHouse } from "@/lib/server/guard";
 import { isBackendError, toPin, touchHouse } from "@/lib/server/houses";
-import { backendFailed, checkOrigin, fail, json, readJson } from "@/lib/server/http";
-import { MAX_HOUSE_MEDIA_BYTES, MAX_MEDIA_BYTES, deleteMedia, houseMediaBytes, newMediaKey, putMedia } from "@/lib/server/media";
+import { backendFailed, checkOrigin, fail, json, logFailure, readForm, readJson } from "@/lib/server/http";
+import {
+  MAX_HOUSE_MEDIA_BYTES, MAX_MEDIA_BYTES, deleteMedia, newMediaKey, putMedia, releaseHouseMedia, reserveHouseMedia,
+} from "@/lib/server/media";
+import type { MediaStore } from "@/lib/server/media";
 import { checkPinMedia, parsePin } from "@/lib/server/validate";
 
 export const runtime = "nodejs";
@@ -20,15 +24,10 @@ async function readBody(request: Request): Promise<{ ok: true; body: Body } | { 
     const read = await readJson(request);
     return read.ok ? { ok: true, body: { pin: read.body, file: null } } : read;
   }
-  if (Number(request.headers.get("content-length") ?? "0") > MAX_FORM_BYTES) {
-    return { ok: false, response: fail(413, "The file is larger than 4 MB.") };
-  }
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return { ok: false, response: fail(400, "The upload could not be read. Please try again.") };
-  }
+  // Buffered with a running limit, then parsed: Content-Length is not trusted.
+  const read = await readForm(request, MAX_FORM_BYTES, "The file is larger than 4 MB.");
+  if (!read.ok) return read;
+  const form = read.body;
   const rawPin = form.get("pin");
   const file = form.get("file");
   if (typeof rawPin !== "string") return { ok: false, response: fail(400, 'The upload needs a "pin" field.') };
@@ -55,7 +54,8 @@ export async function POST(request: Request, { params }: Context) {
   if (!parsed.ok) return fail(parsed.status, parsed.error);
   const pin = parsed.value;
   const file = read.body.file;
-  const media = checkPinMedia(pin, file ? { type: file.type, size: file.size } : null);
+  const head = file ? new Uint8Array(await file.slice(0, MAGIC_BYTES).arrayBuffer()) : new Uint8Array(0);
+  const media = checkPinMedia(pin, file ? { type: file.type, size: file.size, head } : null);
   if (!media.ok) return fail(media.status, media.error);
 
   try {
@@ -77,22 +77,26 @@ export async function POST(request: Request, { params }: Context) {
 
     let mediaKey: string | null = null;
     let mediaBytes: number | null = null;
+    let mediaStore: MediaStore | null = null;
     if (file && media.value) {
-      const used = await houseMediaBytes(admin, facts.id);
-      if (used + file.size > MAX_HOUSE_MEDIA_BYTES) {
-        return fail(413, "This house has no room left for more photos and recordings (200 MB).");
+      // Counted first, in one statement: two uploads at once cannot both pass the cap.
+      if (!(await reserveHouseMedia(admin, facts.id, file.size))) {
+        return fail(413, `This house has no room left for more photos and recordings (${MAX_HOUSE_MEDIA_BYTES / 1024 / 1024} MB).`);
       }
       mediaKey = newMediaKey(facts.id);
       mediaBytes = file.size;
       try {
-        await putMedia(admin, facts.id, mediaKey, new Uint8Array(await file.arrayBuffer()), media.value);
+        mediaStore = await putMedia(admin, facts.id, mediaKey, new Uint8Array(await file.arrayBuffer()), media.value);
       } catch (e) {
+        // Nothing was kept (putMedia removes its own parts), so the bytes go back.
+        await releaseHouseMedia(admin, facts.id, file.size);
         return backendFailed("store media", isBackendError(e) ? e : null);
       }
     }
 
     const row = {
       ...(pin.id ? { id: pin.id } : {}),
+      ...(pin.createdAt ? { created_at: pin.createdAt } : {}),
       house_id: facts.id,
       member_id: memberId,
       room_key: pin.roomKey,
@@ -103,12 +107,21 @@ export async function POST(request: Request, { params }: Context) {
       media_key: mediaKey,
       media_type: media.value,
       media_bytes: mediaBytes,
+      media_store: mediaStore,
       duration_sec: pin.durationSec,
       consent: pin.consent,
     };
     const inserted = await admin.from("pins").insert(row).select("*").single();
     if (inserted.error) {
-      if (mediaKey) await deleteMedia(admin, [mediaKey]).catch(() => undefined);
+      if (mediaKey && mediaStore && mediaBytes) {
+        try {
+          await deleteMedia(admin, [mediaKey], mediaStore);
+          await releaseHouseMedia(admin, facts.id, mediaBytes);
+        } catch (e) {
+          // The file stays, unreachable, and keeps counting against the house's cap.
+          logFailure("delete media after failed pin", e);
+        }
+      }
       return backendFailed("add pin", inserted.error);
     }
     await touchHouse(admin, facts.id);

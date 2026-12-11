@@ -10,6 +10,7 @@
  * - the owner may delete any pin;
  * - a guest whose invite was revoked, has expired or is gone is refused.
  */
+import type { ErrorCode } from "../errorCodes.ts";
 
 /** Who is calling. Both parts may be set: a signed-in user who also holds a guest cookie. */
 export interface Caller {
@@ -17,6 +18,11 @@ export interface Caller {
   userId: string | null;
   /** A guest cookie whose secret matched a member of that house, or null. */
   guest: { houseId: string; memberId: string } | null;
+  /**
+   * True when the request carried this house's guest cookie for a member who
+   * is no longer in the house (the owner removed them).
+   */
+  removedGuest?: boolean;
 }
 
 export interface InviteFacts {
@@ -60,16 +66,17 @@ export type Target =
 
 export type Decision =
   | { ok: true; member: MemberFacts | null }
-  | { ok: false; status: 401 | 403; error: string };
+  | { ok: false; status: 401 | 403; error: string; code: ErrorCode };
 
 const SIGN_IN = "Please sign in first.";
 const NOT_IN_HOUSE = "You are not part of this house.";
 const OWNER_ONLY = "Only the person who made this house can do that.";
 const LINK_OFF = "The invite link you joined with was switched off. Ask for a new link.";
 const LINK_EXPIRED = "The invite link you joined with has expired. Ask for a new link.";
+const REMOVED = "You are no longer part of this house.";
 
-function refuse(status: 401 | 403, error: string): Decision {
-  return { ok: false, status, error };
+function refuse(status: 401 | 403, error: string, code: ErrorCode = status === 401 ? "signed_out" : "forbidden"): Decision {
+  return { ok: false, status, error, code };
 }
 
 type Standing = { member: MemberFacts } | { refused: Decision };
@@ -85,11 +92,12 @@ function standing(caller: Caller, house: HouseFacts, now: Date): Standing {
     // A guest is never the owner and always came through an invite.
     if (member && member.userId === null && member.role === "contributor") {
       const invite = house.invites.find((i) => i.id === member.inviteId);
-      if (!invite || invite.revokedAt !== null) return { refused: refuse(403, LINK_OFF) };
-      if (Date.parse(invite.expiresAt) <= now.getTime()) return { refused: refuse(403, LINK_EXPIRED) };
+      if (!invite || invite.revokedAt !== null) return { refused: refuse(403, LINK_OFF, "link_revoked") };
+      if (Date.parse(invite.expiresAt) <= now.getTime()) return { refused: refuse(403, LINK_EXPIRED, "link_expired") };
       return { member };
     }
   }
+  if (!caller.userId && !caller.guest && caller.removedGuest) return { refused: refuse(403, REMOVED, "removed") };
   if (!caller.userId && !caller.guest) return { refused: refuse(401, SIGN_IN) };
   return { refused: refuse(403, NOT_IN_HOUSE) };
 }

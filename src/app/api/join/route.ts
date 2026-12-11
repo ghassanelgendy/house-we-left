@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { adminBackend } from "@/lib/server/admin";
 import { isBackendError } from "@/lib/server/houses";
-import { backendFailed, checkOrigin, fail, isHttps, json, readJson, unavailable } from "@/lib/server/http";
+import { backendFailed, checkOrigin, fail, json, readJson, secureCookies, unavailable } from "@/lib/server/http";
 import { lookupInvite } from "@/lib/server/join";
 import { guestCookieName, guestCookieValue, hashToken, newToken } from "@/lib/server/secrets";
-import { bumpUsage, takeInviteJoin } from "@/lib/server/usage";
+import { bumpUsage } from "@/lib/server/usage";
 import { parseJoin } from "@/lib/server/validate";
 
 export const runtime = "nodejs";
@@ -18,11 +18,18 @@ const GUEST_COOKIE_SECONDS = 180 * 24 * 60 * 60;
 const SWITCHED_OFF = "This link was switched off. Ask the person who sent it for a new one.";
 const EXPIRED = "This link has expired. Ask the person who sent it for a new one.";
 const FULL = "This link has been used by as many people as it allows. Ask for a new link.";
+const NAME_TAKEN = "Someone in this house already uses that name. If it is you, choose your name from the list.";
+
+/** Same comparison as the database's lower(): case-insensitive, after trimming. */
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
- * A relative joins by invite link: with a new name, or as someone who already
- * joined through this link (which replaces that person's secret, for a lost
- * cookie or another browser). Sets the per-house HttpOnly guest cookie.
+ * A relative joins by invite link: with a new name, or by choosing a relative
+ * of this house from the list (any link of the house). Choosing one moves
+ * that member onto this link and replaces their secret, for a lost cookie,
+ * another browser, or an old link that was switched off. A typed name that a
+ * relative of the house already uses is refused with 409: only choosing from
+ * the list may replace someone's secret. Sets the per-house HttpOnly cookie.
  */
 export async function POST(request: Request) {
   const refused = checkOrigin(request);
@@ -37,9 +44,15 @@ export async function POST(request: Request) {
 
   try {
     const invite = await lookupInvite(admin, body.token);
-    if (invite.state === "missing") return fail(404, "This invite link is not right. Check that it was copied in full.", { state: "missing" });
-    if (invite.state === "revoked") return fail(410, SWITCHED_OFF, { state: "revoked" });
-    if (invite.state === "expired") return fail(410, EXPIRED, { state: "expired" });
+    if (invite.state === "missing") {
+      return fail(404, "This invite link is not right. Check that it was copied in full.", { state: "missing", code: "link_missing" });
+    }
+    if (invite.state === "revoked") return fail(410, SWITCHED_OFF, { state: "revoked", code: "link_revoked" });
+    if (invite.state === "expired") return fail(410, EXPIRED, { state: "expired", code: "link_expired" });
+
+    if (body.name !== null && invite.members.some((m) => sameName(m.displayName, body.name as string))) {
+      return fail(409, NAME_TAKEN, { code: "name_taken" });
+    }
 
     if ((await bumpUsage(admin, `invite:${invite.inviteId}`, "join", JOINS_PER_LINK_PER_DAY)) === null) {
       return fail(429, "This link has been used a lot today. Please try again tomorrow.");
@@ -47,31 +60,25 @@ export async function POST(request: Request) {
 
     const secret = newToken();
     let memberId: string;
-    const chosen = body.memberId
-      ? invite.members.find((m) => m.id === body.memberId)
-      : invite.members.find((m) => m.displayName.toLocaleLowerCase() === body.name?.toLocaleLowerCase());
-    if (body.memberId && !chosen) return fail(404, "That name is not in this house.");
-
-    if (chosen) {
-      memberId = chosen.id;
-      const { error } = await admin.from("members").update({ guest_secret_hash: hashToken(secret) })
-        .eq("id", memberId).eq("invite_id", invite.inviteId).is("user_id", null);
+    if (body.memberId) {
+      if (!invite.members.some((m) => m.id === body.memberId)) return fail(404, "That name is not in this house.");
+      memberId = body.memberId;
+      const { data, error } = await admin.from("members")
+        .update({ guest_secret_hash: hashToken(secret), invite_id: invite.inviteId })
+        .eq("id", memberId).eq("house_id", invite.houseId).is("user_id", null).eq("role", "contributor")
+        .select("id");
       if (error) return backendFailed("replace guest secret", error);
+      if (!data || data.length === 0) return fail(404, "That name is not in this house.");
     } else {
-      // A new person: counted against the link's cap in one atomic statement.
-      if (invite.state === "full" || (await takeInviteJoin(admin, invite.inviteId)) === null) {
-        return fail(410, FULL, { state: "full" });
-      }
+      if (invite.state === "full") return fail(410, FULL, { state: "full", code: "link_full" });
+      // One statement: takes a place on the link and adds the person, or neither.
       memberId = randomUUID();
-      const { error } = await admin.from("members").insert({
-        id: memberId,
-        house_id: invite.houseId,
-        display_name: body.name as string,
-        role: "contributor",
-        invite_id: invite.inviteId,
-        guest_secret_hash: hashToken(secret),
+      const joined = await admin.rpc("join_new_member", {
+        p_invite: invite.inviteId, p_member: memberId, p_name: body.name as string, p_secret_hash: hashToken(secret),
       });
-      if (error) return backendFailed("add guest", error);
+      if (joined.error) return backendFailed("add guest", joined.error);
+      if (joined.data === "name_taken") return fail(409, NAME_TAKEN, { code: "name_taken" });
+      if (joined.data !== "joined") return fail(410, FULL, { state: "full", code: "link_full" });
     }
 
     const response = json({ houseId: invite.houseId, memberId });
@@ -81,7 +88,7 @@ export async function POST(request: Request) {
       `Max-Age=${GUEST_COOKIE_SECONDS}`,
       "HttpOnly",
       "SameSite=Lax",
-      ...(isHttps(request) ? ["Secure"] : []),
+      ...(secureCookies(request) ? ["Secure"] : []),
     ].join("; ");
     response.headers.append("set-cookie", cookie);
     return response;

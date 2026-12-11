@@ -126,3 +126,22 @@ test("the decision names the member the caller acts as", () => {
   const d = authorise(owner, "house.read", onHouse, NOW);
   assert.equal(d.ok ? d.member?.id : null, "m-owner");
 });
+
+test("refusals carry a stable code", () => {
+  const code = (caller: Caller, action: Action, target: Target) => {
+    const d = authorise(caller, action, target, NOW);
+    return d.ok ? null : d.code;
+  };
+  assert.equal(code(anonymous, "house.read", onHouse), "signed_out");
+  assert.equal(code(stranger, "house.read", onHouse), "forbidden");
+  assert.equal(code(guest("m-revoked"), "house.read", onHouse), "link_revoked");
+  assert.equal(code(guest("m-expired"), "house.read", onHouse), "link_expired");
+  assert.equal(code(guest("m-guest"), "house.rename", onHouse), "forbidden");
+});
+
+test("a guest the owner removed is told so (403), not asked to sign in", () => {
+  const removed: Caller = { userId: null, guest: null, removedGuest: true };
+  const d = authorise(removed, "house.read", onHouse, NOW);
+  assert.equal(d.ok ? 0 : d.status, 403);
+  assert.equal(d.ok ? null : d.code, "removed");
+});

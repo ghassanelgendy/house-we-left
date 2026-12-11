@@ -1,6 +1,7 @@
 import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { runtimeEnv, timedFetch } from "@/lib/server/env";
 
 /**
  * Keeps the sign-in session alive for route handlers: reading the session
@@ -14,8 +15,8 @@ const READ_TIMEOUT_MS = 3000;
 
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next();
-  const url = process.env.AMPLIFY_BACKEND_URL;
-  const publishableKey = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY;
+  const url = runtimeEnv("AMPLIFY_BACKEND_URL");
+  const publishableKey = runtimeEnv("AMPLIFY_BACKEND_PUBLISHABLE_KEY");
   // Nothing to refresh without a backend or without any session cookie.
   if (!url || !publishableKey || !/session/.test(request.headers.get("cookie") ?? "")) return response;
   try {
@@ -23,6 +24,7 @@ export async function proxy(request: NextRequest) {
       baseUrl: `${url}/auth`,
       publishableKey,
       cookies: request.cookies,
+      fetch: timedFetch(READ_TIMEOUT_MS),
       setCookies: (cookies) => {
         for (const c of cookies) response.cookies.set(c.name, c.value, c.options);
       },

@@ -46,8 +46,18 @@ http://localhost:54333. Stop it with `aws amplifygen3 local stop` (the data
 is kept).
 
 Without a bucket, photos and voice notes are stored in the database (`media`
-table). To use S3 locally instead, set `BUCKET_NAME`, `BUCKET_REGION` and
-`AWS_PROFILE` in the shell before `local run`.
+table, in parts of 384 KiB). To use S3 locally instead, set `BUCKET_NAME`,
+`BUCKET_REGION` and `AWS_PROFILE` in the shell before `local run`. Each pin
+records where its file went, so switching later strands nothing.
+`/api/health` reports `db` and `media` (`"s3"` or `"table"`).
+
+State-changing requests must carry an `Origin` that matches the host they
+were sent to. Behind a proxy that rewrites `Host` (CloudFront in front of the
+deployed app), set `APP_ORIGINS` to the app's public origins, comma-separated
+(for example `APP_ORIGINS=https://main.example.amplifyapp.com`), or every
+write answers 403. Locally it is not needed. Server code reads
+`AMPLIFY_BACKEND_*`, `APP_ORIGINS` and `BUCKET_*` when a request runs, not
+at build time.
 
 After a schema change: `aws amplifygen3 local migration create --description
 "..."`, write the SQL, then `aws amplifygen3 local migration apply`,
@@ -70,6 +80,18 @@ pins and are shut out when the link is switched off. It prints PASS or FAIL
 per check, exits non-zero on any failure, and deletes its house and users.
 `API`, `APP` and `KEY` override the defaults (`http://localhost:3101`,
 `http://localhost:3100`, `hpk_v1.local`).
+
+### Deploy settings
+
+Set as environment variables of the deployed app (`aws amplifygen3 var set`):
+
+*   `APP_ORIGINS`: the public origin(s) of the app, comma-separated. Needed
+    because CloudFront hands the server another `Host`; without it every
+    save, join and upload is refused with 403.
+*   `BUCKET_NAME`, `BUCKET_REGION`: only if an S3 bucket is attached.
+
+Guest cookies get `Secure` in production (`NODE_ENV=production`) and on any
+https request.
 
 ### If the deployed backend is paused
 

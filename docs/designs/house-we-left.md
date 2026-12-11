@@ -339,7 +339,7 @@ the account, a real Nova Lite response replaces it and the label changes to
 | `houses` | `id` uuid, `owner_id` text (auth user), `title`, `locale`, timestamps | |
 | `invites` | `id`, `house_id`, `token_hash`, `expires_at`, `revoked_at`, `joined_count` | Token is 128 random bits, stored as SHA-256. 30-day expiry. At most 12 joins |
 | `members` | `id`, `house_id`, `user_id` text null, `display_name`, `role` (owner, contributor), `invite_id` null, `guest_secret_hash` null | A relative who joins by link is a member with no `user_id` |
-| `plan_versions` | `id`, `house_id`, `member_id`, `source`, `plan` jsonb, `updated_at` | Unique (`house_id`, `member_id`). Check: `plan` under 64 kB |
+| `plan_versions` | `id`, `house_id`, `member_id`, `source`, `plan` jsonb, `updated_at` | Unique (`house_id`, `member_id`). Check: `plan` under 64 kB as jsonb text; the app caps the plan's compact JSON at 48 KiB first, because jsonb's text form is larger, so the database check never fires (a 23514 from any write still answers 413) |
 | `pins` | `id`, `house_id`, `member_id`, `room_key`, `u`, `v`, `kind`, `body`, `media_key`, `media_type`, `media_bytes`, `duration_sec`, `consent`, `created_at` | |
 | `usage` | `day`, `subject`, `kind`, `count` | Model-call and join counters. No client grants |
 

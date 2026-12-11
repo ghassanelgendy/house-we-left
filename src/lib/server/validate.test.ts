@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { Plan } from "../plan/types.ts";
 import {
   checkPinMedia, parseCreateHouse, parseInviteCreate, parseJoin, parseMediaKey, parsePin, parsePlan,
-  parseRange, parseRename, parseVersion, uuidOf,
+  parseRange, parseRename, parseVersion, pastTimeOf, uuidOf, MAX_PLAN_BYTES,
 } from "./validate.ts";
 import type { Parsed, PinBody } from "./validate.ts";
 
@@ -67,7 +67,7 @@ test("parsePlan runs the editor's validator", () => {
   assert.match(error(parsePlan("plan")), /plan is not valid/);
 });
 
-test("parsePlan refuses a plan over 64 kB with 413", () => {
+test("parsePlan refuses a plan over 48 KiB with 413", () => {
   const big = structuredClone(PLAN);
   big.rooms[0].name = "x".repeat(70_000);
   const got = parsePlan(big);
@@ -112,24 +112,56 @@ function pinOf(kind: PinBody["kind"]): PinBody {
   return value(parsePin({ ...textPin, kind, consent: true }));
 }
 
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
+const MP4 = new Uint8Array([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20]);
+const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0]);
+const XHTML = new TextEncoder().encode('<html xmlns="http://www.w3.org/1999/xhtml"><script>alert(1)</script></html>');
+const file = (type: string, head: Uint8Array, size = 10) => ({ type, size, head });
+const status = <T>(p: Parsed<T>) => (p.ok ? 0 : p.status);
+
 test("checkPinMedia matches the kind to the file", () => {
   assert.equal(value(checkPinMedia(pinOf("text"), null)), null);
-  assert.match(error(checkPinMedia(pinOf("text"), { type: "image/png", size: 10 })), /cannot carry/);
+  assert.match(error(checkPinMedia(pinOf("text"), file("image/png", JPEG))), /cannot carry/);
   assert.match(error(checkPinMedia(pinOf("photo"), null)), /needs a photo/);
   assert.match(error(checkPinMedia(pinOf("voice"), null)), /needs a recording/);
-  assert.equal(value(checkPinMedia(pinOf("photo"), { type: "image/JPEG", size: 10 })), "image/jpeg");
-  assert.match(error(checkPinMedia(pinOf("photo"), { type: "audio/mp4", size: 10 })), /not a picture/);
-  assert.match(error(checkPinMedia(pinOf("photo"), { type: "image/svg+xml", size: 10 })), /not a picture/);
-  assert.equal(value(checkPinMedia(pinOf("voice"), { type: "audio/webm;codecs=opus", size: 10 })), "audio/webm;codecs=opus");
-  assert.equal(value(checkPinMedia(pinOf("voice"), { type: "video/webm", size: 10 })), "video/webm");
-  assert.match(error(checkPinMedia(pinOf("voice"), { type: "image/png", size: 10 })), /not a sound recording/);
-  assert.match(error(checkPinMedia(pinOf("voice"), { type: "", size: 10 })), /type is not readable/);
+  assert.equal(value(checkPinMedia(pinOf("photo"), file("image/JPEG", JPEG))), "image/jpeg");
+  assert.match(error(checkPinMedia(pinOf("photo"), file("audio/mp4", MP4))), /not a picture/);
+  assert.equal(value(checkPinMedia(pinOf("voice"), file("audio/webm;codecs=opus", WEBM))), "audio/webm;codecs=opus");
+  assert.equal(value(checkPinMedia(pinOf("voice"), file("video/webm", WEBM))), "video/webm");
+  assert.equal(value(checkPinMedia(pinOf("voice"), file("audio/mp4", MP4))), "audio/mp4");
+  assert.match(error(checkPinMedia(pinOf("voice"), file("image/png", JPEG))), /not a sound recording/);
+  assert.match(error(checkPinMedia(pinOf("voice"), file("", MP4))), /not a sound recording/);
+});
+
+test("checkPinMedia refuses XML and document types and mismatched contents with 415", () => {
+  assert.equal(status(checkPinMedia(pinOf("voice"), file("audio/x+xml", XHTML))), 415);
+  assert.equal(status(checkPinMedia(pinOf("photo"), file("image/svg+xml", XHTML))), 415);
+  assert.equal(status(checkPinMedia(pinOf("voice"), file("video/mp4x", MP4))), 415);
+  assert.equal(status(checkPinMedia(pinOf("voice"), file("audio/mp4;codecs=mp4a", MP4))), 415);
+  // The right type, the wrong bytes: a JPEG typed audio/mp4, XHTML typed audio/mpeg.
+  assert.equal(status(checkPinMedia(pinOf("voice"), file("audio/mp4", JPEG))), 415);
+  assert.match(error(checkPinMedia(pinOf("voice"), file("audio/mpeg", XHTML))), /do not match/);
 });
 
 test("checkPinMedia refuses files over 4 MB with 413", () => {
-  const got = checkPinMedia(pinOf("photo"), { type: "image/jpeg", size: 4 * 1024 * 1024 + 1 });
+  const got = checkPinMedia(pinOf("photo"), file("image/jpeg", JPEG, 4 * 1024 * 1024 + 1));
   assert.equal(got.ok ? 0 : got.status, 413);
-  assert.equal(checkPinMedia(pinOf("photo"), { type: "image/jpeg", size: 4 * 1024 * 1024 }).ok, true);
+  assert.equal(checkPinMedia(pinOf("photo"), file("image/jpeg", JPEG, 4 * 1024 * 1024)).ok, true);
+});
+
+test("pastTimeOf keeps valid past ISO times only", () => {
+  const now = new Date("2026-12-11T12:00:00Z");
+  assert.equal(pastTimeOf("2026-12-01T10:00:00Z", now), "2026-12-01T10:00:00.000Z");
+  assert.equal(pastTimeOf("2026-12-01T10:00:00.123+02:00", now), "2026-12-01T08:00:00.123Z");
+  assert.equal(pastTimeOf("2027-01-01T00:00:00Z", now), null);
+  assert.equal(pastTimeOf("yesterday", now), null);
+  assert.equal(pastTimeOf(12, now), null);
+  assert.equal(value(parsePin({ ...textPin, createdAt: "2020-01-01T00:00:00Z" })).createdAt, "2020-01-01T00:00:00.000Z");
+  assert.equal(value(parsePin({ ...textPin, createdAt: "2999-01-01T00:00:00Z" })).createdAt, null);
+});
+
+test("parsePlan caps the plan's compact JSON at 48 KiB", () => {
+  assert.equal(MAX_PLAN_BYTES, 48 * 1024);
 });
 
 test("parseInviteCreate", () => {

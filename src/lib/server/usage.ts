@@ -18,13 +18,5 @@ export async function bumpUsage(admin: Admin, subject: string, kind: string, lim
   return typeof data === "number" ? data : null;
 }
 
-/**
- * Counts one new person joining through an invite, if the link is live and
- * has room (public.take_invite_join: at most invites.max_joins, 12). Returns
- * the new count, or null when the link is full, revoked or expired.
- */
-export async function takeInviteJoin(admin: Admin, inviteId: string): Promise<number | null> {
-  const { data, error } = await admin.rpc("take_invite_join", { p_invite: inviteId });
-  if (error) throw backendError("count join", error);
-  return typeof data === "number" ? data : null;
-}
+// A new person joining through an invite is counted by public.join_new_member
+// (src/app/api/join/route.ts), together with adding them.

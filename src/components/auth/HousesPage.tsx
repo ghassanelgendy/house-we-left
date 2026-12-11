@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import type { HouseSummary } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
-import { movablePinCount, moveToCloud, newMoveState, verifyMove } from "@/lib/store/moveToCloud";
+import { cloudPinId, moveToCloud, newMoveState, verifyMove } from "@/lib/store/moveToCloud";
 import type { MoveState } from "@/lib/store/moveToCloud";
 import { StoreError } from "@/lib/store/types";
 import { useSession } from "@/lib/useSession";
@@ -101,21 +101,26 @@ export function HousesPage() {
             return null;
           }
         };
-        const present = new Set<string>();
-        for (const pin of house.pins) {
-          if (pin.mediaKey && (await readMedia(house.id, pin.mediaKey))) present.add(pin.id);
-        }
         const state = readMoveState(house.id);
+        let result: Awaited<ReturnType<typeof moveToCloud>>;
         try {
-          await moveToCloud(house, { fetch: (url, init) => fetch(url, init), readMedia }, state);
+          result = await moveToCloud(house, { fetch: (url, init) => fetch(url, init), readMedia }, state);
         } finally {
           writeMoveState(state, house.id);
         }
-        const expected = movablePinCount(house, (pin) => present.has(pin.id));
-        if (await verifyMove(house.id, expected, { fetch: (url, init) => fetch(url, init) })) {
+        // Every pin that was moved must be in the account, by id; and none may have been left out.
+        const moved = house.pins.filter((p) => !result.notMoved.includes(p.id)).map((p) => cloudPinId(state, p.id));
+        const check = await verifyMove(result.cloudId, moved, { fetch: (url, init) => fetch(url, init) });
+        const left = result.notMoved.length + check.missing.length;
+        if (check.readBack && left === 0) {
           await store.deleteHouse(house.id);
           writeMoveState(null, house.id);
           notes.push(t("account.moved", { title: summary.title }));
+          if (result.textOnly.length > 0) {
+            notes.push(t("account.movedTextOnly", { title: summary.title, n: result.textOnly.length }));
+          }
+        } else if (check.readBack) {
+          notes.push(t("account.moveSome", { title: summary.title, n: left }));
         } else {
           notes.push(t("account.moveKept", { title: summary.title }));
         }

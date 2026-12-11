@@ -1,7 +1,7 @@
 import { guardHouse } from "@/lib/server/guard";
 import { isBackendError } from "@/lib/server/houses";
 import { backendFailed, checkOrigin, fail, json, publicOrigin, readJson } from "@/lib/server/http";
-import { INVITE_COLUMNS, inviteState, toInviteSummary } from "@/lib/server/invites";
+import { INVITE_COLUMNS, toInviteSummary } from "@/lib/server/invites";
 import { hashToken, newToken } from "@/lib/server/secrets";
 import { parseInviteCreate } from "@/lib/server/validate";
 
@@ -13,7 +13,9 @@ const MAX_LIVE_INVITES = 10;
 
 /**
  * The owner makes a new invite link. The token is returned once, here, and
- * only its hash is stored.
+ * only its hash is stored. The cap on live links and the insert are one
+ * statement (public.create_invite), so links made at the same moment cannot
+ * go past it.
  */
 export async function POST(request: Request) {
   const refused = checkOrigin(request);
@@ -27,22 +29,18 @@ export async function POST(request: Request) {
     if (!guard.ok) return guard.response;
     const { admin, facts } = guard.value;
 
-    const existing = await admin.from("invites").select(INVITE_COLUMNS).eq("house_id", facts.id);
-    if (existing.error) return backendFailed("count invites", existing.error);
-    const live = (existing.data ?? []).filter((row) => inviteState(row) === "live").length;
-    if (live >= MAX_LIVE_INVITES) {
+    const token = newToken();
+    const made = await admin.rpc("create_invite", {
+      p_house: facts.id, p_token_hash: hashToken(token), p_max_live: MAX_LIVE_INVITES,
+    });
+    if (made.error) return backendFailed("create invite", made.error);
+    const row = Array.isArray(made.data) ? made.data[0] : undefined;
+    if (!row) {
       return fail(429, `A house can have at most ${MAX_LIVE_INVITES} working links. Switch one off first.`);
     }
-
-    const token = newToken();
-    const inserted = await admin.from("invites")
-      .insert({ house_id: facts.id, token_hash: hashToken(token) })
-      .select(INVITE_COLUMNS)
-      .single();
-    if (inserted.error) return backendFailed("create invite", inserted.error);
     const path = `/join/${token}`;
     return json(
-      { invite: toInviteSummary(inserted.data), token, path, url: `${publicOrigin(request)}${path}` },
+      { invite: toInviteSummary(row), token, path, url: `${publicOrigin(request)}${path}` },
       201,
     );
   } catch (e) {

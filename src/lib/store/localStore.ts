@@ -1,5 +1,6 @@
 import { validatePlan } from "../plan/graph.ts";
 import type { House, HouseSummary, Member, Pin, PlanVersion } from "../plan/types.ts";
+import { MAGIC_BYTES, allowedMediaType, matchesMagic } from "../media/mediaTypes.ts";
 import type { BlobStore } from "./blobs.ts";
 import { MAX_MEDIA_BYTES, MAX_VOICE_SECONDS, StoreError } from "./types.ts";
 import type { HouseStore } from "./types.ts";
@@ -356,9 +357,11 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
         if (pin.text.trim() === "") throw bad("A text pin needs some text.");
       } else {
         if (!media) throw bad(pin.kind === "photo" ? "A photo pin needs a photo." : "A voice pin needs a recording.");
-        const mediaType = media.type || pin.mediaType || "";
-        const wanted = pin.kind === "photo" ? "image/" : "audio/";
-        if (!mediaType.startsWith(wanted)) {
+        // The same list and the same first-bytes check as the server (media/mediaTypes.ts),
+        // so a house kept here can always be moved into an account.
+        const mediaType = allowedMediaType(media.type || pin.mediaType || "", pin.kind);
+        const head = new Uint8Array(await media.slice(0, MAGIC_BYTES).arrayBuffer());
+        if (!mediaType || !matchesMagic(mediaType, head)) {
           throw bad(pin.kind === "photo" ? "The file is not a picture." : "The file is not a sound recording.");
         }
         if (pin.kind === "voice") {

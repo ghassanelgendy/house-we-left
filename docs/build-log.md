@@ -25,6 +25,8 @@ and "aha" moments on the day they happen; the article needs them.
 | 2026-12-11 | M6: 60 s function and 10 s middleware limits (the proxy gives up on a session read after 3 s), 6 MB request body | `references/troubleshooting-runtime.md` |
 | 2026-12-11 | M6: the pause and resume runbook in the README (`app get` status and BCU-hours, `backend resume`, refused when the month's BCU-hours are used up) | `references/backend-environments.md` |
 | 2026-12-11 | M6: sequencing and hand-off checks (local only, no deploy, no `--force`, no `local reset`); test users deleted by email afterwards | `references/agent-workflows.md`, `backend-auth-policies.md` |
+| 2026-12-11 | Review fixes: new migration `20261211190031_atomic_limits_join_and_media_store.sql` by `local migration create` (applied files untouched; a corrective comment for the 512/384 KiB note), `plpgsql` functions with `set search_path = ''`, execute for `service_role` only; types regenerated; `db lint` clean apart from the intended `no_api_grant` | `references/backend-migrations-create.md`, `backend-postgres-best-practices.md` |
+| 2026-12-11 | Server code reads `AMPLIFY_BACKEND_*` at run time through a computed `process.env` key, while `next.config.ts` keeps the skill's `env` recipe for the browser client; the admin and auth clients get a `fetch` that aborts after 8 s (`global.fetch`, `createServerAuth({ fetch })`) | `references/backend-page-with-login.md` §4, `backend-sdk-client.md`, `backend-endpoint.md` |
 
 ## Decisions
 
@@ -37,6 +39,11 @@ and "aha" moments on the day they happen; the article needs them.
 | 2026-12-11 | All cloud writes go through route handlers with one `authorise` function; RLS is select-only | One authorisation path for owners and guests, with server-side validation of every plan |
 | 2026-12-11 | Media goes through the app (4 MB cap) instead of presigned URLs | Voice notes are about 1.2 MB; removes bucket CORS and expiring links |
 | 2026-12-11 | Layers are built before the editor | The disagreement view is the hero feature and needs only the demo data |
+| 2026-12-11 | Media types are an exact allow-list shared by browser and server (`src/lib/media/mediaTypes.ts`) plus a first-bytes check; media answers carry `CSP: default-src 'none'; sandbox` and `nosniff` | A "starts with audio/" check let `audio/x+xml` XHTML run script on the app's origin |
+| 2026-12-11 | Every limit is one atomic step in Postgres (`create_house`, `create_invite`, `join_new_member`, a per-house `media_bytes` counter) | Check-then-insert let concurrent requests pass caps; a failed member insert used up a join slot |
+| 2026-12-11 | The 200 MB cap counts a byte counter on the house, raised before storing and lowered only after a delete succeeds | Simplest way to make files orphaned by a failed request still count, without listing S3 |
+| 2026-12-11 | A typed name already used in the house answers 409; only choosing from the list replaces a secret. The list shows the house's relatives from every link | Prevents silent takeover by typing someone's name, while a relative whose old link was switched off can still come back |
+| 2026-12-11 | Moving a local house never deletes it unless every pin id reads back from the account; pins whose file is gone move as words with a note; a 409 id is replaced by a new one | The old count check let a move drop memories and then delete the only copy |
 
 ## Aha moments
 

@@ -3,6 +3,7 @@ import type { House, HouseSummary, Member, Pin, Plan, PlanVersion } from "../pla
 import type { Database } from "../../db.types.ts";
 import type { Admin } from "./admin.ts";
 import type { HouseFacts } from "./authorise.ts";
+import { orderVersions } from "./versionOrder.ts";
 
 type Row<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
 
@@ -73,9 +74,10 @@ export function toVersion(row: Pick<Row<"plan_versions">, "id" | "member_id" | "
 export async function loadHouse(admin: Admin, houseId: string): Promise<House | null> {
   const [house, members, versions, pins] = await Promise.all([
     admin.from("houses").select("*").eq("id", houseId).maybeSingle(),
-    admin.from("members").select("id, display_name, role, created_at").eq("house_id", houseId).order("created_at"),
+    admin.from("members").select("id, display_name, role, created_at").eq("house_id", houseId)
+      .order("created_at").order("id"),
     admin.from("plan_versions").select("id, member_id, source, plan, updated_at").eq("house_id", houseId),
-    admin.from("pins").select("*").eq("house_id", houseId).order("created_at"),
+    admin.from("pins").select("*").eq("house_id", houseId).order("created_at").order("id"),
   ]);
   if (house.error) throw backendError("read house", house.error);
   if (members.error) throw backendError("read members", members.error);
@@ -87,10 +89,7 @@ export async function loadHouse(admin: Admin, houseId: string): Promise<House | 
     displayName: m.display_name,
     role: m.role === "owner" ? "owner" : "contributor",
   }));
-  // The owner's version first, so screens that take versions[0] show the owner's plan.
-  const ownerIds = new Set(memberList.filter((m) => m.role === "owner").map((m) => m.id));
-  const versionList = (versions.data ?? []).map(toVersion)
-    .sort((a, b) => Number(ownerIds.has(b.memberId)) - Number(ownerIds.has(a.memberId)));
+  const versionList = orderVersions((versions.data ?? []).map(toVersion), memberList);
   return {
     id: house.data.id,
     title: house.data.title,

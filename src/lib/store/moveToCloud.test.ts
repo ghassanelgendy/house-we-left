@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { House, Pin, Plan } from "../plan/types.ts";
 import { codeForStatus, createCloudStore } from "./cloudStore.ts";
-import { movablePinCount, moveToCloud, newMoveState, verifyMove } from "./moveToCloud.ts";
+import { cloudPinId, moveToCloud, newMoveState, verifyMove } from "./moveToCloud.ts";
 import { StoreError } from "./types.ts";
 
 const PLAN: Plan = {
@@ -42,11 +42,16 @@ function house(pins: Pin[]): House {
 
 type Call = { method: string; url: string; body: unknown };
 
-/** A fake server: records calls, keeps pins by id (insert if absent), and can fail one call. */
-function fakeServer(opts: { failAt?: number; failStatus?: number } = {}) {
+/**
+ * A fake server: records calls, keeps pins by id (insert if absent), and can
+ * fail one call. `taken` ids belong to someone else (409); `refuseFiles`
+ * answers 415 to every upload with a file.
+ */
+function fakeServer(opts: { failAt?: number; failStatus?: number; taken?: string[]; refuseFiles?: boolean } = {}) {
   const calls: Call[] = [];
   const pins = new Map<string, unknown>();
-  let created = false;
+  const houses = new Set<string>();
+  const taken = new Set(opts.taken ?? []);
   let n = 0;
   const fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
     const method = init.method ?? "GET";
@@ -63,27 +68,32 @@ function fakeServer(opts: { failAt?: number; failStatus?: number } = {}) {
     }
     calls.push({ method, url, body });
     if (method === "POST" && url.endsWith("/api/houses")) {
-      const status = created ? 200 : 201;
-      created = true;
-      return Response.json({ house: house([]), memberId: OWNER_ID }, { status });
+      const id = (body as { id: string }).id;
+      if (taken.has(id)) return Response.json({ error: "taken" }, { status: 409 });
+      const status = houses.has(id) ? 200 : 201;
+      houses.add(id);
+      return Response.json({ house: { ...house([]), id }, memberId: OWNER_ID }, { status });
     }
     if (method === "PUT" && url.endsWith("/version")) return Response.json({ version: {} });
     if (method === "POST" && url.endsWith("/pins")) {
-      const p = (body as { pin?: { id: string }; id?: string });
+      const p = (body as { pin?: { id: string }; id?: string; file?: Blob });
       const id = p.pin?.id ?? p.id ?? "";
+      if (taken.has(id)) return Response.json({ error: "taken" }, { status: 409 });
+      if (p.file && opts.refuseFiles) return Response.json({ error: "bad type" }, { status: 415 });
       const status = pins.has(id) ? 200 : 201;
       pins.set(id, body);
       return Response.json({ pin: { id } }, { status });
     }
     if (method === "GET" && url.includes("/api/houses/")) {
-      if (!created) return Response.json({ error: "missing" }, { status: 404 });
+      const id = decodeURIComponent(url.split("/api/houses/")[1] ?? "");
+      if (!houses.has(id)) return Response.json({ error: "missing" }, { status: 404 });
       return Response.json({
-        house: { ...house([...pins.keys()].map((id) => ({ ...pin(0), id }))) }, memberId: OWNER_ID,
+        house: { ...house([...pins.keys()].map((pid) => ({ ...pin(0), id: pid }))), id }, memberId: OWNER_ID,
       });
     }
     return Response.json({ error: "no route" }, { status: 404 });
   };
-  return { fetch, calls, pins };
+  return { fetch, calls, pins, houses };
 }
 
 const media = async (_house: string, key: string) =>
@@ -92,7 +102,7 @@ const media = async (_house: string, key: string) =>
 test("moveToCloud replays create, version, then each pin, with the local ids", async () => {
   const server = fakeServer();
   const local = house([pin(0), pin(1, "photo"), pin(2, "voice")]);
-  const { cloudId, state } = await moveToCloud(local, { fetch: server.fetch, readMedia: media });
+  const { cloudId, state, notMoved, textOnly } = await moveToCloud(local, { fetch: server.fetch, readMedia: media });
   assert.equal(cloudId, HOUSE_ID);
   assert.deepEqual(server.calls.map((c) => `${c.method} ${c.url}`), [
     "POST /api/houses",
@@ -113,7 +123,13 @@ test("moveToCloud replays create, version, then each pin, with the local ids", a
   const voice = server.calls[4].body as { pin: Record<string, unknown> };
   assert.equal(voice.pin.durationSec, 12);
   assert.equal(voice.pin.consent, true);
-  assert.deepEqual(state, { houseId: HOUSE_ID, created: true, versionSaved: true, pinsDone: [pin(0).id, pin(1).id, pin(2).id] });
+  assert.equal(create.createdAt, local.createdAt);
+  assert.equal(photo.pin.createdAt, pin(1).createdAt);
+  assert.deepEqual(state, {
+    houseId: HOUSE_ID, created: true, versionSaved: true, pinsDone: [pin(0).id, pin(1).id, pin(2).id], cloudId: HOUSE_ID,
+  });
+  assert.deepEqual(notMoved, []);
+  assert.deepEqual(textOnly, []);
   assert.equal(server.pins.size, 3);
 });
 
@@ -158,22 +174,81 @@ test("a network failure becomes StoreError offline; 4xx keeps the server's messa
   );
 });
 
-test("a pin whose file is gone from this browser is skipped, not fatal", async () => {
+test("a pin whose file is gone is still moved, as words with a note", async () => {
   const server = fakeServer();
-  const local = house([pin(0), pin(1, "photo")]);
-  const { state } = await moveToCloud(local, { fetch: server.fetch, readMedia: async () => null });
-  assert.equal(server.pins.size, 1);
-  assert.equal(state.pinsDone.length, 2);
-  assert.equal(movablePinCount(local, () => false), 1);
+  const local = house([pin(0), { ...pin(1, "photo"), text: "Teta's chair" }, pin(2, "voice")]);
+  const { state, textOnly } = await moveToCloud(local, { fetch: server.fetch, readMedia: async () => null });
+  assert.equal(server.pins.size, 3);
+  assert.deepEqual(state.pinsDone, [pin(0).id, pin(1).id, pin(2).id]);
+  assert.deepEqual(textOnly, [pin(1).id, pin(2).id]);
+  const photo = server.pins.get(pin(1).id) as Record<string, unknown>;
+  assert.equal(photo.kind, "text");
+  assert.equal(photo.consent, false);
+  assert.match(String(photo.text), /^Teta's chair \(/);
+  const voice = server.pins.get(pin(2).id) as Record<string, unknown>;
+  // The house is Arabic, so the note is too; an empty caption is just the note.
+  assert.match(String(voice.text), /^\(لم يعد تسجيل/);
+  assert.equal(voice.durationSec, undefined);
 });
 
-test("verifyMove reads the house back and compares the pin count", async () => {
+test("a file the server refuses (415) is moved as words instead", async () => {
+  const server = fakeServer({ refuseFiles: true });
+  const local = house([pin(1, "photo")]);
+  const { textOnly } = await moveToCloud(local, { fetch: server.fetch, readMedia: media });
+  assert.deepEqual(textOnly, [pin(1).id]);
+  assert.equal((server.pins.get(pin(1).id) as Record<string, unknown>).kind, "text");
+});
+
+test("a house id someone else holds (409) is replaced by a new id, and pins follow it", async () => {
+  const server = fakeServer({ taken: [HOUSE_ID] });
+  const local = house([pin(0)]);
+  const fresh = ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "cccccccc-cccc-4ccc-8ccc-cccccccccccc"];
+  const uuid = () => fresh.shift() ?? "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const { cloudId, state } = await moveToCloud(local, { fetch: server.fetch, readMedia: media, uuid });
+  assert.equal(cloudId, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+  assert.equal(state.cloudId, cloudId);
+  const create = server.calls.filter((c) => c.url === "/api/houses").map((c) => c.body as Record<string, unknown>);
+  assert.equal(create.length, 2);
+  assert.deepEqual([create[1].id, create[1].memberId, create[1].versionId], [
+    "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  ]);
+  assert.ok(server.calls.some((c) => c.url === `/api/houses/${cloudId}/pins`));
+  assert.deepEqual(await verifyMove(cloudId, [pin(0).id], { fetch: server.fetch }), { readBack: true, missing: [] });
+});
+
+test("a pin id someone else holds (409) gets a new id, kept in the state for retries", async () => {
+  const server = fakeServer({ taken: [pin(0).id] });
+  const local = house([pin(0), pin(1)]);
+  const { state } = await moveToCloud(local, {
+    fetch: server.fetch, readMedia: media, uuid: () => "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+  });
+  assert.equal(cloudPinId(state, pin(0).id), "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
+  assert.equal(cloudPinId(state, pin(1).id), pin(1).id);
+  assert.ok(server.pins.has("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"));
+  const expected = local.pins.map((p) => cloudPinId(state, p.id));
+  assert.deepEqual((await verifyMove(HOUSE_ID, expected, { fetch: server.fetch })).missing, []);
+});
+
+test("pins by another member are reported as not moved", async () => {
+  const server = fakeServer();
+  const other = { ...pin(1), memberId: "55555555-5555-4555-8555-555555555555" };
+  const local = house([pin(0), other]);
+  local.members.push({ id: other.memberId, displayName: "Sami", role: "contributor" });
+  const { notMoved } = await moveToCloud(local, { fetch: server.fetch, readMedia: media });
+  assert.deepEqual(notMoved, [other.id]);
+  assert.equal(server.pins.size, 1);
+});
+
+test("verifyMove compares pin ids, not counts", async () => {
   const server = fakeServer();
   const local = house([pin(0), pin(1, "photo")]);
-  assert.equal(await verifyMove(HOUSE_ID, 2, { fetch: server.fetch }), false);
+  const ids = local.pins.map((p) => p.id);
+  assert.deepEqual(await verifyMove(HOUSE_ID, ids, { fetch: server.fetch }), { readBack: false, missing: ids });
   await moveToCloud(local, { fetch: server.fetch, readMedia: media });
-  assert.equal(await verifyMove(HOUSE_ID, movablePinCount(local), { fetch: server.fetch }), true);
-  assert.equal(await verifyMove(HOUSE_ID, 3, { fetch: server.fetch }), false);
+  assert.deepEqual(await verifyMove(HOUSE_ID, ids, { fetch: server.fetch }), { readBack: true, missing: [] });
+  // The same number of pins, but not the same pins.
+  const stranger = "66666666-6666-4666-8666-666666666666";
+  assert.deepEqual(await verifyMove(HOUSE_ID, [ids[0], stranger], { fetch: server.fetch }), { readBack: true, missing: [stranger] });
 });
 
 test("a state for another house is refused", async () => {
