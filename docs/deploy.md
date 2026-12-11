@@ -61,12 +61,21 @@ per check, exits non-zero on any failure, and deletes its house and users.
 
 ### Deploy settings
 
+The step-by-step first deploy, from granted quotas to a working preview URL,
+is [deploy-day.md](deploy-day.md).
+
 Set as environment variables of the deployed app (`aws amplifygen3 var set`):
 
 *   `APP_ORIGINS`: the public origin(s) of the app, comma-separated. Needed
     because CloudFront hands the server another `Host`; without it every
-    save, join and upload is refused with 403.
-*   `BUCKET_NAME`, `BUCKET_REGION`: only if an S3 bucket is attached.
+    save, join and upload is refused with 403. The Origin check also accepts
+    `AMPLIFY_APP_URL`, which the platform sets on `production` (and custom
+    environments) but not on `preview`: so set `APP_ORIGINS` on `preview`,
+    and on `production` only for a custom domain.
+*   `BUCKET_NAME`, `BUCKET_REGION`: only if an S3 bucket is attached. They
+    come from `aws amplifygen3 integration connect s3 --name media --id <bucket>`,
+    not from `var set`.
+*   Never set `AMPLIFY_*` names: each deployment sets them itself.
 
 Guest cookies get `Secure` in production (`NODE_ENV=production`) and on any
 https request.

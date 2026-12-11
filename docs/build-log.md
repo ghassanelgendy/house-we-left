@@ -27,6 +27,10 @@ and "aha" moments on the day they happen; the article needs them.
 | 2026-12-11 | M6: sequencing and hand-off checks (local only, no deploy, no `--force`, no `local reset`); test users deleted by email afterwards | `references/agent-workflows.md`, `backend-auth-policies.md` |
 | 2026-12-11 | Review fixes: new migration `20261211190031_atomic_limits_join_and_media_store.sql` by `local migration create` (applied files untouched; a corrective comment for the 512/384 KiB note), `plpgsql` functions with `set search_path = ''`, execute for `service_role` only; types regenerated; `db lint` clean apart from the intended `no_api_grant` | `references/backend-migrations-create.md`, `backend-postgres-best-practices.md` |
 | 2026-12-11 | Server code reads `AMPLIFY_BACKEND_*` at run time through a computed `process.env` key, while `next.config.ts` keeps the skill's `env` recipe for the browser client; the admin and auth clients get a `fetch` that aborts after 8 s (`global.fetch`, `createServerAuth({ fetch })`) | `references/backend-page-with-login.md` §4, `backend-sdk-client.md`, `backend-endpoint.md` |
+| 2026-12-11 | Deploy readiness (no deploy: quotas are 0): checked `amplify.jsonc`, `package.json` and `next.config.ts` against the skill. The Next.js adapter is the build command (`npx @aws-amplifygen3/adapter-nextjs`, nothing to install, `output_directory` `.amplify`, `build` script stays `next build`), Next 16.5.1 is in range and the Node.js-runtime `proxy.ts` needs 16.2 or later; same as Missed Sales | `SKILL.md`, `references/getting-started.md` ("Framework Adapters"), `core-app.md` |
+| 2026-12-11 | Ran the platform's build locally on the VM in a copy of the app: `npm ci`, then `npx @aws-amplifygen3/adapter-nextjs` (38 s; `.amplify/` with a `default` and a `middleware` compute on `NodeJs-24.x`); started the built compute bundle (`AWS_LAMBDA_HTTP_ENDPOINT`) and `next start` on spare ports against the local stack and checked cookies, Origin, `APP_ORIGINS`, health, the 4 MB cap and media headers with curl. `"type": "module"` is fine. No `deploy` has a dry run | `references/getting-started.md` ("When `.amplify` is missing"), `troubleshooting-build.md`, `debugging-build-runtime.md`, `deployment-deploy.md` |
+| 2026-12-11 | The local backend refused sign-up from the `next start` origin (`INVALID_ORIGIN`): it trusts only the dev server `local run` started. Did not change `trustedOrigins`; signed in through the trusted origin and sent the cookie to the production server instead | `references/backend-local-dev-server.md`, `backend-auth-config.md` |
+| 2026-12-11 | Wrote `docs/deploy-day.md` from the skill: `create`, `deploy` (preview by default), `var set APP_ORIGINS` then redeploy, never `var set` an `AMPLIFY_*` name, `integration connect s3 --name media --id`, `migration list --env`, `db lint --env`, `backend gen-types --env`, `backend info`, `logs get`, `backend resume`, production last with the owner's yes. Read-only: `app list`, `app get`, Service Quotas for `amplifygen3` | `references/core-env.md`, `core-var.md`, `backend-deploy.md`, `backend-environments.md`, `backend-endpoint.md`, `backend-migrations-applied.md`, `backend-migrations-seed-types.md`, `integration-aws.md`, `backend-troubleshooting-deploy-failures.md`, `troubleshooting-runtime.md`, `firewall.md`, `what-not-to-do.md`, `agent-workflows.md` |
 
 ## Decisions
 
@@ -60,6 +64,11 @@ and "aha" moments on the day they happen; the article needs them.
     so judge traffic does not keep the free-plan backend awake. Reliability
     for the first screen created a risk for every other screen. Fix: a health
     route and a daily external ping.
+
+*   2026-12-11: the skill's endpoint reference lists `AMPLIFY_APP_URL`, the
+    environment's own origin, set on production but not on preview. The
+    Origin check now accepts it, so production needs no `APP_ORIGINS` unless
+    a custom domain is added; preview still does.
 
 ## Costs
 

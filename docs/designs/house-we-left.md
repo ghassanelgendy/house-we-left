@@ -360,7 +360,8 @@ publishable key is mandatory) and `getUser()`. A small `src/proxy.ts`
 writes back refreshed session cookies (`setCookies`) for the API, `/houses`,
 `/h/*` and `/sign-in`, and gives up after 3 seconds so a slow backend never
 holds a request. Every state-changing route checks `Origin` against the
-request's own host and the `APP_ORIGINS` list, because behind CloudFront the
+request's own host, the `APP_ORIGINS` list and `AMPLIFY_APP_URL` (set by the
+platform on production only), because behind CloudFront the
 host the server sees may differ from the public one. Server calls to the
 backend time out after 8 seconds and answer 503; error responses carry a
 stable `code` (`src/lib/errorCodes.ts`) beside the English text, so the

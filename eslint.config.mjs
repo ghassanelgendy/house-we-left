@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Amplify adapter output (`npx @aws-amplifygen3/adapter-nextjs`): built code, not source.
+    ".amplify/**",
   ]),
 ]);
 

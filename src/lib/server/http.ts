@@ -71,13 +71,14 @@ function requestHost(request: Request): string | null {
 /**
  * State-changing requests must come from this site's own pages: the Origin
  * header has to be one of APP_ORIGINS (comma-separated, for a proxy such as
- * CloudFront that hands the app another Host), or name the host the request
- * was sent to. Returns an error response, or null when the request may go on.
+ * CloudFront that hands the app another Host), the AMPLIFY_APP_URL a
+ * deployment sets itself (production and custom environments only, not
+ * preview), or name the host the request was sent to. Returns an error
+ * response, or null when the request may go on.
  */
 export function checkOrigin(request: Request): Response | null {
-  const allowed = originAllowed(
-    request.headers.get("origin"), requestHost(request), parseAppOrigins(runtimeEnv("APP_ORIGINS")),
-  );
+  const appOrigins = parseAppOrigins([runtimeEnv("APP_ORIGINS"), runtimeEnv("AMPLIFY_APP_URL")].filter(Boolean).join(","));
+  const allowed = originAllowed(request.headers.get("origin"), requestHost(request), appOrigins);
   return allowed ? null : fail(403, "This request did not come from the app's own pages.");
 }
 
