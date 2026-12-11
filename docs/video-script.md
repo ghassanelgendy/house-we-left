@@ -1,0 +1,89 @@
+# Video script: The House We Left
+
+Draft written 2026-12-11. Target length 2:30. Hard limit: under 3:00.
+
+## Rules for this video
+
+*   **The voice-over is the owner's own voice.** No text-to-speech and no
+    voice changer, anywhere in the video.
+*   **The demo voice notes must be the real recordings** described in
+    [demo-recordings.md](demo-recordings.md), in `public/demo/audio/` and
+    marked `ready` in `src/demo/house.ts`. Until then the demo shows
+    "Recording to be added", and the video must not be recorded.
+*   **Say that the demo family is invented** (shot 3 does this).
+*   **No music**, unless it is royalty-free, its licence allows this use, and
+    it is credited in the description. Silence under the voice is fine.
+*   **No third-party trademarks on screen**: no browser bookmarks bar, no
+    extension icons, no other tabs, no desktop or dock, no brand names in the
+    terminal prompt or window title. Record the browser in full-screen or
+    kiosk mode.
+*   **Only show what works.** Every shot is a real screen recording of the
+    running app or a real terminal run. Placeholders in square brackets must
+    be settled before recording.
+
+## Script
+
+Spoken words are at about 140 words per minute. "(pause)" means the voice
+stops and the app's own sound, if any, plays.
+
+| # | Time | On screen | Spoken (owner's voice) |
+|---|---|---|---|
+| 1 | 0:00 to 0:12 | Home page, desktop. The dark stage with the plan of Teta Aida's flat drawing itself. Headline: "The house is gone. Walk through it." | A family home is sold, or pulled down, or left behind. Nobody kept a floor plan. One cousin says the kitchen was on the left. Another says, no, the right. |
+| 2 | 0:12 to 0:25 | Slow scroll to the line "the kitchen was on the left ... This one keeps both." | This is The House We Left, my entry for the AWS Amplify your Ideas competition. It rebuilds a lost home from everyone's memories, and it keeps every version. |
+| 3 | 0:25 to 0:37 | Back at the top. Tap the kitchen on the stage plan; the memory card for the kitchen appears. Tap "Next" once. | Tap any room on the home page to read what the family remembers there. This family is invented. Their voices are real people reading a part. |
+| 4 | 0:37 to 0:54 | Tap "Walk through Teta Aida's house". Tap "Start the walk". The marker moves from the front door into the entrance hall, then "Next room" into the kitchen. Teta Aida's kitchen voice note plays; its caption is visible. | You start at the front door and walk room by room. (pause: let about six seconds of the kitchen recording play) Every voice is a real recording, and the caption is always there. |
+| 5 | 0:54 to 1:04 | Still in the walk, kitchen open, recording still playing if it is long enough. Use the person switch to pick Karim. The walls glide: the kitchen and the salon trade sides of the hall. | Now switch to Karim's memory. The walls move. In his version, the kitchen is on the other side of the hall. |
+| 6 | 1:04 to 1:18 | Open the Layers tab. Five coloured outlines over the plan. Tap the kitchen: "3 of 5 remember the kitchen here", with the names under "Here" and "Somewhere else". Tap the pantry: "Only Teta Aida remembers this room". | Layers lines up all five versions on the front door. Three of five remember the kitchen here. Teta's pantry is in nobody else's plan, and it stays. Nobody is corrected. |
+| 7 | 1:18 to 1:24 | Scroll to "What the family still disagrees on". Hold on the kitchen question. Tap "Show it on the plan". | The differences turn into questions, for the next family phone call. |
+| 8 | 1:24 to 1:38 | Switch the page to Arabic: text flips right to left, the plan does not mirror. Open "How it started". Teta Aida's description in Arabic. Tap the draw button; the rooms appear one by one. Hold on the label that says this is a worked example written by hand (or "recorded model output" if a real Nova Lite response has replaced it by then). | Teta described her flat from the front door, in Egyptian Arabic. A model lists the rooms and how they connect. Our code places them, so the model never draws a wall. |
+| 9 | 1:38 to 1:52 | Back to English. Home page, "Rebuild your own house". Name the house, answer the wizard for four rooms ("What is the first room when you come in from the front door?", "To the left"). The plan draws with each answer. Then in the editor, drag one wall and rename a room. | To build your own, answer a few questions. The plan draws as you go. Then drag the walls until it feels right. It stays in your browser. No account needed. |
+| 10 | 1:52 to 2:02 | Open a room, "Add a memory", choose voice, record a short clip (the owner's own voice, a real memory or a neutral sentence), type a caption, tick the consent box, save. The pin appears in the room. | Any room can hold a memory. A voice note needs this tick: the person speaking agreed. Nothing here is ever synthesised. |
+| 11 | 2:02 to 2:08 | [ONLY IF PRINT AND DOWNLOAD ARE BUILT] Tap "Print": the one-page plan. Tap "Download everything". [IF NOT BUILT: show the Share tab with an invite link and its QR code, and change the words to "Relatives join by a link. They type a name, nothing else."] | Print the plan, or download everything. The house belongs to the family. |
+| 12 | 2:08 to 2:22 | Three quick terminal cuts, large font, neutral prompt: (a) the Amplify skill being used in the coding agent [REAL SESSION FROM THE BUILD]; (b) the migration file scrolled to `enable row level security` and `private.my_house_ids()`; (c) `node e2e/policies.mjs` finishing with its PASS lines [REAL RUN, NOT EDITED]. | It runs on AWS Amplify Gen 3, built with the Amplify skill. Postgres row-level security lets each person read only their own family's houses. This test proves a stranger cannot. |
+| 13 | 2:22 to 2:31 | Home page, closing section: "Start at the front door." End card: app name and [LIVE URL]. | It is for families who can't visit the house any more, but can still walk through it together. |
+
+Spoken words: about 310. At 140 words per minute that is about 2:13 of
+speech. With about 6 seconds of the demo recording in shot 4 and a beat of
+action in each shot, the cut runs about 2:31.
+
+## YouTube description
+
+```text
+#AWSAmplifyCompetition
+The House We Left lets a family rebuild a home that no longer exists, with each relative's version of the floor plan kept as a layer and their real voices in the rooms. The example family in this video is invented, and every voice in it is a real recording; nothing is synthesised.
+
+Live app: [LIVE URL]
+Code (MIT licence): [REPO URL]
+Article: [ARTICLE URL]
+
+Category: #personal-expression
+[MUSIC CREDIT, ONLY IF MUSIC IS USED]
+```
+
+## Recording checklist
+
+*   [ ] Demo audio: all six files from `docs/demo-recordings.md` are in
+    `public/demo/audio/`, marked `ready` in `src/demo/house.ts`, and
+    `npm run check` passes. Each speaker's written yes is kept.
+*   [ ] Screen: browser window at 1280 by 800 (or 1440 by 900), page zoom
+    100%, recorded at 1080p or higher. Full-screen or kiosk mode, so no
+    browser chrome, bookmarks or extension icons show.
+*   [ ] Clean profile: no other tabs, notifications off, no personal names or
+    emails anywhere on screen. Use a test account for the sign-in shots.
+*   [ ] Reduce motion is **off** in the operating system, so the marker
+    glides and the walls morph in shot 5. (With it on, they jump.)
+*   [ ] Arabic segment (shot 8): switch the language with the app's own
+    switch; check the text runs right to left and the plan does not mirror.
+*   [ ] Sound: system volume set so the demo voice note is clear; record the
+    voice-over separately in a quiet room and lay it over the screen
+    recording. No music unless royalty-free and credited.
+*   [ ] Build-your-own shots (9 and 10) start from a cleared browser storage,
+    so the "Houses saved in this browser" list is empty.
+*   [ ] Shot 10: the microphone is allowed for the site before recording.
+*   [ ] Terminal shots (12): large font, plain prompt with no user or machine
+    name, no AWS account ids, keys or URLs with tokens on screen.
+*   [ ] Shot 11 decided: print and download are built, or the invite-link
+    version is used.
+*   [ ] Final cut is under 3:00, says "AWS Amplify your Ideas competition"
+    aloud (shot 2), and is uploaded as public. The description starts with
+    `#AWSAmplifyCompetition` on the first line.

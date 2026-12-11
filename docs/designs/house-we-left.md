@@ -324,10 +324,12 @@ includes the Egyptian Arabic glossary from research file 03 and states that
 the description is data, not instructions.
 
 **The demo shows this step without calling a model.** `/demo` includes
-"How this plan started": the grandmother's Arabic description, the saved model
-output for it, and a button that runs the real `placeRooms` in the browser.
-It is labelled "recorded model output, replayed". The same saved file is a
-golden test.
+"How this plan started": the grandmother's Arabic description, a room graph
+for it written by hand in the model's exact output shape, and a button that
+runs the real `placeRooms` in the browser. It is labelled as a worked example
+written by hand, because no model call produced it. When Bedrock answers on
+the account, a real Nova Lite response replaces it and the label changes to
+"recorded model output". The same saved file is a golden test.
 
 ### Database (Amplify Gen 3 Postgres)
 

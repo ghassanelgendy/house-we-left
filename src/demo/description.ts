@@ -1,7 +1,9 @@
 /**
  * "How this plan started": Teta Aida describing her flat from the front door,
- * and the saved model output for that description. The demo replays this
- * recorded output through the real placer; no model is called.
+ * and a room graph for that description written by hand in the exact shape
+ * the model returns (no model call produced it). The demo runs it through the
+ * real placer; no model is called. Replace it with a real Nova Lite response
+ * once Bedrock answers on the account, and relabel the UI then.
  */
 import type { RoomGraph } from "../lib/plan/types.ts";
 
@@ -20,7 +22,7 @@ export const demoDescription: { ar: string; en: string } = {
   ].join(" "),
 };
 
-/** Recorded model output for `demoDescription.ar`. */
+/** Hand-written room graph for `demoDescription.ar`, in the model's output shape. */
 export const demoModelOutput: RoomGraph = {
   language: "ar",
   entranceRoomId: "r1",
