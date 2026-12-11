@@ -6,10 +6,16 @@
 .title { font-size: var(--step-head); text-align: start; text-wrap: balance; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 0 28px; }
+/*
+ * The label sets the width, so the gaps between tabs are equal; a short label
+ * ("Edit") still gets a 44px target from the invisible band around it.
+ */
 .tab, .tabOn {
+  position: relative;
   background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer;
-  min-block-size: 44px; min-inline-size: 44px; text-align: start;
+  min-block-size: 44px; text-align: start;
 }
+.tab::after, .tabOn::after { content: ""; position: absolute; inset: 0 -10px; }
 .tab { color: var(--paper-muted); text-decoration: underline; text-underline-offset: 0.2em; }
 .tabOn { font-weight: 500; }
 

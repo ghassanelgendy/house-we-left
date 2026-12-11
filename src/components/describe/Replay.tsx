@@ -79,7 +79,7 @@ export function Replay({ description, graph, speaker, locale, children, panel }:
     <div className="split">
       <div className="split-stage">
         {shown === null ? (
-          <p className={styles.empty}>{t("describe.stageEmpty")}</p>
+          <p className={`stage-empty ${styles.empty}`}>{t("describe.stageEmpty")}</p>
         ) : (
           <PlanView
             plan={placement.plan}
@@ -93,28 +93,29 @@ export function Replay({ description, graph, speaker, locale, children, panel }:
       <div className="split-column">
         {children}
         <div className={styles.panel} {...panel}>
+          {/* The one action comes straight after the sentence that sets it up, so it is on the first screen. */}
           <section className={styles.block}>
             <h2 className={styles.heading}>{t("describe.title")}</h2>
             <p>{t("describe.intro", { name: isolate(speaker) })}</p>
+            <p>
+              <button type="button" className="action" onClick={draw}>
+                {t(shown === null ? "describe.draw" : "describe.again")}
+              </button>
+            </p>
+            <p role="status" className={styles.status}>
+              {done ? t(drawnKey(keys.length), { count: keys.length }) : ""}
+            </p>
+          </section>
+
+          <section className={styles.block}>
             <figure className={styles.words}>
               <figcaption className={styles.label}>{t("describe.original")}</figcaption>
               <blockquote className={styles.original} lang="ar" dir="rtl">{description.ar}</blockquote>
               <p className={styles.label}>{t("describe.translation")}</p>
               <p className={styles.english} lang="en" dir="ltr">{description.en}</p>
             </figure>
-          </section>
-
-          <section className={styles.block}>
             <p>{t("describe.recorded")}</p>
-            <p>
-              <button type="button" className="action" onClick={draw}>
-                {t(shown === null ? "describe.draw" : "describe.again")}
-              </button>
-            </p>
             <p>{t("describe.guess")}</p>
-            <p role="status" className={styles.status}>
-              {done ? t(drawnKey(keys.length), { count: keys.length }) : ""}
-            </p>
           </section>
 
           {shown !== null ? (

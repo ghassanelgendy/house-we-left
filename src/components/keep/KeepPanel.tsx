@@ -78,7 +78,8 @@ export function KeepPanel({ house, store, locale, memberId, localize, header, pa
                 </p>
               </div>
             ) : null}
-            <Link className="action" href={printHref(house, store.mode, version?.memberId, goodShare ?? undefined)}>
+            {/* A plain link: "Download everything" is the tab's one filled action. */}
+            <Link className="text-button" href={printHref(house, store.mode, version?.memberId, goodShare ?? undefined)}>
               {t("keep.printLink")}
             </Link>
           </section>

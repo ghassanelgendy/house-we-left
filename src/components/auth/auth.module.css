@@ -1,17 +1,33 @@
+/* The split, as on the 404 page: a small plan on the stage, the account on paper. */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-block-size: 100svh; }
+.stage {
+  position: sticky; top: 0; align-self: start; block-size: 100svh;
+  display: grid; place-items: center; padding: var(--margin); background: var(--bg); color: var(--ink);
+}
+.stage svg { inline-size: min(70%, 360px); block-size: auto; }
+
 .page {
-  min-block-size: 100svh;
+  min-inline-size: 0;
   padding: var(--margin);
   padding-block-end: 96px;
 }
 
 .page > * { max-inline-size: 46ch; }
 
+@media (max-width: 800px) {
+  .split { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .stage { position: static; block-size: 28svh; }
+}
+
 .bar {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-  gap: 0 24px; max-inline-size: none; margin-block-end: 28px;
+  gap: 0 24px; margin-block-end: 28px;
 }
 
 .title { font-size: var(--step-head); text-wrap: balance; margin-block-end: 16px; }
+/* A sentence, not a name: one size down, so it stays within two lines (as on the house screen). */
+.titleSentence { font-size: clamp(2rem, 1.5rem + 1.6vw, 3rem); line-height: 1.02; }
+:global([dir="rtl"]) .title { line-height: 1.3; letter-spacing: 0; }
 
 .lead { margin-block-end: 28px; }
 

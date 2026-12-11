@@ -14,6 +14,7 @@ import { getStore } from "@/lib/store";
 import { MAX_TITLE, listUnreadable } from "@/lib/store/localStore";
 import { useSession } from "@/lib/useSession";
 import { keepHints } from "./EditTab";
+import { StageEmpty } from "./StageEmpty";
 import styles from "./BuildStart.module.css";
 
 const MAX_OWNER_NAME = 60;
@@ -184,7 +185,7 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
             <figcaption className={styles.caption} dir="auto">{t("build.stageLast", { title: last.title })}</figcaption>
           </figure>
         ) : saved.status === "loading" ? null : (
-          <p className={styles.empty}>{t("build.stageEmpty")}</p>
+          <StageEmpty text={t("build.stageEmpty")} locale={locale} />
         )}
       </div>
 

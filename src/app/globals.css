@@ -68,8 +68,13 @@ button { font: inherit; color: inherit; }
 .split-column > * { max-width: 46ch; }
 
 @media (max-width: 799.98px) {
-  .split { grid-template-columns: minmax(0, 1fr); }
+  /* Rows keep their own height: a short page must not stretch the gap under the stage. */
+  .split { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .split-stage { height: 46svh; z-index: 2; padding-block: 12px; }
+  /* One column: the 46ch measure sits in the middle, so a tablet has equal margins, not a dead strip on one side. */
+  .split-column { padding-inline: max(var(--margin), calc((100% - 46ch) / 2)); }
+  /* A stage with nothing drawn on it yet gives its height to the questions underneath. */
+  .split-stage:has(.stage-empty) { height: 24svh; }
 }
 
 /* Form pieces shared by the editor, the wizard and the build screens. */

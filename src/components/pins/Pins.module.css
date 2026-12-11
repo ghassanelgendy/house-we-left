@@ -89,3 +89,8 @@
 @media (prefers-reduced-motion: reduce) {
   .played, .level { transition: none; }
 }
+
+/* On a phone, while the form is open the plan steps back, so the fields and Save fit under it. */
+@media (max-width: 799.98px) {
+  :global(.split):has(.form) :global(.split-stage) { height: 30svh; }
+}

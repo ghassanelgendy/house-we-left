@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
-import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
 import { backend, backendConfigured } from "@/lib/backend";
 import { safeNext } from "@/lib/safeNext";
 import { useHydrated } from "@/lib/useHydrated";
+import { AuthFrame } from "./AuthFrame";
 import styles from "./auth.module.css";
 
 type Mode = "sign-in" | "sign-up";
@@ -41,7 +42,6 @@ function messageKey(error: AuthErrorLike): string {
 /** Sign in or make an account with email and password. */
 export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode; next?: string }) {
   const t = useT();
-  const { locale } = useLocale();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [name, setName] = useState("");
@@ -103,14 +103,14 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
   };
 
   return (
-    <main className={styles.page} lang={locale}>
+    <AuthFrame>
       <div className={styles.bar}>
         <Link className="text-button" href="/">{t("account.home")}</Link>
         <LanguageSwitch />
       </div>
       {off ? (
         <section className={styles.status} aria-labelledby="auth-off">
-          <h1 id="auth-off" className={styles.title}>{t("account.unavailableTitle")}</h1>
+          <h1 id="auth-off" className={`${styles.title} ${styles.titleSentence}`}>{t("account.unavailableTitle")}</h1>
           <p className={styles.lead}>{t("account.unavailableBody")}</p>
           <div className={styles.row}>
             <Link className="action" href="/demo">{t("account.demoLink")}</Link>
@@ -172,6 +172,6 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
           </button>
         </section>
       )}
-    </main>
+    </AuthFrame>
   );
 }

@@ -29,7 +29,6 @@ export default async function NotFound() {
         <p>{t("common.pageNotFoundBody")}</p>
         <div className={styles.links}>
           <Link className="action" href="/demo">{t("common.demoLink")}</Link>
-          <Link className="text-button" href="/">{t("common.home")}</Link>
           <Link className="text-button" href="/privacy">{t("common.privacyLink")}</Link>
         </div>
       </div>

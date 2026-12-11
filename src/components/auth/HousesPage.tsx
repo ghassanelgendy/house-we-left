@@ -11,6 +11,7 @@ import { errorText } from "@/lib/i18n";
 import { UPLOAD_TIMEOUT_MS, errorReason } from "@/lib/store/cloudStore";
 import { StoreError } from "@/lib/store/types";
 import { useSession } from "@/lib/useSession";
+import { AuthFrame } from "./AuthFrame";
 import styles from "./auth.module.css";
 
 type Cloud =
@@ -169,26 +170,26 @@ export function HousesPage() {
   );
 
   if (session.status === "loading") {
-    return <main className={styles.page}>{header}<p role="status">{t("account.housesLoading")}</p></main>;
+    return <AuthFrame>{header}<p role="status">{t("account.housesLoading")}</p></AuthFrame>;
   }
 
   if (session.status === "unavailable") {
     return (
-      <main className={styles.page}>
+      <AuthFrame>
         {header}
-        <h1 className={styles.title}>{t("account.unavailableTitle")}</h1>
+        <h1 className={`${styles.title} ${styles.titleSentence}`}>{t("account.unavailableTitle")}</h1>
         <p className={styles.lead}>{t("account.unavailableBody")}</p>
         <div className={styles.row}>
           <Link className="action" href="/demo">{t("account.demoLink")}</Link>
           <button type="button" className="text-button" onClick={session.refresh}>{t("account.retry")}</button>
         </div>
-      </main>
+      </AuthFrame>
     );
   }
 
   if (session.status === "signed-out") {
     return (
-      <main className={styles.page}>
+      <AuthFrame>
         {header}
         <h1 className={styles.title}>{t("account.housesTitle")}</h1>
         <p className={styles.lead}>{t("account.signInToSee")}</p>
@@ -196,14 +197,14 @@ export function HousesPage() {
           <Link className="action" href="/sign-in?next=/houses">{t("account.signInButton")}</Link>
           <Link className="text-button" href="/sign-in?mode=sign-up&next=/houses">{t("account.toSignUp")}</Link>
         </div>
-      </main>
+      </AuthFrame>
     );
   }
 
   const who = session.user?.name || session.user?.email || "";
 
   return (
-    <main className={styles.page}>
+    <AuthFrame>
       {header}
       <h1 className={styles.title}>{t("account.housesTitle")}</h1>
       <p className={styles.lead}>{t("account.housesIntro")}</p>
@@ -267,6 +268,6 @@ export function HousesPage() {
           </div>
         ) : null}
       </section>
-    </main>
+    </AuthFrame>
   );
 }

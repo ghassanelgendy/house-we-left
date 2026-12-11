@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import { StageEmpty } from "@/components/build/StageEmpty";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
 import { placeRooms } from "@/lib/plan/place";
@@ -119,7 +120,7 @@ export function Wizard({ onDone, locale, children }: WizardProps) {
         {plan.rooms.length > 0 ? (
           <PlanView plan={plan} selectedKey={step === "name" ? null : newest} locale={locale} />
         ) : (
-          <p className={styles.empty}>{t("wizard.stageEmpty")}</p>
+          <StageEmpty text={t("wizard.stageEmpty")} locale={locale} />
         )}
       </div>
 
