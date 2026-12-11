@@ -37,7 +37,9 @@ export function KeepPanel({ house, store, locale, memberId, localize, header, pa
   const [share, setShare] = useState("");
   const version = printedVersion(house, memberId);
   const me = house.members.find((m) => m.id === memberId);
-  const canDelete = !store.readOnly && (store.mode === "local" || me?.role === "owner");
+  // The store says who the visitor is: in this browser always the owner, in an account the owner or a relative.
+  const canDelete = !store.readOnly && me?.role === "owner";
+  // Only a house in an account has invite links to print; a question of where it lives, not of rights.
   const askForShare = store.mode === "cloud" && me?.role === "owner";
   const goodShare = askForShare && typeof window !== "undefined" ? validShareUrl(share, window.location.origin) : null;
 

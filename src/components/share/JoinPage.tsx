@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
+import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { errorText } from "@/lib/i18n";
 import { useHydrated } from "@/lib/useHydrated";
 import styles from "./share.module.css";
 
@@ -16,6 +17,7 @@ export type JoinView =
 /** The invite page: "Are you one of these?", or a name box. On success, the house. */
 export function JoinPage({ token, view }: { token: string; view: JoinView }) {
   const t = useT();
+  const { locale } = useLocale();
   const router = useRouter();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,10 +55,10 @@ export function JoinPage({ token, view }: { token: string; view: JoinView }) {
       } else if (data?.state === "full") {
         setError(t("share.fullNote"));
       } else {
-        setError(t("share.joinFailed", { reason: data?.error ?? t("share.unavailable") }));
+        setError(t("share.joinFailed", { reason: errorText(locale, data?.code ?? (response.status >= 500 ? "unavailable" : null)) }));
       }
     } catch {
-      setError(t("share.joinFailed", { reason: t("share.unavailable") }));
+      setError(t("share.joinFailed", { reason: errorText(locale, "unavailable") }));
     } finally {
       setBusy(false);
     }

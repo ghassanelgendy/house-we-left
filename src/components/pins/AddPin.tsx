@@ -34,12 +34,12 @@ type Problem =
   | { field: "text" | "photo" | "voice" | "caption" | "speaker" | "consent"; key: string }
   | { field: "save"; key: string };
 
-function saveErrorKey(e: unknown): string {
+function saveErrorKey(e: unknown, mode: HouseStore["mode"]): string {
   if (!(e instanceof StoreError)) return "pins.errorUnknown";
   switch (e.code) {
     case "too_large": return "pins.errorTooLarge";
     case "invalid": return "pins.errorInvalid";
-    case "offline": return "pins.errorOffline";
+    case "offline": return mode === "cloud" ? "pins.errorOfflineCloud" : "pins.errorOffline";
     case "read_only": return "pins.errorReadOnly";
     case "forbidden": return "pins.errorForbidden";
     case "not_found": return "pins.errorNotFound";
@@ -147,7 +147,7 @@ export function AddPin({ house, roomKey, store, onAdded, locale, memberId, roomN
     } catch (e) {
       // Everything typed and recorded stays in the form for another try.
       setBusy(false);
-      setProblem({ field: "save", key: saveErrorKey(e) });
+      setProblem({ field: "save", key: saveErrorKey(e, store.mode) });
       window.setTimeout(() => retryButton.current?.focus(), 0);
     }
   };

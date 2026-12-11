@@ -5,11 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Replay } from "@/components/describe/Replay";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
+import { translate } from "@/lib/i18n";
 import { KeepPanel } from "@/components/keep/KeepPanel";
 import { Layers } from "@/components/layers/Layers";
 import { Walk } from "@/components/walk/Walk";
 import type { House, Locale, Pin, RoomGraph } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
+import { errorReason } from "@/lib/store/cloudStore";
 import { StoreError } from "@/lib/store/types";
 import type { HouseStore } from "@/lib/store/types";
 import type { Localize, PanelProps } from "./names";
@@ -30,7 +32,11 @@ export interface HouseContext {
   locale: Locale;
   /** The member this visitor acts as, or null. */
   memberId: string | null;
-  /** Reads the house again (after a change), without showing the loading state. */
+  /**
+   * Reads the house again (after a change), without showing the loading
+   * state. A failure to reach it keeps the house on screen; a refusal (the
+   * visitor was removed, their link switched off) shows why instead.
+   */
   reload: () => Promise<void>;
 }
 
@@ -41,9 +47,33 @@ export interface HouseTab {
   label: string;
   /** The tab's whole view; `header` goes at the top of its reading column, `panel` on its content. */
   render: (ctx: HouseContext & { header: ReactNode; panel: PanelProps }) => ReactNode;
+  /** Whether this visitor gets the tab at all; always when omitted. */
+  visible?: (ctx: HouseContext) => boolean;
 }
 
-export type HouseProblem = "missing" | "corrupt" | "error";
+/**
+ * Why a house cannot be shown. `error`: the store could not be reached (or
+ * failed); the others are answers from the store, the last five from the
+ * account's API (src/lib/errorCodes.ts).
+ */
+export type HouseProblem =
+  | "missing" | "corrupt" | "error"
+  | "signed_out" | "link_revoked" | "link_expired" | "removed" | "forbidden";
+
+/** Problems that a later read will not fix by itself; they replace a house already on screen. */
+const FINAL: readonly HouseProblem[] = ["missing", "signed_out", "link_revoked", "link_expired", "removed", "forbidden"];
+
+/** Re-reading a house in an account: every 30 s, doubling after each failure, at most every 5 minutes. */
+export const POLL_MS = 30_000;
+export const POLL_MAX_MS = 5 * 60_000;
+
+/** The problem a failed read stands for. */
+function problemOf(e: unknown): HouseProblem {
+  const reason = errorReason(e);
+  if (reason === "signed_out" || reason === "link_revoked" || reason === "link_expired" || reason === "removed") return reason;
+  if (reason === "forbidden") return "forbidden";
+  return e instanceof StoreError && e.code === "invalid" ? "corrupt" : "error";
+}
 
 export interface HouseScreenProps {
   houseId: string;
@@ -58,15 +88,34 @@ export interface HouseScreenProps {
   extraTabs?: HouseTab[];
   /** The tab to open first, or a choice made once the house has loaded; Walk when omitted or unknown. */
   initialTab?: string | ((house: House) => string);
-  /** The link at the top; the front page when omitted. */
-  back?: { href: string; label: string };
+  /** The link at the top (or a choice made once the house has loaded); the front page when omitted. */
+  back?: { href: string; label: string } | ((ctx: HouseContext) => { href: string; label: string });
   /** Replaces the plain heading once the house has loaded (for a title edited in place). */
   renderTitle?: (ctx: HouseContext) => ReactNode;
   /** Shown under the title. */
   note?: ReactNode;
   /** Replaces the whole reading column when the house cannot be shown. */
   renderProblem?: (problem: HouseProblem, retry: () => void) => ReactNode;
+  /**
+   * Reads the house again every POLL_MS while the page is visible (backing
+   * off after failures), so a family's new versions and memories appear.
+   */
+  poll?: boolean;
+  /** While this answers true (unsaved changes in the editor), the poll waits. */
+  pollPaused?: () => boolean;
 }
+
+/** What each problem says: a heading and a sentence on what to do next. */
+const PROBLEM: Record<HouseProblem, { title: string; body: string }> = {
+  missing: { title: "common.notFoundTitle", body: "common.notFoundBody" },
+  corrupt: { title: "common.errorTitle", body: "common.errorBody" },
+  error: { title: "common.errorTitle", body: "common.errorBody" },
+  signed_out: { title: "common.signedOutTitle", body: "common.signedOutBody" },
+  link_revoked: { title: "common.revokedTitle", body: "common.revokedBody" },
+  link_expired: { title: "common.expiredTitle", body: "common.expiredBody" },
+  removed: { title: "common.removedTitle", body: "common.removedBody" },
+  forbidden: { title: "common.forbiddenTitle", body: "common.forbiddenBody" },
+};
 
 const BUILT_IN = [
   { id: "walk", label: "common.tabWalk" },
@@ -86,6 +135,7 @@ type Load =
  */
 export function HouseScreen({
   houseId, mode, initialTitle, localize, replay, extraTabs, initialTab, back, renderTitle, note, renderProblem,
+  poll = false, pollPaused,
 }: HouseScreenProps) {
   const t = useT();
   const { locale } = useLocale();
@@ -96,16 +146,36 @@ export function HouseScreen({
   const firstTab = useRef(initialTab);
   /** The tab buttons are redrawn with each view, so focus is handed back after a switch. */
   const refocus = useRef(false);
+  /** When the house was last read, and whether the last re-read failed. */
+  const [fresh, setFresh] = useState<"ok" | "failed">("ok");
+  /** Read out once, politely, when someone else's memories arrive. */
+  const [news, setNews] = useState("");
+  /** The house as last shown, to compare a re-read with. */
+  const [shownHouse, setShownHouse] = useState<House | null>(null);
+  if (load.status === "ready" && load.house !== shownHouse) {
+    if (shownHouse && shownHouse.id === load.house.id) {
+      const seen = new Set(shownHouse.pins.map((p) => p.id));
+      const arrived = load.house.pins.filter((p) => !seen.has(p.id) && p.memberId !== load.memberId).length;
+      if (arrived > 0) setNews(translate(locale, arrived === 1 ? "common.newMemory" : "common.newMemories", { n: arrived }));
+    }
+    setShownHouse(load.house);
+  }
+  // Emptied again after a while, so the same sentence is read out the next time too.
+  useEffect(() => {
+    if (news === "") return;
+    const id = window.setTimeout(() => setNews(""), 8000);
+    return () => window.clearTimeout(id);
+  }, [news]);
 
   const read = useCallback(async (): Promise<Load> => {
     try {
       const store = getStore(mode);
       const house = await store.getHouse(houseId);
       if (!house) return { status: "missing" };
-      const memberId = await store.currentMemberId(houseId).catch(() => null);
+      const memberId = await store.currentMemberId(houseId);
       return { status: "ready", house, store, memberId };
     } catch (e) {
-      return { status: e instanceof StoreError && e.code === "invalid" ? "corrupt" : "error" };
+      return { status: problemOf(e) };
     }
   }, [houseId, mode]);
 
@@ -122,11 +192,78 @@ export function HouseScreen({
     };
   }, [read, attempt]);
 
+  /**
+   * Puts a re-read on screen. The house object changes, but every view keeps
+   * its own state (tab, room, person, typed text), so nothing jumps. Returns
+   * false when the house could not be reached.
+   */
+  const apply = useCallback((next: Load): boolean => {
+    if (next.status === "ready") {
+      setLoad(next);
+      setFresh("ok");
+      return true;
+    }
+    // A failed re-read keeps the house on screen; a final answer replaces it.
+    if ((FINAL as readonly string[]).includes(next.status)) {
+      setLoad(next);
+      return true;
+    }
+    setFresh("failed");
+    return false;
+  }, []);
+
   const reload = useCallback(async () => {
-    const next = await read();
-    // A failed re-read keeps the house on screen; the next change reads again.
-    if (next.status === "ready") setLoad(next);
-  }, [read]);
+    apply(await read());
+  }, [read, apply]);
+
+  const ready = load.status === "ready";
+  const paused = useRef(pollPaused);
+  useEffect(() => {
+    paused.current = pollPaused;
+  });
+
+  /*
+   * While the tab is visible: read again every POLL_MS; after a failure wait
+   * twice as long each time, up to POLL_MAX_MS. Hidden: nothing, until the
+   * tab is shown again. Never while the editor holds unsaved changes.
+   */
+  useEffect(() => {
+    if (!poll || !ready) return;
+    let stopped = false;
+    let timer: number | null = null;
+    let delay = POLL_MS;
+    let last = Date.now();
+    const wait = (ms: number) => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => void tick(), ms);
+    };
+    const tick = async () => {
+      timer = null;
+      if (stopped || document.visibilityState !== "visible") return;
+      if (paused.current?.()) return wait(POLL_MS);
+      const next = await read();
+      if (stopped) return;
+      last = Date.now();
+      delay = apply(next) ? POLL_MS : Math.min(delay * 2, POLL_MAX_MS);
+      wait(delay);
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") {
+        if (timer !== null) window.clearTimeout(timer);
+        timer = null;
+        return;
+      }
+      // Back after a while away: read at once if the next read was already due.
+      wait(Math.max(0, last + delay - Date.now()));
+    };
+    wait(delay);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopped = true;
+      if (timer !== null) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [poll, ready, read, apply]);
 
   useEffect(() => {
     if (!refocus.current) return;
@@ -139,9 +276,15 @@ export function HouseScreen({
     setAttempt((n) => n + 1);
   };
 
+  const ctx: HouseContext | null =
+    load.status === "ready"
+      ? { house: load.house, store: load.store, locale, memberId: load.memberId, reload }
+      : null;
+
   const tabs: { id: string; label: string }[] = [
     ...BUILT_IN.filter((item) => item.id !== "started" || replay !== undefined),
-    ...(extraTabs ?? []).map(({ id, label }) => ({ id, label })),
+    ...(extraTabs ?? []).filter((item) => !item.visible || (ctx !== null && item.visible(ctx)))
+      .map(({ id, label }) => ({ id, label })),
     // Print, download and delete: last, for every kind of house.
     { id: "keep", label: "common.tabKeep" },
   ];
@@ -150,6 +293,8 @@ export function HouseScreen({
     if (id === current) return;
     refocus.current = true;
     setTab(id);
+    // A house in an account may have changed meanwhile; the next view reads it fresh.
+    if (poll) void reload();
   };
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = tabs.findIndex((item) => item.id === current);
@@ -167,29 +312,33 @@ export function HouseScreen({
   };
 
   const arabicTitle = locale === "ar" ? localize?.title : undefined;
+  const problem = load.status !== "ready" && load.status !== "loading" ? PROBLEM[load.status] : null;
   const title =
     load.status === "ready" ? arabicTitle ?? load.house.title
-    : load.status === "missing" ? t("common.notFoundTitle")
-    : load.status === "corrupt" || load.status === "error" ? t("common.errorTitle")
+    : problem ? t(mode === "cloud" && load.status === "error" ? "common.offlineTitle" : problem.title)
     : initialTitle ? arabicTitle ?? initialTitle
     : t("common.loading");
 
-  const ctx: HouseContext | null =
-    load.status === "ready"
-      ? { house: load.house, store: load.store, locale, memberId: load.memberId, reload }
-      : null;
-
+  const backTo = typeof back === "function" ? (ctx ? back(ctx) : undefined) : back;
   const header = (
     <header className={styles.header}>
       <div className={styles.bar}>
-        <Link className="text-button" href={back?.href ?? "/"}>{back?.label ?? t("common.home")}</Link>
+        <Link className="text-button" href={backTo?.href ?? "/"}>{backTo?.label ?? t("common.home")}</Link>
         <LanguageSwitch />
       </div>
-      {ctx && renderTitle ? renderTitle(ctx) : <h1 className={styles.title} dir="auto">{title}</h1>}
+      {(ctx && renderTitle?.(ctx)) ?? (
+        <h1 className={problem ? `${styles.title} ${styles.titleProblem}` : styles.title} dir="auto">{title}</h1>
+      )}
       {mode === "demo" && load.status !== "missing" && load.status !== "error" ? (
         <p className={styles.note}>{t("common.demoNote")}</p>
       ) : null}
       {note && load.status === "ready" ? <div className={styles.note}>{note}</div> : null}
+      {poll && load.status === "ready" ? (
+        <p className={styles.note}>
+          {t(fresh === "ok" ? "common.updatedNow" : "common.updateFailed")}
+          <span className="visually-hidden" aria-live="polite">{news}</span>
+        </p>
+      ) : null}
       {load.status === "ready" ? (
         <div className={styles.tabs} role="tablist" aria-label={t("common.tabsLabel")}>
           {tabs.map((item) => (
@@ -269,7 +418,7 @@ export function HouseScreen({
   if (load.status !== "loading" && load.status !== "ready" && renderProblem) {
     return (
       <main className="split">
-        <div className="split-stage" />
+        <div className={`split-stage ${styles.emptyStage}`} />
         <div className="split-column">{renderProblem(load.status, retry)}</div>
       </main>
     );
@@ -277,19 +426,28 @@ export function HouseScreen({
 
   return (
     <main className="split">
-      <div className="split-stage" />
+      <div className={problem ? `split-stage ${styles.emptyStage}` : "split-stage"} />
       <div className="split-column">
         {header}
-        {load.status === "loading" ? (
+        {load.status === "loading" || !problem ? (
           initialTitle ? <p role="status">{t("common.loading")}</p> : null
         ) : (
           <div className={styles.problem} role="alert">
-            <p>{t(load.status === "missing" ? "common.notFoundBody" : "common.errorBody")}</p>
-            {load.status !== "missing" ? (
-              <button type="button" className="action" onClick={retry}>{t("common.retry")}</button>
-            ) : mode !== "demo" ? (
-              <Link className="action" href="/demo">{t("common.demoLink")}</Link>
-            ) : null}
+            <p>{t(mode === "cloud" && load.status === "error" ? "common.offlineBody" : problem.body)}</p>
+            <div className={styles.buttons}>
+              {load.status === "signed_out" ? (
+                <Link className="action" href={`/sign-in?next=${encodeURIComponent(`/h/${houseId}`)}`}>
+                  {t("common.signInLink")}
+                </Link>
+              ) : load.status === "error" || load.status === "corrupt" ? (
+                <button type="button" className="action" onClick={retry}>{t("common.retry")}</button>
+              ) : null}
+              {mode !== "demo" ? (
+                <Link className={load.status === "error" || load.status === "signed_out" || load.status === "corrupt" ? "text-button" : "action"} href="/demo">
+                  {t("common.demoLink")}
+                </Link>
+              ) : null}
+            </div>
           </div>
         )}
       </div>

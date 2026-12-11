@@ -1,0 +1,253 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { Editor } from "@/components/editor/Editor";
+import type { HouseContext } from "@/components/house/HouseScreen";
+import { useNames } from "@/components/house/names";
+import type { PanelProps } from "@/components/house/names";
+import { useT } from "@/components/i18n/LocaleProvider";
+import { PlanView } from "@/components/plan/PlanView";
+import { Wizard } from "@/components/wizard/Wizard";
+import type { ErrorCode } from "@/lib/errorCodes";
+import { errorText } from "@/lib/i18n";
+import { newRoomKey } from "@/lib/plan/keys";
+import { placeRooms } from "@/lib/plan/place";
+import type { Direction, House, Plan, PlanVersion, RoomGraph } from "@/lib/plan/types";
+import { errorReason } from "@/lib/store/cloudStore";
+import type { Autosave } from "./useAutosave";
+import styles from "./LocalHouse.module.css";
+
+/** A wizard answer the placer could not honour, kept by name for the hint list. */
+export interface UnplacedHint { room: string; from: string; direction: Direction }
+
+/** Where the build screen leaves the hints for a new plan until the editor has shown them. */
+export function unplacedKey(houseId: string): string {
+  return `hwl.unplaced.${houseId}`;
+}
+
+/** Reasons after which this visitor can no longer change the house at all. */
+export const REFUSED: readonly ErrorCode[] = ["signed_out", "removed", "link_revoked", "link_expired", "not_found"];
+
+const DIRECTIONS: readonly Direction[] = ["left", "right", "ahead", "behind", "unknown"];
+
+function readHints(houseId: string): UnplacedHint[] {
+  try {
+    const parsed: unknown = JSON.parse(window.sessionStorage.getItem(unplacedKey(houseId)) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (h): h is UnplacedHint =>
+        typeof h === "object" && h !== null
+        && typeof (h as UnplacedHint).room === "string"
+        && typeof (h as UnplacedHint).from === "string"
+        && DIRECTIONS.includes((h as UnplacedHint).direction),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Keeps the hints for the editor; a nicety, so a browser that keeps no session data just skips them. */
+export function keepHints(houseId: string, graph: RoomGraph, unplaced: RoomGraph["relations"]): void {
+  if (unplaced.length === 0) return;
+  const nameOf = (id: string) => graph.rooms.find((r) => r.id === id)?.name ?? "";
+  const hints: UnplacedHint[] = unplaced.map((rel) => ({ room: nameOf(rel.to), from: nameOf(rel.from), direction: rel.direction }));
+  try {
+    window.sessionStorage.setItem(unplacedKey(houseId), JSON.stringify(hints));
+  } catch {
+    // The plan itself is saved; only the hints are lost.
+  }
+}
+
+function forgetHints(houseId: string): void {
+  try {
+    window.sessionStorage.removeItem(unplacedKey(houseId));
+  } catch {
+    // Nothing to forget when the browser keeps no session data.
+  }
+}
+
+export interface EditTabProps extends HouseContext {
+  header: ReactNode;
+  panel: PanelProps;
+  saver: Autosave;
+}
+
+/**
+ * The Edit tab for any store that can be changed: the visitor's own version
+ * of the plan, saved through `store.saveVersion` for the member they act as
+ * (the owner in this browser; the owner or a relative in an account). A
+ * relative with no version yet first chooses how to start one.
+ */
+export function EditTab(props: EditTabProps) {
+  const { house, memberId, store } = props;
+  const [plan, setPlan] = useState<Plan | null>(() => {
+    const mine = house.versions.find((v) => v.memberId === memberId);
+    if (mine) return mine.plan;
+    // A house in this browser always has its one person's version; the first is the fallback.
+    return store.mode === "local" ? house.versions[0]?.plan ?? { rooms: [], openings: [] } : null;
+  });
+  if (!plan) return <StartVersion {...props} onStarted={setPlan} />;
+  return <EditPlan {...props} plan={plan} />;
+}
+
+/** The editor itself. Leaving it writes what is pending and reads the house again for the other tabs. */
+function EditPlan({ house, store, locale, reload, header, panel, saver, plan }: EditTabProps & { plan: Plan }) {
+  const t = useT();
+  // This tab only mounts in the browser, after the house has been read.
+  const [hints, setHints] = useState<UnplacedHint[]>(() => readHints(house.id));
+  const { change, flush, status, reason } = saver;
+
+  const leave = useRef({ flush, reload });
+  useEffect(() => {
+    leave.current = { flush, reload };
+  });
+  useEffect(() => () => {
+    const { flush: write, reload: readAgain } = leave.current;
+    void write().then(readAgain);
+  }, []);
+
+  // A save refused because this visitor is no longer in the house: read it again, so the screen says why.
+  useEffect(() => {
+    if (status === "error" && reason && REFUSED.includes(reason)) void reload();
+  }, [status, reason, reload]);
+
+  const edited = useCallback((next: Plan) => {
+    forgetHints(house.id);
+    change(store, house.id, next);
+  }, [house.id, change, store]);
+
+  const dismissHints = () => {
+    forgetHints(house.id);
+    setHints([]);
+  };
+
+  return (
+    <div {...panel}>
+      <Editor plan={plan} onChange={edited} locale={locale}>
+        {header}
+        {hints.length > 0 ? (
+          <section className={styles.hints} aria-label={t("build.hintsTitle")}>
+            <h2 className={styles.hintsTitle}>{t("build.hintsTitle")}</h2>
+            <ul className={styles.hintList}>
+              {hints.map((h, i) => (
+                <li key={i}>{t(`build.unplaced_${h.direction}`, { room: h.room, from: h.from })}</li>
+              ))}
+            </ul>
+            <button type="button" className="text-button" onClick={dismissHints}>{t("build.dismiss")}</button>
+          </section>
+        ) : null}
+      </Editor>
+    </div>
+  );
+}
+
+/** Every room key any version of the house has used; a new room never takes one of them. */
+function takenKeys(house: House): Set<string> {
+  return new Set(house.versions.flatMap((v) => v.plan.rooms.map((r) => r.key)));
+}
+
+type Start =
+  | { phase: "choose" }
+  | { phase: "wizard" }
+  | { phase: "saving"; plan: Plan; source: PlanVersion["source"] }
+  | { phase: "failed"; plan: Plan; source: PlanVersion["source"]; reason: ErrorCode | null };
+
+/**
+ * "Start my version": a copy of the owner's plan (same room keys, so the
+ * family's memories stay in their rooms), or an empty start through the
+ * wizard. The first version is saved at once, so it shows as a layer.
+ */
+function StartVersion({
+  house, store, locale, reload, header, panel, onStarted,
+}: EditTabProps & { onStarted: (plan: Plan) => void }) {
+  const t = useT();
+  const names = useNames(house, locale);
+  const [state, setState] = useState<Start>({ phase: "choose" });
+  const owner = house.members.find((m) => m.role === "owner");
+  const from = house.versions.find((v) => v.memberId === owner?.id) ?? house.versions[0];
+  const fromName = from ? names.member(from.memberId) : "";
+
+  const begin = async (plan: Plan, source: PlanVersion["source"]) => {
+    setState({ phase: "saving", plan, source });
+    try {
+      await store.saveVersion(house.id, plan, source);
+      onStarted(plan);
+      void reload();
+    } catch (e) {
+      const reason = errorReason(e);
+      setState({ phase: "failed", plan, source, reason });
+      if (reason && REFUSED.includes(reason)) void reload();
+    }
+  };
+
+  const fromWizard = (graph: RoomGraph) => {
+    const taken = takenKeys(house);
+    const { plan, unplaced } = placeRooms(graph, (kind) => {
+      const key = newRoomKey(kind, taken);
+      taken.add(key);
+      return key;
+    });
+    keepHints(house.id, graph, unplaced);
+    void begin(plan, "wizard");
+  };
+
+  if (state.phase === "wizard") {
+    return (
+      <div {...panel}>
+        <Wizard onDone={fromWizard} locale={locale}>
+          <div className={styles.wizardHead}>
+            {header}
+            <button type="button" className="text-button" onClick={() => setState({ phase: "choose" })}>
+              {t("build.startBack")}
+            </button>
+          </div>
+        </Wizard>
+      </div>
+    );
+  }
+
+  const busy = state.phase === "saving";
+  return (
+    <div className="split">
+      <div className="split-stage">
+        {from ? <PlanView plan={from.plan} locale={locale} roomLabel={names.room} /> : null}
+      </div>
+      <div className="split-column">
+        {header}
+        <div {...panel}>
+        <section className={styles.start} aria-labelledby="start-version">
+          <h2 id="start-version" className={styles.hintsTitle}>{t("build.startTitle")}</h2>
+          <p>{t("build.startIntro")}</p>
+          {from ? (
+            <div className={styles.choice}>
+              <button
+                type="button" className="action" disabled={busy}
+                onClick={() => void begin(structuredClone(from.plan), "manual")}
+              >
+                <bdi>{t("build.startCopy", { name: fromName })}</bdi>
+              </button>
+              <p className={styles.note}>{t("build.startCopyNote")}</p>
+            </div>
+          ) : null}
+          <div className={styles.choice}>
+            <button type="button" className="text-button" disabled={busy} onClick={() => setState({ phase: "wizard" })}>
+              {t("build.startEmpty")}
+            </button>
+            <p className={styles.note}>{t("build.startEmptyNote")}</p>
+          </div>
+          <p role="status">{busy ? t("build.startSaving") : ""}</p>
+          {state.phase === "failed" ? (
+            <div role="alert" className={styles.choice}>
+              <p>{errorText(locale, state.reason)}</p>
+              <button type="button" className="text-button" onClick={() => void begin(state.plan, state.source)}>
+                {t("build.tryAgain")}
+              </button>
+            </div>
+          ) : null}
+        </section>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -7,7 +7,8 @@ import type { HouseSummary } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
 import { cloudPinId, moveToCloud, newMoveState, verifyMove } from "@/lib/store/moveToCloud";
 import type { MoveState } from "@/lib/store/moveToCloud";
-import { StoreError } from "@/lib/store/types";
+import { errorText } from "@/lib/i18n";
+import { errorReason } from "@/lib/store/cloudStore";
 import { useSession } from "@/lib/useSession";
 import styles from "./auth.module.css";
 
@@ -125,7 +126,8 @@ export function HousesPage() {
           notes.push(t("account.moveKept", { title: summary.title }));
         }
       } catch (e) {
-        const reason = e instanceof StoreError && e.message !== e.code ? e.message : t("account.housesError");
+        // The reader's own sentence for the API's code; never the server's English.
+        const reason = errorText(locale, errorReason(e));
         notes.push(t("account.moveFailed", { title: summary.title, reason }));
       }
     }

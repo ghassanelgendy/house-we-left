@@ -24,3 +24,17 @@
   :global([data-walking="true"]) .title { font-size: var(--step-lead); line-height: 1.1; }
   :global([data-walking="true"]) .header { gap: 2px; margin-block-end: 12px; }
 }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+
+/* The Share tab: the invite links, then the people in the house. */
+.share { display: grid; gap: 48px; }
+.subheading { font-size: var(--step-lead); line-height: 1.15; }
+.saveReason { color: var(--paper-ink); }
+
+/* A sentence, not a name: one size down, so it stays within two lines. */
+.titleProblem { font-size: clamp(2rem, 1.5rem + 1.6vw, 3rem); line-height: 1.02; }
+
+/* With no house to draw, a phone gets the message at the top instead of an empty stage. */
+@media (max-width: 800px) {
+  .emptyStage { display: none; }
+}

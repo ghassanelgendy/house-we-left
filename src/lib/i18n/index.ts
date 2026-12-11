@@ -12,6 +12,8 @@ import { share } from "./dict/share.ts";
 import { describe } from "./dict/describe.ts";
 import { privacy } from "./dict/privacy.ts";
 import { keep } from "./dict/keep.ts";
+import { errors } from "./dict/errors.ts";
+import { isErrorCode } from "../errorCodes.ts";
 
 /**
  * Each feature area owns one file in ./dict with the shape
@@ -21,7 +23,7 @@ import { keep } from "./dict/keep.ts";
 export type Dict = { en: Record<string, string>; ar: Record<string, string> };
 
 const areas: Record<string, Dict> = {
-  common, landing, walk, layers, editor, wizard, pins, build, account, share, describe, privacy, keep,
+  common, landing, walk, layers, editor, wizard, pins, build, account, share, describe, privacy, keep, errors,
 };
 
 export function translate(
@@ -37,6 +39,15 @@ export function translate(
     for (const [k, v] of Object.entries(vars)) text = text.replaceAll(`{${k}}`, String(v));
   }
   return text;
+}
+
+/**
+ * The reader's sentence for a stable error code from the API
+ * (src/lib/errorCodes.ts); a general sentence for anything else, so the
+ * server's English text is never shown as it is.
+ */
+export function errorText(locale: Locale, code: unknown): string {
+  return translate(locale, isErrorCode(code) ? `errors.${code}` : "errors.generic");
 }
 
 export function dirOf(locale: Locale): "ltr" | "rtl" {

@@ -19,9 +19,10 @@ export interface LocalStoreDeps {
 export const INDEX_KEY = "hwl.houses";
 /** Version of the stored record shape. */
 export const RECORD_VERSION = 1;
+/** The same limits as the server (src/lib/server/validate.ts), so any house kept here can be moved into an account. */
 export const MAX_TITLE = 80;
 export const MAX_PIN_TEXT = 1000;
-const MAX_MEMBER_NAME = 60;
+export const MAX_MEMBER_NAME = 60;
 
 const SOURCES: readonly PlanVersion["source"][] = ["ai", "wizard", "manual"];
 const PIN_KINDS: readonly Pin["kind"][] = ["text", "photo", "voice"];
@@ -54,14 +55,27 @@ function optional(v: unknown, type: "string" | "number"): boolean {
   return v === undefined || (typeof v === type && (type === "string" || Number.isFinite(v)));
 }
 
-/** Trimmed and cut to `max` without splitting a character in two. */
-function clip(text: string, max: number): string {
-  let out = "";
-  for (const ch of text.trim()) {
-    if (out.length + ch.length > max) break;
-    out += ch;
+/**
+ * A title or a name as the server keeps it: trimmed, every run of spaces
+ * inside made one space, 1 to `max` characters (counted as code points).
+ * Null when it is empty or too long.
+ */
+export function cleanText(text: unknown, max: number): string | null {
+  if (typeof text !== "string") return null;
+  const cleaned = text.trim().replace(/\s+/g, " ");
+  const length = [...cleaned].length;
+  return length >= 1 && length <= max ? cleaned : null;
+}
+
+function mustClean(text: unknown, max: number, what: "title" | "name"): string {
+  const cleaned = cleanText(text, max);
+  if (cleaned === null) {
+    throw new StoreError(
+      "invalid",
+      what === "title" ? `The house needs a name of 1 to ${max} characters.` : `Your name must be 1 to ${max} characters.`,
+    );
   }
-  return out.trimEnd();
+  return cleaned;
 }
 
 function randomUuid(): string {
@@ -282,13 +296,13 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
         throw new StoreError("invalid", "The house needs a language.");
       }
       if (!oneOf(input.source, SOURCES)) throw new StoreError("invalid", "Unknown plan source.");
+      const title = mustClean(input.title, MAX_TITLE, "title");
+      const displayName = mustClean(input.ownerName, MAX_MEMBER_NAME, "name");
       const at = now().toISOString();
-      const member: Member = {
-        id: uuid(), displayName: clip(String(input.ownerName), MAX_MEMBER_NAME), role: "owner",
-      };
+      const member: Member = { id: uuid(), displayName, role: "owner" };
       const house: House = {
         id: uuid(),
-        title: clip(String(input.title), MAX_TITLE),
+        title,
         locale: input.locale,
         members: [member],
         versions: [{ id: uuid(), memberId: member.id, source: input.source, plan, updatedAt: at }],
@@ -312,7 +326,8 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
 
     async renameHouse(id, title) {
       const house = mustRead(id);
-      write({ ...house, title: clip(String(title), MAX_TITLE), updatedAt: now().toISOString() });
+      const cleaned = mustClean(title, MAX_TITLE, "title");
+      write({ ...house, title: cleaned, updatedAt: now().toISOString() });
     },
 
     async saveVersion(houseId, plan, source) {
@@ -356,7 +371,10 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
         if (media) throw bad("A text pin cannot carry a photo or a recording.");
         if (pin.text.trim() === "") throw bad("A text pin needs some text.");
       } else {
-        if (!media) throw bad(pin.kind === "photo" ? "A photo pin needs a photo." : "A voice pin needs a recording.");
+        // An empty file is refused here as on the server.
+        if (!media || media.size === 0) {
+          throw bad(pin.kind === "photo" ? "A photo pin needs a photo." : "A voice pin needs a recording.");
+        }
         // The same list and the same first-bytes check as the server (media/mediaTypes.ts),
         // so a house kept here can always be moved into an account.
         const mediaType = allowedMediaType(media.type || pin.mediaType || "", pin.kind);

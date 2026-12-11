@@ -27,3 +27,12 @@
 @media (max-width: 800px) {
   .title { font-size: var(--step-lead); min-block-size: 44px; }
 }
+
+/* "Start my version": two ways in, each with a sentence under it. */
+.start { display: grid; gap: 20px; justify-items: start; }
+.choice { display: grid; gap: 4px; justify-items: start; }
+.choice :global(.action) { text-align: start; padding-block: 10px; }
+.wizardHead { display: grid; gap: 4px; justify-items: start; }
+.wizardHead > * { inline-size: 100%; }
+.wizardHead > :global(.text-button) { inline-size: auto; }
+.errorLine { font-weight: 500; }

@@ -204,7 +204,7 @@ test("listHouses shows the house changed last first", async () => {
   const a = await newHouse(store, "A");
   const b = await newHouse(store, "B");
   assert.deepEqual((await store.listHouses()).map((h) => h.title), ["B", "A"]);
-  await store.renameHouse(a.id, `  ${"x".repeat(100)}  `);
+  await store.renameHouse(a.id, `  ${"x".repeat(80)}  `);
   const listed = await store.listHouses();
   assert.deepEqual(listed.map((h) => h.id), [a.id, b.id]);
   assert.equal(listed[0].title, "x".repeat(80));
@@ -476,4 +476,42 @@ test("getStore: local is offline on the server, demo still works, cloud is not t
   assert.equal(code("cloud"), "invalid");
   assert.equal(getStore("demo").mode, "demo");
   assert.equal(getStore("demo"), getStore("demo"));
+});
+
+test("titles and names follow the server's rules: trimmed, inner spaces collapsed, 1 to the limit", async () => {
+  const { store } = kit();
+  const house = await store.createHouse({
+    title: "  Teta's \t  house ", locale: "en", ownerName: " Mona   Saleh ", plan: PLAN, source: "wizard",
+  });
+  assert.equal(house.title, "Teta's house");
+  assert.equal(house.members[0]?.displayName, "Mona Saleh");
+  await store.renameHouse(house.id, "  بيت   تيتا ");
+  assert.equal((await store.getHouse(house.id))?.title, "بيت تيتا");
+
+  const invalid = (e: unknown) => e instanceof StoreError && e.code === "invalid";
+  await assert.rejects(store.renameHouse(house.id, "   "), invalid);
+  await assert.rejects(store.renameHouse(house.id, "x".repeat(81)), invalid);
+  // Counted in characters, not in UTF-16 units: 80 emoji-free astral letters fit.
+  await store.renameHouse(house.id, "𝔸".repeat(80));
+  await assert.rejects(
+    store.createHouse({ title: "", locale: "en", ownerName: "Mona", plan: PLAN, source: "wizard" }), invalid,
+  );
+  await assert.rejects(
+    store.createHouse({ title: "A", locale: "en", ownerName: "y".repeat(61), plan: PLAN, source: "wizard" }), invalid,
+  );
+  assert.equal((await store.getHouse(house.id))?.title, "𝔸".repeat(80));
+});
+
+test("an empty file is refused, as on the server", async () => {
+  const { store } = kit();
+  const house = await newHouse(store);
+  const memberId = house.members[0]?.id ?? "";
+  const pin: NewPin = {
+    roomKey: "hall-aaaa", u: 0.5, v: 0.5, memberId, kind: "photo", text: "", consent: false, mediaType: "image/png",
+  };
+  await assert.rejects(
+    store.addPin(house.id, pin, new Blob([], { type: "image/png" })),
+    (e: unknown) => e instanceof StoreError && e.code === "invalid",
+  );
+  assert.equal((await store.getHouse(house.id))?.pins.length, 0);
 });

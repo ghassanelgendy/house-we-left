@@ -2,7 +2,7 @@
 
 import QRCode from "qrcode";
 import { useCallback, useEffect, useId, useState } from "react";
-import { translate } from "@/lib/i18n";
+import { errorText, translate } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
 import styles from "./share.module.css";
 
@@ -16,7 +16,7 @@ interface InviteSummary {
   state: "live" | "revoked" | "expired" | "full";
 }
 
-type List = { status: "loading" } | { status: "ready"; invites: InviteSummary[] } | { status: "error"; reason: string };
+type List = { status: "loading" } | { status: "ready"; invites: InviteSummary[] } | { status: "error"; code: string | null };
 
 const STATE_KEY: Record<InviteSummary["state"], string> = {
   live: "share.stateLive",
@@ -25,14 +25,15 @@ const STATE_KEY: Record<InviteSummary["state"], string> = {
   full: "share.stateFull",
 };
 
-async function api<T>(url: string, init?: RequestInit): Promise<{ ok: true; data: T } | { ok: false; reason: string | null }> {
+/** One call to the API; a failure brings the route's stable `code` (null when there was no answer). */
+async function api<T>(url: string, init?: RequestInit): Promise<{ ok: true; data: T } | { ok: false; code: string | null }> {
   try {
-    const response = await fetch(url, { cache: "no-store", ...init });
-    const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000), ...init });
+    const data = (await response.json().catch(() => null)) as (T & { code?: string }) | null;
     if (response.ok && data) return { ok: true, data };
-    return { ok: false, reason: data?.error ?? null };
+    return { ok: false, code: data?.code ?? (response.status >= 500 ? "unavailable" : null) };
   } catch {
-    return { ok: false, reason: null };
+    return { ok: false, code: "unavailable" };
   }
 }
 
@@ -61,14 +62,15 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
     let live = true;
     void api<{ invites: InviteSummary[] }>(`/api/invites?house=${encodeURIComponent(houseId)}`).then((got) => {
       if (!live) return;
-      setList(got.ok ? { status: "ready", invites: got.data.invites } : { status: "error", reason: got.reason ?? "" });
+      setList(got.ok ? { status: "ready", invites: got.data.invites } : { status: "error", code: got.code });
     });
     return () => {
       live = false;
     };
   }, [houseId, attempt]);
 
-  const unavailable = t("share.unavailable");
+  /** The reader's own sentence for why a call failed; never the server's English. */
+  const why = (code: string | null) => errorText(locale, code);
 
   async function create() {
     setBusy("create");
@@ -81,7 +83,7 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
     });
     setBusy(null);
     if (!got.ok) {
-      setError(t("share.error", { reason: got.reason ?? unavailable }));
+      setError(t("share.error", { reason: why(got.code) }));
       return;
     }
     // Built from the page's own origin, so it is the address the family will open.
@@ -102,7 +104,7 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
     const got = await api<{ invite: InviteSummary }>(`/api/invites/${encodeURIComponent(id)}`, { method: "DELETE" });
     setBusy(null);
     if (!got.ok) {
-      setError(t("share.error", { reason: got.reason ?? unavailable }));
+      setError(t("share.error", { reason: why(got.code) }));
       return;
     }
     setList((old) => (old.status === "ready"
@@ -156,7 +158,7 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
       {list.status === "loading" ? <p role="status">{t("share.loading")}</p> : null}
       {list.status === "error" ? (
         <div role="alert" className={styles.row}>
-          <p>{list.reason || unavailable}</p>
+          <p>{why(list.code)}</p>
           <button type="button" className="text-button" onClick={() => { setList({ status: "loading" }); setAttempt((n) => n + 1); }}>
             {t("account.retry")}
           </button>

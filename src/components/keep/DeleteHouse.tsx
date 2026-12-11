@@ -51,6 +51,7 @@ export function DeleteHouse({ house, store }: { house: House; store: HouseStore 
     setState({ kind: "deleting" });
     try {
       await store.deleteHouse(house.id);
+      // Where the visitor's other houses are listed: a question of where the house lived, which only the mode answers.
       router.push(store.mode === "cloud" ? "/houses" : "/build");
     } catch (e) {
       const reason =
