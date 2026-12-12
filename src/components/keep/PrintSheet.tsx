@@ -7,7 +7,7 @@ import type { Localize } from "@/components/house/names";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { memoriesKey } from "@/components/plan/PlanView";
 import { planToSvg } from "@/lib/plan/svg";
-import type { House, Locale } from "@/lib/plan/types";
+import type { House, Locale, Pin } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
 import { printedVersion } from "./bundle";
 import styles from "./keep.module.css";
@@ -129,6 +129,12 @@ function Sheet({ house, memberId, locale, share, qrSvg, localize }: SheetProps) 
       key: room.key,
       name: names.room(room),
       line: people.length > 0 ? `${count}${locale === "ar" ? "، " : ", "}${t("keep.fromNames", { names: listNames(locale, people) })}` : count,
+      pins: pins.map((pin) => ({
+        id: pin.id,
+        author: names.member(pin.memberId),
+        kind: pin.kind,
+        text: names.pinText(pin).trim(),
+      })),
     };
   });
 
@@ -151,9 +157,30 @@ function Sheet({ house, memberId, locale, share, qrSvg, localize }: SheetProps) 
         <h2 id="print-rooms" className={styles.sheetHeading}>{t("keep.roomsTitle")}</h2>
         <ul className={styles.roomList}>
           {rooms.map((room) => (
-            <li key={room.key}>
-              <span className={styles.roomName} dir="auto">{room.name}</span>
-              <span className={styles.roomLine}>{room.line}</span>
+            <li key={room.key} className={styles.roomItem}>
+              <div className={styles.roomHead}>
+                <span className={styles.roomName} dir="auto">{room.name}</span>
+                <span className={styles.roomLine}>{room.line}</span>
+              </div>
+              {room.pins.length > 0 ? (
+                <ul className={styles.pinList}>
+                  {room.pins.map((pin) => (
+                    <li key={pin.id} className={styles.pinItem}>
+                      <p className={styles.pinMeta}>
+                        <PinIcon kind={pin.kind} />
+                        <span>
+                          <bdi>{pin.author}</bdi>
+                          {" · "}
+                          {t(kindKey(pin.kind))}
+                        </span>
+                      </p>
+                      {pin.text !== "" ? (
+                        <p className={styles.pinText} dir="auto">{pin.text}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -173,5 +200,36 @@ function Sheet({ house, memberId, locale, share, qrSvg, localize }: SheetProps) 
         <p className={styles.madeWith}>{t("keep.madeWith")}</p>
       </footer>
     </article>
+  );
+}
+
+
+function kindKey(kind: Pin["kind"]): string {
+  if (kind === "voice") return "walk.kindVoice";
+  return kind === "photo" ? "walk.kindPhoto" : "walk.kindText";
+}
+
+function PinIcon({ kind }: { kind: Pin["kind"] }) {
+  if (kind === "voice") {
+    return (
+      <svg className={styles.pinIcon} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+        <rect x="5.5" y="2" width="5" height="8" rx="2.5" />
+        <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "photo") {
+    return (
+      <svg className={styles.pinIcon} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+        <rect x="2" y="3.5" width="12" height="9.5" rx="1.5" />
+        <circle cx="5.75" cy="7" r="1.1" />
+        <path d="M3 11.5l3.2-3 2.3 2.2 2-1.8 2.5 2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className={styles.pinIcon} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <path d="M3 4h10M3 8h10M3 12h6.5" strokeLinecap="round" />
+    </svg>
   );
 }

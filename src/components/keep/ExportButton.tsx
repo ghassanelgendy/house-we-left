@@ -6,7 +6,7 @@ import type { House } from "@/lib/plan/types";
 import type { HouseStore } from "@/lib/store/types";
 import { crc32Chunked, createZipParts } from "@/lib/zip";
 import type { ZipEntry } from "@/lib/zip";
-import { mediaPath, pinsWithMedia, planFiles, readmeText, zipName } from "./bundle";
+import { MEDIA_CONCURRENCY, mapBounded, mediaPath, memoriesText, pinsWithMedia, planFiles, readmeText, zipName } from "./bundle";
 import styles from "./keep.module.css";
 
 type Status =
@@ -89,7 +89,7 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
       const encoder = new TextEncoder();
       const plans = planFiles(house);
       const media = pinsWithMedia(house);
-      const total = media.length + plans.length + 2;
+      const total = media.length + plans.length + 3;
       let n = 0;
       const step = () => setStatus({ kind: "packing", n: ++n, total });
 
@@ -97,23 +97,35 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
       let bytes = 0;
       step();
       files.push({ name: "house.json", data: encoder.encode(JSON.stringify(house, null, 2) + "\n"), date: now });
+      step();
+      files.push({ name: "memories.txt", data: encoder.encode(memoriesText(house)), date: now });
       for (const plan of plans) {
         step();
         files.push({ name: plan.name, data: encoder.encode(plan.text), date: now });
       }
-      const missing: string[] = [];
-      for (const pin of media) {
-        step();
+      const fetched = await mapBounded(media, MEDIA_CONCURRENCY, async (pin) => {
         const path = mediaPath(pin);
         const data = await fetchMedia(store, house.id, pin.mediaKey as string);
         if (!data) {
-          missing.push(path);
-          continue;
+          step();
+          return { path, entry: null };
         }
         // Checked a chunk at a time, with pauses, so the page keeps answering.
         const crc = await crc32Chunked(data);
-        bytes += data.length;
-        files.push({ name: path, data, date: new Date(pin.createdAt), crc });
+        step();
+        return {
+          path,
+          entry: { name: path, data, date: new Date(pin.createdAt), crc } satisfies ZipEntry,
+        };
+      });
+      const missing: string[] = [];
+      for (const item of fetched) {
+        if (!item.entry) {
+          missing.push(item.path);
+        } else {
+          bytes += item.entry.data.length;
+          files.push(item.entry);
+        }
       }
       step();
       files.push({

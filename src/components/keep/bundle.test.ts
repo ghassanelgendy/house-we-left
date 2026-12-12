@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { demoHouse } from "../../demo/house.ts";
 import type { House } from "../../lib/plan/types.ts";
 import {
-  mediaExtension, mediaPath, pinsWithMedia, planFiles, printHref, printedVersion, readmeText, safeFileName, validShareUrl, zipName,
+  mapBounded, mediaExtension, mediaPath, memoriesText, pinsWithMedia, planFiles, printHref, printedVersion, readmeText, safeFileName, validShareUrl, zipName,
 } from "./bundle.ts";
 
 test("file names drop path and reserved characters and keep Arabic", () => {
@@ -63,4 +63,34 @@ test("print links and share links", () => {
   assert.equal(validShareUrl("https://evil.example/join/abc", origin), null);
   assert.equal(validShareUrl("javascript:alert(1)", origin), null);
   assert.equal(validShareUrl("", origin), null);
+});
+
+
+test("memoriesText groups memories by room with author names and timestamps", () => {
+  const txt = memoriesText(demoHouse);
+  assert.ok(txt.includes("Teta Aida's house — Memories"));
+  assert.ok(txt.includes("== Kitchen =="));
+  assert.ok(txt.includes("- Teta Aida · Voice note · 2026-01-16 10:55 UTC"));
+  assert.ok(txt.includes("I ground the cardamom myself"));
+  assert.ok(txt.includes("- Mona · Written memory · 2026-01-11 19:02 UTC"));
+  assert.ok(txt.includes("The small table against the wall was mine after school."));
+
+  const emptyTxt = memoriesText({ ...demoHouse, pins: [] });
+  assert.ok(emptyTxt.includes("No memories have been added yet."));
+});
+
+test("mapBounded respects concurrency limit and preserves item order", async () => {
+  let active = 0;
+  let maxActive = 0;
+  const items = [1, 2, 3, 4, 5, 6, 7];
+  const out = await mapBounded(items, 3, async (item) => {
+    active++;
+    maxActive = Math.max(maxActive, active);
+    await new Promise((r) => setTimeout(r, (8 - item) * 2));
+    active--;
+    return item * 10;
+  });
+  assert.ok(maxActive <= 3 && maxActive > 1);
+  assert.deepEqual(out, [10, 20, 30, 40, 50, 60, 70]);
+  assert.deepEqual(await mapBounded([], 4, async (x) => x), []);
 });

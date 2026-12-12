@@ -78,6 +78,7 @@ export function readmeText(house: House, plans: string[], missing: string[], dat
     const t = (key: string, vars?: Record<string, string | number>) => translate(locale, `keep.${key}`, vars);
     lines.push(t("readmeTitle", { title: house.title, date: day }), "");
     lines.push(`- ${t("readmeHouse")}`);
+    lines.push(`- ${t("readmeMemories")}`);
     lines.push(`- ${t("readmePlans")}`);
     for (const plan of plans) lines.push(`    ${plan}`);
     lines.push(`- ${t("readmeMedia")}`);
@@ -121,4 +122,85 @@ export function validShareUrl(raw: string | undefined | null, origin: string): s
   } catch {
     return null;
   }
+}
+
+
+export const MEDIA_CONCURRENCY = 4;
+
+/** Runs `work` over `items` with at most `limit` promises in flight, preserving order. */
+export async function mapBounded<T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await work(items[i]!, i);
+    }
+  };
+  const count = Math.min(Math.max(1, limit), items.length);
+  await Promise.all(Array.from({ length: count }, worker));
+  return results;
+}
+
+function formatTimestamp(iso: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return iso;
+  return new Date(ms).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+}
+
+/** Human-readable memories.txt grouping all memories by room with author names and timestamps. */
+export function memoriesText(house: House): string {
+  const locale = house.locale;
+  const lines: string[] = [translate(locale, "keep.memoriesTitle", { title: house.title }), ""];
+  if (house.pins.length === 0) {
+    lines.push(translate(locale, "keep.memoriesEmpty"));
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  const roomNames = new Map<string, string>();
+  const roomOrder: string[] = [];
+  for (const version of house.versions) {
+    for (const room of version.plan.rooms) {
+      if (!roomNames.has(room.key)) {
+        roomNames.set(room.key, room.name);
+        roomOrder.push(room.key);
+      }
+    }
+  }
+
+  const byRoom = new Map<string, Pin[]>();
+  for (const pin of house.pins) {
+    let list = byRoom.get(pin.roomKey);
+    if (!list) {
+      list = [];
+      byRoom.set(pin.roomKey, list);
+      if (!roomNames.has(pin.roomKey)) {
+        roomNames.set(pin.roomKey, pin.roomKey);
+        roomOrder.push(pin.roomKey);
+      }
+    }
+    list.push(pin);
+  }
+
+  for (const roomKey of roomOrder) {
+    const pins = byRoom.get(roomKey);
+    if (!pins || pins.length === 0) continue;
+    lines.push(`== ${roomNames.get(roomKey) ?? roomKey} ==`);
+    for (const pin of pins) {
+      const author = house.members.find((m) => m.id === pin.memberId)?.displayName ?? pin.memberId;
+      const kindKey = pin.kind === "voice" ? "walk.kindVoice" : pin.kind === "photo" ? "walk.kindPhoto" : "walk.kindText";
+      const kind = translate(locale, kindKey);
+      lines.push(`- ${author} · ${kind} · ${formatTimestamp(pin.createdAt)}`);
+      const text = pin.text.trim();
+      if (text !== "") lines.push(`  ${text}`);
+    }
+    lines.push("");
+  }
+
+  return lines.join("\r\n").trimEnd() + "\r\n";
 }

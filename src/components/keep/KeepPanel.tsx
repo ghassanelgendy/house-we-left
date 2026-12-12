@@ -34,8 +34,10 @@ export function KeepPanel({ house, store, locale, memberId, localize, header, pa
   const t = useT();
   const names = useNames(house, locale, localize);
   const shareId = useId();
+  const versionId = useId();
   const [share, setShare] = useState("");
-  const version = printedVersion(house, memberId);
+  const [selectedMember, setSelectedMember] = useState<string | null>(null);
+  const version = printedVersion(house, selectedMember ?? memberId);
   const me = house.members.find((m) => m.id === memberId);
   // The store says who the visitor is: in this browser always the owner, in an account the owner or a relative.
   const canDelete = !store.readOnly && me?.role === "owner";
@@ -59,6 +61,23 @@ export function KeepPanel({ house, store, locale, memberId, localize, header, pa
           <section className={styles.block} aria-labelledby="keep-print">
             <h2 id="keep-print" className={styles.heading}>{t("keep.printTitle")}</h2>
             <p>{t("keep.printBody")}</p>
+            {house.versions.length > 1 ? (
+              <div className={styles.field}>
+                <label htmlFor={versionId}>{t("keep.versionLabel")}</label>
+                <select
+                  id={versionId}
+                  className="field"
+                  value={version?.memberId ?? ""}
+                  onChange={(e) => setSelectedMember(e.target.value)}
+                >
+                  {house.versions.map((v) => (
+                    <option key={v.id} value={v.memberId}>
+                      {names.member(v.memberId)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             {askForShare ? (
               <div className={styles.field}>
                 <label htmlFor={shareId}>{t("keep.shareLabel")}</label>
