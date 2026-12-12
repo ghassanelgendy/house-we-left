@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import type { WalkAudio } from "@/components/walk/useWalkAudio";
 import { translate } from "@/lib/i18n";
 import { formatDuration } from "@/lib/media/recordingType";
@@ -143,7 +144,24 @@ export function PinList({
               <p className={styles.note} role="status">{t("walk.audioError")}</p>
             ) : null}
             {pin.kind === "voice" && found?.status === "missing" ? (
-              <p className={styles.note}>{t("walk.pending")}</p>
+              <div
+                className={styles.voiceCard}
+                style={{ "--speaker-color": memberColor(house, pin.memberId) } as CSSProperties}
+              >
+                <div className={styles.voiceCardHeader}>
+                  <svg className={styles.voiceCardIcon} viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="6" y="2" width="4" height="7" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                    <path d="M4 7.5a4 4 0 0 0 8 0M8 11.5V14M6 14h4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                  <span className={styles.voiceCardSpeaker}>
+                    <bdi>{author}</bdi>
+                  </span>
+                  {pin.durationSec ? (
+                    <span className={styles.time}>{formatDuration(pin.durationSec)}</span>
+                  ) : null}
+                </div>
+                <p className={styles.voiceCardNote}>{t("walk.pending")}</p>
+              </div>
             ) : null}
 
             {mayDelete(pin) && !asking ? (

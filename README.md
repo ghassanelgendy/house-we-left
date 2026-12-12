@@ -60,7 +60,7 @@ route handlers (/api/*): origin check, session or guest cookie, caps
    |
    +--> Amplify Gen 3 Postgres, row level security on every table
    +--> Amazon S3 (photos, recordings) or the database's media table
-   +--> Amazon Bedrock, Amazon Nova Lite (describe; switched off)
+   +--> Amazon Bedrock, Amazon Nova Lite amazon.nova-lite-v1:0 (describe; verified for EN & AR)
 ```
 
 Every screen reads a house through one interface with three
@@ -76,16 +76,16 @@ every plan rule is testable without a browser.
 | Postgres + RLS + migrations | Houses, versions, pins and members; every table has row level security, changes go through `migrations/`. |
 | Email sign-in | Accounts for people who share a house; invited relatives join as guests. |
 | S3 integration | Private storage for photos and recordings when a bucket is attached (otherwise a database table), served only through the app. |
-| Bedrock integration + `var set` | "Describe your house" (see below); `DESCRIBE_ENABLED` switches it on. |
+| Bedrock integration + `var set` | "Describe your house" via `amazon.nova-lite-v1:0` (verified for EN & AR); `DESCRIBE_ENABLED` switches it on. |
 | The AWS Amplify skill (AWS Agent Toolkit) | Used throughout the build for every Amplify decision; logged in [docs/build-log.md](docs/build-log.md). |
 
 ### Describe your house
 
-The feature is built and switched off. A signed-in person types how the
-house looked from the front door; Amazon Nova Lite lists the rooms and how
-they relate, and our own code places them, so rooms never overlap. The
-example's "How it started" room list was written by hand in the model's
-format; no model call produced it. How to switch it on:
+A signed-in person types how the house looked from the front door; Amazon
+Bedrock `amazon.nova-lite-v1:0` (verified for English and Arabic) lists the
+rooms and how they relate, and our own code places them, so rooms never
+overlap. The example at `/demo` uses recorded model output for its "How it
+started" room list. How to configure `DESCRIBE_ENABLED`:
 [docs/deploy.md](docs/deploy.md#describe-your-house-optional).
 
 ## Run it

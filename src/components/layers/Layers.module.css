@@ -4,8 +4,10 @@
 .block { display: grid; gap: 14px; }
 .heading { font-size: var(--step-lead); line-height: 1.1; text-align: start; }
 
+.legendWrap { display: grid; gap: 4px; }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; }
-.member { display: flex; align-items: center; gap: 12px; min-block-size: 48px; }
+.legendActions { display: flex; justify-content: flex-start; }
+.member { display: flex; align-items: center; gap: 10px; min-block-size: 48px; }
 .chip { flex: none; inline-size: 20px; block-size: 20px; fill: var(--bg); }
 
 .name, .nameOn {
@@ -17,6 +19,8 @@
 
 .state { flex: none; color: var(--paper-muted); }
 .toggle { flex: none; min-inline-size: 44px; text-align: end; }
+.compare { flex: none; white-space: nowrap; color: var(--paper-muted); }
+.compare[aria-pressed="true"] { color: var(--paper-ink); font-weight: 500; text-decoration: none; }
 .toggle[aria-pressed="false"] { color: var(--paper-muted); }
 
 .missing { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
@@ -24,6 +28,7 @@
 
 .room { display: grid; gap: 10px; }
 .count { font-size: var(--step-lead); line-height: 1.25; text-align: start; }
+.summary { color: var(--paper-muted); font-variant-numeric: tabular-nums; }
 .hint { color: var(--paper-muted); }
 
 .questions { display: grid; gap: 14px; }

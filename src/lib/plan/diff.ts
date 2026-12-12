@@ -267,3 +267,48 @@ export function questionsFromDiff(
     text: translate(locale, c.template, c.vars),
   }));
 }
+
+export type RoomSpatialSummary = {
+  /** Number of visible plans considered. */
+  visibleCount: number;
+  /** Number of visible plans that include this room. */
+  drawnCount: number;
+  /** Number of visible plans that agree with the reference placement. */
+  agreeCount: number;
+  /** Number of visible plans that place this room differently. */
+  differCount: number;
+  /** Number of visible plans that do not draw this room. */
+  missingCount: number;
+  /** Max Euclidean distance between any two drawn room centres (grid units, rounded to 1 decimal). */
+  centreSpread: number;
+};
+
+/**
+ * Grounded spatial disagreement summary for one room across the currently
+ * visible aligned plans.
+ */
+export function roomSpatialSummary(plans: Plan[], roomKey: string): RoomSpatialSummary {
+  const rects = plans.map((p) => roomOf(p, roomKey)).filter((r): r is Room => r !== undefined);
+  const stand = stances(plans, roomKey);
+  const agreeCount = stand.filter((s) => s === "agrees").length;
+  const differCount = stand.filter((s) => s === "differs").length;
+  const missingCount = stand.filter((s) => s === "absent").length;
+  let maxDist = 0;
+  for (let i = 0; i < rects.length; i++) {
+    const ci = centre(rects[i]);
+    for (let j = i + 1; j < rects.length; j++) {
+      const cj = centre(rects[j]);
+      const d = Math.hypot(ci.x - cj.x, ci.y - cj.y);
+      if (d > maxDist) maxDist = d;
+    }
+  }
+  const centreSpread = Math.round(maxDist * 10) / 10;
+  return {
+    visibleCount: plans.length,
+    drawnCount: rects.length,
+    agreeCount,
+    differCount,
+    missingCount,
+    centreSpread,
+  };
+}

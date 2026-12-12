@@ -36,6 +36,13 @@ export const layers: Dict = {
     questionsNone: "The versions agree. There is nothing left to ask.",
     showRoom: "Show it on the plan",
     showRoomAria: "Show “{room}” on the plan",
+    comparePair: "Compare 2",
+    comparePairAria: "Compare {front} and {name} only",
+    showAll: "Show all",
+    showAllAria: "Show all family outlines",
+    summaryAligned: "Visible layers ({visible}): exact match (0 units spread).",
+    summarySpread: "Visible layers ({visible}): {differ} placed elsewhere, {spread} units spread.",
+    summarySingle: "Visible layers ({visible}): only {drawn} drew this room.",
   },
   // Room names are free text of unknown gender, so the Arabic refers back to
   // the room as "هذا المكان" and avoids verbs that agree with the members.
@@ -70,5 +77,12 @@ export const layers: Dict = {
     questionsNone: "النُسخ متفقة. لم يبقَ ما نسأل عنه.",
     showRoom: "اعرضها على المخطط",
     showRoomAria: "اعرض «{room}» على المخطط",
+    comparePair: "مقارنة ٢",
+    comparePairAria: "مقارنة نسخة {front} ونسخة {name} فقط",
+    showAll: "إظهار الكل",
+    showAllAria: "إظهار جميع خطوط العائلة",
+    summaryAligned: "الطبقات الظاهرة ({visible}): تطابق تام (تباعد 0 وحدات).",
+    summarySpread: "الطبقات الظاهرة ({visible}): {differ} في موضع مختلف، بتباعد {spread} وحدة.",
+    summarySingle: "الطبقات الظاهرة ({visible}): {drawn} فقط رسم هذه الغرفة.",
   },
 };

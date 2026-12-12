@@ -22,6 +22,20 @@
 }
 :global([dir="rtl"]) .played { transform-origin: 100% 50%; }
 
+.voiceCard {
+  display: grid;
+  gap: 6px;
+  inline-size: 100%;
+  padding: 12px 14px;
+  border: 1px dashed #c9c8bf;
+  border-inline-start: 3px solid var(--speaker-color, var(--paper-muted));
+  background: rgba(201, 200, 191, 0.14);
+}
+.voiceCardHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.voiceCardIcon { flex: none; inline-size: 16px; block-size: 16px; color: var(--paper-muted); }
+.voiceCardSpeaker { font-weight: 500; flex: 1 1 auto; min-inline-size: 0; }
+.voiceCardNote { color: var(--paper-muted); }
+
 .delete { color: var(--paper-muted); padding-block: 10px; }
 .confirm { display: grid; gap: 8px; justify-items: start; inline-size: 100%; }
 .confirm > p { font-weight: 500; }

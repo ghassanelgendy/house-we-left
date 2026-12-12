@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { alignPlan, flipPlan } from "./align.ts";
 import {
-  agreement, alignedVersions, diffPlans, mostContested, questionsFromDiff, stances,
+  agreement, alignedVersions, diffPlans, mostContested, questionsFromDiff, roomSpatialSummary, stances,
 } from "./diff.ts";
 import { validatePlan } from "./graph.ts";
 import type { House, Member, Plan, PlanVersion, Room, RoomKind } from "./types.ts";
@@ -233,4 +233,48 @@ test("questionsFromDiff has nothing to ask when versions match or stand alone", 
   assert.deepEqual(questionsFromDiff(houseOf([base, base], ["Mona", "Karim"]), "en"), []);
   assert.deepEqual(questionsFromDiff(houseOf([base], ["Mona"]), "en"), []);
   assert.deepEqual(questionsFromDiff(houseOf([], []), "ar"), []);
+});
+
+test("roomSpatialSummary computes grounded disagreement and centre spread across visible plans", () => {
+  const moved = variant({ kitchen: kitchenAhead });
+  const without = variant({ kitchen: null });
+
+  assert.deepEqual(roomSpatialSummary([base, base], "kitchen"), {
+    visibleCount: 2,
+    drawnCount: 2,
+    agreeCount: 2,
+    differCount: 0,
+    missingCount: 0,
+    centreSpread: 0,
+  });
+
+  // kitchenAhead is shifted by -4 on y, so centreSpread is 4 units.
+  assert.deepEqual(roomSpatialSummary([base, moved, base, without], "kitchen"), {
+    visibleCount: 4,
+    drawnCount: 3,
+    agreeCount: 2,
+    differCount: 1,
+    missingCount: 1,
+    centreSpread: 4,
+  });
+
+  // Only one plan draws the room.
+  assert.deepEqual(roomSpatialSummary([base, without], "kitchen"), {
+    visibleCount: 2,
+    drawnCount: 1,
+    agreeCount: 1,
+    differCount: 0,
+    missingCount: 1,
+    centreSpread: 0,
+  });
+
+  // Empty plans list.
+  assert.deepEqual(roomSpatialSummary([], "kitchen"), {
+    visibleCount: 0,
+    drawnCount: 0,
+    agreeCount: 0,
+    differCount: 0,
+    missingCount: 0,
+    centreSpread: 0,
+  });
 });

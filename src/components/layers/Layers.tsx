@@ -7,7 +7,7 @@ import type { Localize, PanelProps } from "@/components/house/names";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
 import { memberColor } from "@/lib/plan/colors";
-import { agreement, alignedVersions, mostContested, stances } from "@/lib/plan/diff";
+import { agreement, alignedVersions, mostContested, roomSpatialSummary, stances } from "@/lib/plan/diff";
 import type { House, Locale, Plan, Room } from "@/lib/plan/types";
 import { LayerLegend } from "./LayerLegend";
 import { Questions } from "./Questions";
@@ -99,8 +99,34 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
     return { ghost, extraRooms, missing };
   }, [front, versions, hiddenIds, house, names, t]);
 
+  const bringFront = (id: string) => {
+    setFrontId(id);
+    setHiddenIds((ids) => ids.filter((x) => x !== id));
+  };
+
   const toggle = (memberId: string) =>
     setHiddenIds((ids) => (ids.includes(memberId) ? ids.filter((id) => id !== memberId) : [...ids, memberId]));
+
+  const isolatePair = (otherId: string) => {
+    if (!frontId) return;
+    const alreadyIsolated =
+      !hiddenIds.includes(otherId) &&
+      versions.every((v) => v.memberId === frontId || v.memberId === otherId || hiddenIds.includes(v.memberId));
+    if (alreadyIsolated) {
+      setHiddenIds([]);
+    } else {
+      setHiddenIds(versions.filter((v) => v.memberId !== frontId && v.memberId !== otherId).map((v) => v.memberId));
+    }
+  };
+
+  const visiblePlans = useMemo(
+    () => versions.filter((v) => v.memberId === frontId || !hiddenIds.includes(v.memberId)).map((v) => v.plan),
+    [versions, frontId, hiddenIds],
+  );
+  const summary = useMemo(
+    () => (selectedKey !== null ? roomSpatialSummary(visiblePlans, selectedKey) : null),
+    [visiblePlans, selectedKey],
+  );
 
   const selected = selectedKey !== null ? agreement(plans, selectedKey) : null;
   const stand = selectedKey !== null ? stances(plans, selectedKey) : [];
@@ -155,8 +181,10 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
                   memberIds={versions.map((v) => v.memberId)}
                   frontId={frontId}
                   hiddenIds={hiddenIds}
-                  onFront={setFrontId}
+                  onFront={bringFront}
                   onToggle={toggle}
+                  onIsolatePair={isolatePair}
+                  onShowAll={() => setHiddenIds([])}
                   memberName={names.member}
                 />
                 {missing.length > 0 ? (
@@ -194,6 +222,19 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
                             room: isolate(names.roomByKey(selectedKey)),
                           })}
                         </p>
+                        {summary && summary.visibleCount >= 2 && summary.drawnCount >= 1 ? (
+                          <p className={styles.summary}>
+                            {summary.drawnCount < 2
+                              ? t("layers.summarySingle", { visible: summary.visibleCount, drawn: summary.drawnCount })
+                              : summary.centreSpread === 0 && summary.differCount === 0
+                                ? t("layers.summaryAligned", { visible: summary.visibleCount })
+                                : t("layers.summarySpread", {
+                                    visible: summary.visibleCount,
+                                    differ: summary.differCount,
+                                    spread: summary.centreSpread,
+                                  })}
+                          </p>
+                        ) : null}
                         {selected.reference ? <p className={styles.hint}>{t("layers.outlineHint")}</p> : null}
                         {(["agrees", "differs", "absent"] as const).map((stance) => {
                           const people = who(stance);
