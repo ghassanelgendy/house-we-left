@@ -75,6 +75,8 @@ button { font: inherit; color: inherit; }
   .split-column { padding-inline: max(var(--margin), calc((100% - 46ch) / 2)); }
   /* A stage with nothing drawn on it yet gives its height to the questions underneath. */
   .split-stage:has(.stage-empty) { height: 24svh; }
+  /* When the user is typing or interacting in the column below, shrink the stage so forms have breathing room. */
+  .split:has(.split-column:focus-within) .split-stage { height: 24svh; }
 }
 
 /* Form pieces shared by the editor, the wizard and the build screens. */

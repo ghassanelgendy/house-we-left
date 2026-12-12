@@ -6,6 +6,7 @@ import { isolate, listNames, useNames } from "@/components/house/names";
 import type { Localize, PanelProps } from "@/components/house/names";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
+import type { RoomTone } from "@/components/plan/PlanView";
 import { memberColor } from "@/lib/plan/colors";
 import { agreement, alignedVersions, mostContested, roomSpatialSummary, stances } from "@/lib/plan/diff";
 import type { House, Locale, Plan, Room } from "@/lib/plan/types";
@@ -127,6 +128,17 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
     () => (selectedKey !== null ? roomSpatialSummary(visiblePlans, selectedKey) : null),
     [visiblePlans, selectedKey],
   );
+  const roomTones = useMemo(() => {
+    const map = new Map<string, RoomTone>();
+    if (!front || visiblePlans.length < 2) return map;
+    for (const room of front.plan.rooms) {
+      const s = roomSpatialSummary(visiblePlans, room.key);
+      if (s.drawnCount <= 1) map.set(room.key, "solo");
+      else if (s.differCount === 0 && s.centreSpread === 0 && s.missingCount === 0) map.set(room.key, "agreed");
+      else map.set(room.key, "contested");
+    }
+    return map;
+  }, [front, visiblePlans]);
 
   const selected = selectedKey !== null ? agreement(plans, selectedKey) : null;
   const stand = selectedKey !== null ? stances(plans, selectedKey) : [];
@@ -150,6 +162,7 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
                 : null
             }
             selectedKey={selectedKey}
+            roomTone={(key) => roomTones.get(key)}
             onRoomTap={setSelectedKey}
             locale={locale}
             roomLabel={names.room}
@@ -187,6 +200,22 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
                   onShowAll={() => setHiddenIds([])}
                   memberName={names.member}
                 />
+                {visiblePlans.length >= 2 ? (
+                  <p className={styles.toneLegend}>
+                    <span className={styles.toneItem}>
+                      <span className={`${styles.toneSwatch} ${styles.toneAgreed}`} aria-hidden="true" />
+                      {t("layers.toneAgreed")}
+                    </span>
+                    <span className={styles.toneItem}>
+                      <span className={`${styles.toneSwatch} ${styles.toneContested}`} aria-hidden="true" />
+                      {t("layers.toneContested")}
+                    </span>
+                    <span className={styles.toneItem}>
+                      <span className={`${styles.toneSwatch} ${styles.toneSolo}`} aria-hidden="true" />
+                      {t("layers.toneSolo")}
+                    </span>
+                  </p>
+                ) : null}
                 {missing.length > 0 ? (
                   <p className={styles.missing}>
                     <span>{t("layers.notInFront", { name: isolate(frontName) })}</span>

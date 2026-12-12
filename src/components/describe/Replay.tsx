@@ -43,15 +43,26 @@ export function Replay({ description, graph, speaker, locale, children, panel }:
   const t = useT();
   const placement = useMemo(() => placeRooms(graph), [graph]);
   const keys = useMemo(() => placement.plan.rooms.map((r) => r.key), [placement]);
-  /** How many rooms are showing; null until the button is pressed. */
-  const [shown, setShown] = useState<number | null>(null);
+  /** How many rooms are showing; auto-plays from 0 on mount. */
+  const [shown, setShown] = useState<number>(0);
   const timers = useRef<number[]>([]);
 
   const clearTimers = useCallback(() => {
     for (const id of timers.current) window.clearTimeout(id);
     timers.current = [];
   }, []);
-  useEffect(() => clearTimers, [clearTimers]);
+
+  useEffect(() => {
+    clearTimers();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      timers.current.push(window.setTimeout(() => setShown(keys.length), 0));
+    } else {
+      keys.forEach((_, i) => {
+        timers.current.push(window.setTimeout(() => setShown(i + 1), 80 + i * STAGGER_MS));
+      });
+    }
+    return clearTimers;
+  }, [clearTimers, keys]);
 
   const draw = () => {
     clearTimers();
@@ -73,21 +84,17 @@ export function Replay({ description, graph, speaker, locale, children, panel }:
       ? t(`describe.con_${rel.connects}`, { relation })
       : relation;
   };
-  const done = shown !== null && shown >= keys.length;
+  const done = shown >= keys.length;
 
   return (
     <div className="split">
       <div className="split-stage">
-        {shown === null ? (
-          <p className={`stage-empty ${styles.empty}`}>{t("describe.stageEmpty")}</p>
-        ) : (
-          <PlanView
-            plan={placement.plan}
-            locale={locale}
-            roomOpacity={(key) => (keys.indexOf(key) < shown ? 1 : 0)}
-            fadeMs={FADE_MS}
-          />
-        )}
+        <PlanView
+          plan={placement.plan}
+          locale={locale}
+          roomOpacity={(key) => (keys.indexOf(key) < shown ? 1 : 0)}
+          fadeMs={FADE_MS}
+        />
       </div>
 
       <div className="split-column">
@@ -99,7 +106,7 @@ export function Replay({ description, graph, speaker, locale, children, panel }:
             <p>{t("describe.intro", { name: isolate(speaker) })}</p>
             <p>
               <button type="button" className="action" onClick={draw}>
-                {t(shown === null ? "describe.draw" : "describe.again")}
+                {t("describe.again")}
               </button>
             </p>
             <p role="status" className={styles.status}>
@@ -118,8 +125,7 @@ export function Replay({ description, graph, speaker, locale, children, panel }:
             <p>{t("describe.guess")}</p>
           </section>
 
-          {shown !== null ? (
-            <section className={styles.block}>
+          <section className={styles.block}>
               <h2 className={styles.heading}>{t("describe.roomsTitle")}</h2>
               <ul className={styles.rooms}>
                 {graph.rooms.map((room) => {
@@ -152,8 +158,7 @@ export function Replay({ description, graph, speaker, locale, children, panel }:
                   </ul>
                 </>
               ) : null}
-            </section>
-          ) : null}
+          </section>
         </div>
       </div>
     </div>

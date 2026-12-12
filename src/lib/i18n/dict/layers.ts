@@ -43,6 +43,9 @@ export const layers: Dict = {
     summaryAligned: "Visible layers ({visible}): exact match (0 units spread).",
     summarySpread: "Visible layers ({visible}): {differ} placed elsewhere, {spread} units spread.",
     summarySingle: "Visible layers ({visible}): only {drawn} drew this room.",
+    toneAgreed: "Agreed",
+    toneContested: "Contested",
+    toneSolo: "One version",
   },
   // Room names are free text of unknown gender, so the Arabic refers back to
   // the room as "هذا المكان" and avoids verbs that agree with the members.
@@ -84,5 +87,8 @@ export const layers: Dict = {
     summaryAligned: "الطبقات الظاهرة ({visible}): تطابق تام (تباعد 0 وحدات).",
     summarySpread: "الطبقات الظاهرة ({visible}): {differ} في موضع مختلف، بتباعد {spread} وحدة.",
     summarySingle: "الطبقات الظاهرة ({visible}): {drawn} فقط رسم هذه الغرفة.",
+    toneAgreed: "متفق عليها",
+    toneContested: "مختلف عليها",
+    toneSolo: "نسخة واحدة",
   },
 };

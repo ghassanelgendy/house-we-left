@@ -8,6 +8,8 @@ import styles from "./PlanView.module.css";
  * The floor plan as a drawing. No hooks and no browser APIs, so it renders
  * on the server; pass `onRoomTap` only from a client component.
  */
+export type RoomTone = "agreed" | "contested" | "solo";
+
 export interface PlanViewProps {
   plan: Plan;
   pins?: Pin[];
@@ -39,6 +41,8 @@ export interface PlanViewProps {
   fadeMs?: number;
   /** Grid units to fit in view instead of the plan's own bounds, e.g. held still while a room is dragged. */
   fit?: Rect;
+  /** Consensus classification for each room floor in Layers. */
+  roomTone?: (key: string) => RoomTone | undefined;
 }
 
 /** The viewBox (in drawing pixels) that shows a rectangle of grid units with the plan's margin. */
@@ -225,7 +229,7 @@ function fitLabel(text: string, room: Room, base: number): Label {
 
 export function PlanView({
   plan, pins, selectedKey = null, visitedKeys, ghost, marker, onRoomTap, locale, className, roomLabel, pinColor,
-  ghostAbove = false, extraRooms, outline, roomOpacity, fadeMs = 0, fit,
+  ghostAbove = false, extraRooms, outline, roomOpacity, fadeMs = 0, fit, roomTone,
 }: PlanViewProps) {
   const all = [
     ...plan.rooms,
@@ -289,6 +293,8 @@ export function PlanView({
         const name = nameOf(room);
         const selected = room.key === selectedKey;
         const state = selected ? styles.selected : visited.has(room.key) ? styles.visited : "";
+        const tone = roomTone?.(room.key);
+        const toneClass = tone ? styles[`tone_${tone}`] : "";
         const aria = pins
           ? translate(locale, "walk.roomAria", {
               name,
@@ -300,7 +306,7 @@ export function PlanView({
         return (
           <g
             key={room.key}
-            className={[styles.room, state, interactive ? styles.tappable : ""].filter(Boolean).join(" ")}
+            className={[styles.room, state, toneClass, interactive ? styles.tappable : ""].filter(Boolean).join(" ")}
             style={fade(room.key)}
             {...tapProps(room.key, aria, selected)}
           >

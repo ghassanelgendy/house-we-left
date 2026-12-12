@@ -16,6 +16,9 @@
 
 .floor { fill: var(--surface); }
 .visited .floor { fill: #2a3532; }
+.tone_agreed .floor { fill: #23332e; }
+.tone_contested .floor { fill: #352922; }
+.tone_solo .floor { fill: #262928; }
 .glow { fill: var(--accent); opacity: 0; transition: opacity 240ms ease-out; pointer-events: none; }
 .selected .glow { opacity: 0.24; }
 

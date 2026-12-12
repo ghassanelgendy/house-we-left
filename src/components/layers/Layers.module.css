@@ -23,6 +23,13 @@
 .compare[aria-pressed="true"] { color: var(--paper-ink); font-weight: 500; text-decoration: none; }
 .toggle[aria-pressed="false"] { color: var(--paper-muted); }
 
+.toneLegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--step-small); color: var(--paper-muted); }
+.toneItem { display: inline-flex; align-items: center; gap: 6px; }
+.toneSwatch { inline-size: 12px; block-size: 12px; border: 1px solid var(--paper-ink); }
+.toneAgreed { background: #23332e; border-color: #4f7b6d; }
+.toneContested { background: #352922; border-color: #b87352; }
+.toneSolo { background: #262928; border-color: var(--paper-muted); }
+
 .missing { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
 .missing :global(.text-button)[aria-pressed="true"] { font-weight: 500; text-decoration: none; }
 
