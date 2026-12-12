@@ -6,6 +6,7 @@
 import { bounds } from "../geometry/rect.ts";
 import { translate } from "../i18n/index.ts";
 import { memberColor } from "./colors.ts";
+import { furniturePaths } from "./furnitureSvg.ts";
 import { escapeXml } from "./svg.ts";
 import type { House, Locale, Rect } from "./types.ts";
 
@@ -95,7 +96,16 @@ export function houseToLayeredSvg(house: House, locale: Locale = house.locale): 
         })
         .join("");
 
-      return `<g data-member="${escapeXml(name)}">${rooms}${pins}</g>`;
+      const furn = (version.plan.furniture ?? [])
+        .map((f) => {
+          const room = roomMap.get(f.roomKey);
+          if (!room) return "";
+          const fx = Math.round(((room.x + f.u * room.w) * S + ox) * 10) / 10;
+          const fy = Math.round(((room.y + f.v * room.h) * S + oy) * 10) / 10;
+          return `<g transform="translate(${fx},${fy}) rotate(${f.rot})" color="${color}" opacity="0.55">${furniturePaths(f.kind)}</g>`;
+        })
+        .join("");
+      return `<g data-member="${escapeXml(name)}">${rooms}${furn}${pins}</g>`;
     })
     .join("\n  ");
 

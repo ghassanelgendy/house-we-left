@@ -24,6 +24,7 @@ export interface AddPinProps {
   memberId?: string | null;
   /** The room's name as the reader sees it, for the heading. */
   roomName?: string;
+  initialKind?: PinKind;
   onCancel?: () => void;
 }
 
@@ -48,7 +49,7 @@ function saveErrorKey(e: unknown, mode: HouseStore["mode"]): string {
 }
 
 /** The form for one new memory in one room: written, a photo, or a voice note with the speaker's consent. */
-export function AddPin({ house, roomKey, store, onAdded, locale, memberId, roomName, onCancel }: AddPinProps) {
+export function AddPin({ house, roomKey, store, onAdded, locale, memberId, roomName, initialKind, onCancel }: AddPinProps) {
   const t = (key: string, vars?: Record<string, string | number>) => translate(locale, key, vars);
   const uid = useId();
   const ids = {
@@ -71,7 +72,7 @@ export function AddPin({ house, roomKey, store, onAdded, locale, memberId, roomN
   const author = memberId ?? me;
   const authorName = house.members.find((m) => m.id === author)?.displayName ?? "";
 
-  const [kind, setKind] = useState<PinKind>("text");
+  const [kind, setKind] = useState<PinKind>(initialKind ?? "text");
   const [text, setText] = useState("");
   const [caption, setCaption] = useState("");
   const [photo, setPhoto] = useState<Blob | null>(null);

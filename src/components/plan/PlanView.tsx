@@ -1,6 +1,7 @@
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { bounds, wallPoint } from "@/lib/geometry/rect";
 import { translate } from "@/lib/i18n";
+import { furniturePaths } from "@/lib/plan/furnitureSvg";
 import { resizeRoom } from "@/lib/plan/resize";
 import type { ResizeHandle } from "@/lib/plan/resize";
 import type { Locale, Opening, Pin, Plan, Rect, Room, Wall } from "@/lib/plan/types";
@@ -427,6 +428,22 @@ export function PlanView({
           <title>{outline.label}</title>
         </rect>
       ) : null}
+
+      <g aria-hidden="true" style={{ color: "rgba(227, 226, 218, 0.55)" }}>
+        {(plan.furniture ?? []).filter((f) => roomKeys.has(f.roomKey)).map((item) => {
+          const room = plan.rooms.find((r) => r.key === item.roomKey) as Room;
+          const fx = n2((room.x + item.u * room.w) * S);
+          const fy = n2((room.y + item.v * room.h) * S);
+          return (
+            <g
+              key={item.id}
+              transform={`translate(${fx}, ${fy}) rotate(${item.rot})`}
+              style={fade(item.roomKey)}
+              dangerouslySetInnerHTML={{ __html: furniturePaths(item.kind) }}
+            />
+          );
+        })}
+      </g>
 
       <g className={styles.pins} aria-hidden="true">
         {(pins ?? []).filter((p) => roomKeys.has(p.roomKey)).map((pin) => {

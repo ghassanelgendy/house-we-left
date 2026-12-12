@@ -1,8 +1,8 @@
 import { rectsOverlap, segmentOffset, sharedWall, wallPoint } from "../geometry/rect.ts";
 import type { WallSegment } from "../geometry/rect.ts";
-import { MAX_ROOMS, ROOM_KINDS } from "./types.ts";
+import { FURNITURE_KINDS, MAX_ROOMS, ROOM_KINDS } from "./types.ts";
 import type {
-  Connection, Direction, GraphRoom, Opening, Plan, Relation, Room, RoomGraph,
+  Connection, Direction, FurnitureItem, FurnitureKind, GraphRoom, Opening, Plan, Relation, Room, RoomGraph,
   Rect, ShapeClass, SizeClass, Wall,
 } from "./types.ts";
 
@@ -238,7 +238,42 @@ export function validatePlan(
   });
   if (entrances !== 1) errors.push(`A plan needs exactly one entrance; this one has ${entrances}.`);
 
-  return errors.length > 0 ? { ok: false, errors } : { ok: true, plan: { rooms, openings } };
+  let furniture: FurnitureItem[] | undefined;
+  if (p.furniture !== undefined) {
+    if (!Array.isArray(p.furniture)) {
+      errors.push("The furniture must be a list.");
+    } else if (p.furniture.length > 60) {
+      errors.push("At most 60 pieces of furniture are allowed.");
+    } else {
+      furniture = [];
+      for (let i = 0; i < p.furniture.length; i++) {
+        const f = p.furniture[i];
+        if (!isObj(f)) { errors.push(`Furniture ${i + 1} must be an object.`); continue; }
+        const { id, roomKey, kind, u, v, rot } = f;
+        if (!isText(id) || !isText(roomKey) || !keys.has(roomKey)) {
+          errors.push(`Furniture ${i + 1} needs an id and a valid roomKey.`);
+          continue;
+        }
+        if (typeof kind !== "string" || !FURNITURE_KINDS.includes(kind as FurnitureKind)) {
+          errors.push(`Furniture ${i + 1} has an unknown kind.`);
+          continue;
+        }
+        if (typeof u !== "number" || typeof v !== "number" || u < 0 || u > 1 || v < 0 || v > 1) {
+          errors.push(`Furniture ${i + 1} needs u and v between 0 and 1.`);
+          continue;
+        }
+        if (rot !== 0 && rot !== 90 && rot !== 180 && rot !== 270) {
+          errors.push(`Furniture ${i + 1} needs rot of 0, 90, 180, or 270.`);
+          continue;
+        }
+        furniture.push({ id, roomKey, kind: kind as FurnitureKind, u, v, rot });
+      }
+    }
+  }
+
+  return errors.length > 0
+    ? { ok: false, errors }
+    : { ok: true, plan: furniture !== undefined ? { rooms, openings, furniture } : { rooms, openings } };
 }
 
 /** Checks that an opening sits on a wall its rooms really share, or on a free outside wall. */

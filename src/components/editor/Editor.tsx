@@ -10,7 +10,7 @@ import { canRedo, canUndo, createEditorReducer, initialEditorState } from "@/lib
 import type { EditorState } from "@/lib/plan/editor";
 import { MIN_ROOM_SIDE } from "@/lib/plan/graph";
 import { MAX_ROOMS } from "@/lib/plan/types";
-import type { Locale, Plan, Rect, Room, RoomKind, Wall } from "@/lib/plan/types";
+import type { FurnitureKind, Locale, Plan, Rect, Room, RoomKind, Wall } from "@/lib/plan/types";
 import { RoomSheet } from "./RoomSheet";
 import { Toolbar } from "./Toolbar";
 import { usePointerDrag } from "./usePointerDrag";
@@ -63,6 +63,9 @@ type UiAction =
   | { type: "add"; name: string }
   | { type: "remove"; key: string }
   | { type: "toggleDoor"; a: string; b: string }
+  | { type: "addFurniture"; roomKey: string; kind: FurnitureKind }
+  | { type: "rotateFurniture"; id: string }
+  | { type: "removeFurniture"; id: string }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "saveRoom"; key: string; name: string; kind: RoomKind }
@@ -243,6 +246,12 @@ function step(state: UiState, action: UiAction): UiState {
       const chosen = base(ed, { type: "select", key: room.key });
       return say(state, chosen, { text: entrance ? "whyEntrance" : "whySplit", vars: {} }, room.key);
     }
+    case "addFurniture":
+      return { ...state, editor: base(state.editor, action) };
+    case "rotateFurniture":
+      return { ...state, editor: base(state.editor, action) };
+    case "removeFurniture":
+      return { ...state, editor: base(state.editor, action) };
     case "toggleDoor": {
       const a = roomOf(ed, action.a);
       const b = roomOf(ed, action.b);
@@ -485,6 +494,7 @@ export function Editor({ plan, onChange, locale, children }: EditorProps) {
         removeWhy:
           base(editor, { type: "remove", key: selected.key }) !== editor ? null
           : t(selected.key === entranceKey ? "editor.whyEntrance" : "editor.whySplit"),
+        furniture: (editor.plan.furniture ?? []).filter((f) => f.roomKey === selected.key),
         neighbours: rooms
           .filter((r) => r.key !== selected.key && sharedWall(selected, r) !== null)
           .map((r) => ({
@@ -617,6 +627,9 @@ export function Editor({ plan, onChange, locale, children }: EditorProps) {
             onRename={() => dispatch({ type: "sheet", open: sheetKey === null })}
             onRemove={() => selected && dispatch({ type: "remove", key: selected.key })}
             onToggleDoor={(other) => selected && dispatch({ type: "toggleDoor", a: selected.key, b: other })}
+            onAddFurniture={(kind) => selected && dispatch({ type: "addFurniture", roomKey: selected.key, kind })}
+            onRotateFurniture={(id) => dispatch({ type: "rotateFurniture", id })}
+            onRemoveFurniture={(id) => dispatch({ type: "removeFurniture", id })}
             onBlocked={(why) => dispatch({ type: "say", text: why })}
           />
           <p className={styles.status} role="status" aria-live="polite">{message}</p>

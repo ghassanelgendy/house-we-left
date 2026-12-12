@@ -14,3 +14,6 @@
 .legend { padding: 0; color: var(--paper-muted); }
 .doorList { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .door { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; cursor: pointer; }
+
+.furnGrid { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.furnItem { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid rgba(22, 28, 26, 0.28); font-size: var(--step-small); }

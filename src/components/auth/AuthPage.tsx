@@ -47,6 +47,7 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -122,6 +123,26 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
         </section>
       ) : (
         <section aria-labelledby="auth-title">
+          <div className={styles.modeTabs} role="tablist" aria-label={t("account.signInTitle")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "sign-in"}
+              className={`${styles.modeTab} ${mode === "sign-in" ? styles.modeActive : ""}`}
+              onClick={() => switchTo("sign-in")}
+            >
+              {t("account.tabSignIn")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "sign-up"}
+              className={`${styles.modeTab} ${mode === "sign-up" ? styles.modeActive : ""}`}
+              onClick={() => switchTo("sign-up")}
+            >
+              {t("account.tabSignUp")}
+            </button>
+          </div>
           <h1 id="auth-title" className={styles.title}>
             {t(mode === "sign-in" ? "account.signInTitle" : "account.signUpTitle")}
           </h1>
@@ -147,12 +168,22 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
             </div>
             <div className={styles.label}>
               <label htmlFor={ids.password}>{t("account.passwordLabel")}</label>
-              <input
-                id={ids.password} className="field" type="password" name="password" required minLength={8} maxLength={128}
-                autoComplete={mode === "sign-in" ? "current-password" : "new-password"} dir="ltr"
-                value={password} onChange={(e) => setPassword(e.target.value)}
-                aria-describedby={mode === "sign-up" ? ids.passwordHint : undefined}
-              />
+              <div className={styles.pwWrap}>
+                <input
+                  id={ids.password} className="field" type={showPw ? "text" : "password"} name="password" required minLength={8} maxLength={128}
+                  autoComplete={mode === "sign-in" ? "current-password" : "new-password"} dir="ltr"
+                  value={password} onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby={mode === "sign-up" ? ids.passwordHint : undefined}
+                />
+                <button
+                  type="button"
+                  className={styles.pwToggle}
+                  aria-pressed={showPw}
+                  onClick={() => setShowPw((v) => !v)}
+                >
+                  {t(showPw ? "account.hidePassword" : "account.showPassword")}
+                </button>
+              </div>
               {mode === "sign-up" ? (
                 <span id={ids.passwordHint} className={styles.hint}>{t("account.passwordHint")}</span>
               ) : null}
@@ -164,12 +195,10 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
               </button>
             </div>
           </form>
-          <button
-            type="button" className="text-button"
-            onClick={() => switchTo(mode === "sign-in" ? "sign-up" : "sign-in")}
-          >
-            {t(mode === "sign-in" ? "account.toSignUp" : "account.toSignIn")}
-          </button>
+          <div className={styles.row}>
+            <Link className="text-button" href="/build">{t("account.buildLink")}</Link>
+            <Link className="text-button" href="/join">{t("account.joinCodeLink")}</Link>
+          </div>
         </section>
       )}
     </AuthFrame>

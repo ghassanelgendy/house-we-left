@@ -72,6 +72,19 @@ export const editor: Dict = {
     kind_stairs: "Stairs",
     kind_storage: "Storage",
     kind_other: "Other",
+
+    furnitureLegend: "Furniture in {name}",
+    furnitureRotate: "Rotate",
+    furnitureRemove: "Remove",
+    furn_sofa: "Sofa",
+    furn_table: "Table",
+    furn_bed: "Bed",
+    furn_rug: "Rug",
+    furn_stove: "Stove",
+    furn_tree: "Tree",
+    furn_bookshelf: "Shelf",
+    furn_armchair: "Chair",
+
   },
   ar: {
     planLabel: "مخطط البيت. اختر غرفة لتعديلها.",
@@ -144,5 +157,18 @@ export const editor: Dict = {
     kind_stairs: "سلّم",
     kind_storage: "مخزن",
     kind_other: "غير ذلك",
+
+    furnitureLegend: "أثاث {name}",
+    furnitureRotate: "تدوير",
+    furnitureRemove: "إزالة",
+    furn_sofa: "كنبة",
+    furn_table: "طاولة",
+    furn_bed: "سرير",
+    furn_rug: "سجادة",
+    furn_stove: "موقد",
+    furn_tree: "شجرة",
+    furn_bookshelf: "مكتبة",
+    furn_armchair: "كرسي",
+
   },
 };

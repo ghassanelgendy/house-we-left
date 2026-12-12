@@ -44,7 +44,25 @@ export interface Opening {
   offset: number;
 }
 
-export interface Plan { rooms: Room[]; openings: Opening[] }
+export type FurnitureKind =
+  | "sofa" | "table" | "bed" | "rug" | "stove" | "tree" | "bookshelf" | "armchair";
+
+export const FURNITURE_KINDS: readonly FurnitureKind[] = [
+  "sofa", "table", "bed", "rug", "stove", "tree", "bookshelf", "armchair",
+];
+
+export interface FurnitureItem {
+  id: string;
+  roomKey: string;
+  kind: FurnitureKind;
+  /** Position inside the room, 0..1 from its left and top. */
+  u: number;
+  v: number;
+  /** Quarter-turn rotation in degrees. */
+  rot: 0 | 90 | 180 | 270;
+}
+
+export interface Plan { rooms: Room[]; openings: Opening[]; furniture?: FurnitureItem[] }
 
 export interface Member {
   id: string;

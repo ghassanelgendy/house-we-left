@@ -3,6 +3,9 @@ import type { Dict } from "../index.ts";
 export const pins: Dict = {
   en: {
     addButton: "Add a memory",
+    quickNote: "+ Note",
+    quickPhoto: "+ Photo",
+    quickVoice: "+ Voice note",
     addTitle: "Add a memory",
     addTo: "Add a memory to {room}",
     added: "Your memory has been added.",
@@ -91,6 +94,9 @@ export const pins: Dict = {
   },
   ar: {
     addButton: "أضف ذكرى",
+    quickNote: "+ ملاحظة",
+    quickPhoto: "+ صورة",
+    quickVoice: "+ تسجيل صوتي",
     addTitle: "أضف ذكرى",
     addTo: "أضف ذكرى إلى {room}",
     added: "أُضيفت ذكراك.",

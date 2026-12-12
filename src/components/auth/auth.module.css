@@ -61,3 +61,21 @@
 .meta { color: var(--paper-muted); font-size: var(--step-small); }
 
 .status { display: grid; gap: 6px; }
+
+.modeTabs {
+  display: inline-flex; border: 2px solid var(--paper-ink); margin-block-end: 20px;
+}
+.modeTab {
+  min-block-size: 44px; padding: 0 18px; border: 0; background: transparent;
+  color: var(--paper-ink); cursor: pointer; font: inherit;
+}
+.modeActive {
+  background: var(--paper-ink); color: var(--paper);
+}
+.pwWrap { display: flex; gap: 8px; align-items: stretch; }
+.pwWrap input { flex: 1 1 auto; min-inline-size: 0; }
+.pwToggle {
+  min-block-size: 44px; min-inline-size: 64px; padding: 0 12px;
+  border: 2px solid var(--paper-ink); background: transparent; cursor: pointer;
+  font: inherit; font-size: var(--step-small);
+}

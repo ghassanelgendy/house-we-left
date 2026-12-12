@@ -2,7 +2,8 @@
 
 import { useId } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
-import type { Room } from "@/lib/plan/types";
+import { FURNITURE_KINDS } from "@/lib/plan/types";
+import type { FurnitureItem, FurnitureKind, Room } from "@/lib/plan/types";
 import styles from "./Toolbar.module.css";
 
 export interface ToolbarProps {
@@ -18,6 +19,7 @@ export interface ToolbarProps {
     removeWhy: string | null;
     /** Rooms that share a wall with it. */
     neighbours: { key: string; label: string; door: boolean }[];
+    furniture: FurnitureItem[];
   } | null;
   sheetOpen: boolean;
   /** `id` of the room sheet, for aria-controls. */
@@ -28,6 +30,9 @@ export interface ToolbarProps {
   onRename: () => void;
   onRemove: () => void;
   onToggleDoor: (otherKey: string) => void;
+  onAddFurniture?: (kind: FurnitureKind) => void;
+  onRotateFurniture?: (id: string) => void;
+  onRemoveFurniture?: (id: string) => void;
   /** A button that cannot act right now was pressed; `why` is its reason. */
   onBlocked: (why: string) => void;
 }
@@ -69,7 +74,7 @@ function Tool(
 
 export function Toolbar({
   addWhy, undoWhy, redoWhy, selected, sheetOpen, sheetId,
-  onAdd, onUndo, onRedo, onRename, onRemove, onToggleDoor, onBlocked,
+  onAdd, onUndo, onRedo, onRename, onRemove, onToggleDoor, onAddFurniture, onRotateFurniture, onRemoveFurniture, onBlocked,
 }: ToolbarProps) {
   const t = useT();
   const none = selected ? null : t("editor.whyNoSelection");
@@ -125,6 +130,33 @@ export function Toolbar({
                 ))}
               </div>
             )}
+          </fieldset>
+        ) : null}
+        {selected && onAddFurniture ? (
+          <fieldset className={styles.doors}>
+            <legend className={styles.legend}>{t("editor.furnitureLegend", { name: selected.label })}</legend>
+            <div className={styles.furnGrid}>
+              {FURNITURE_KINDS.map((kind) => (
+                <button key={kind} type="button" className="text-button" onClick={() => onAddFurniture(kind)}>
+                  + {t(`editor.furn_${kind}`)}
+                </button>
+              ))}
+            </div>
+            {selected.furniture.length > 0 ? (
+              <div className={styles.furnGrid}>
+                {selected.furniture.map((f) => (
+                  <span key={f.id} className={styles.furnItem}>
+                    <span>{t(`editor.furn_${f.kind}`)}</span>
+                    {onRotateFurniture ? (
+                      <button type="button" className="text-button" aria-label={t("editor.furnitureRotate")} onClick={() => onRotateFurniture(f.id)}>↻</button>
+                    ) : null}
+                    {onRemoveFurniture ? (
+                      <button type="button" className="text-button" aria-label={t("editor.furnitureRemove")} onClick={() => onRemoveFurniture(f.id)}>×</button>
+                    ) : null}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </fieldset>
         ) : null}
       </div>

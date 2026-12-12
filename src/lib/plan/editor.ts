@@ -3,7 +3,7 @@ import { snapMove, snapResize } from "../geometry/snap.ts";
 import { repairOpenings, validatePlan } from "./graph.ts";
 import { newRoomKey } from "./keys.ts";
 import { MAX_ROOMS } from "./types.ts";
-import type { Opening, Plan, Rect, Room, RoomKind, Unit, Wall } from "./types.ts";
+import type { FurnitureItem, FurnitureKind, Opening, Plan, Rect, Room, RoomKind, Unit, Wall } from "./types.ts";
 
 export type EditorState = {
   plan: Plan;
@@ -27,6 +27,9 @@ export type EditorAction =
   | { type: "rename"; key: string; name: string }
   | { type: "setKind"; key: string; kind: RoomKind }
   | { type: "toggleDoor"; a: string; b: string }
+  | { type: "addFurniture"; roomKey: string; kind: FurnitureKind }
+  | { type: "rotateFurniture"; id: string }
+  | { type: "removeFurniture"; id: string }
   | { type: "undo" } | { type: "redo" };
 
 /** The most plans kept for undo. */
@@ -218,7 +221,8 @@ function removeRoom(state: EditorState, key: string): EditorState {
   const left = rooms.filter((r) => r.key !== key);
   // Taking the room out must not split the house into more pieces than it is in now.
   if (pieces(left) > pieces(rooms)) return state;
-  const plan: Plan = { rooms: left, openings: openings.filter((o) => o.a !== key && o.b !== key) };
+  const furniture = state.plan.furniture?.filter((f) => f.roomKey !== key);
+  const plan: Plan = { rooms: left, openings: openings.filter((o) => o.a !== key && o.b !== key), ...(furniture ? { furniture } : {}) };
   return commit(state, plan, { selectedKey: state.selectedKey === key ? null : state.selectedKey });
 }
 
@@ -251,6 +255,35 @@ function editRoom(state: EditorState, key: string, change: Partial<Pick<Room, "n
  * The editor's whole behaviour. A refused action returns the state object it
  * was given. `random` is used only to mint the key of an added room.
  */
+const FURNITURE_SPOTS: readonly [number, number][] = [
+  [0.5, 0.5], [0.28, 0.35], [0.72, 0.35], [0.28, 0.68], [0.72, 0.68], [0.5, 0.25], [0.5, 0.75],
+];
+
+function addFurniture(state: EditorState, roomKey: string, kind: FurnitureKind, random: () => number): EditorState {
+  if (!state.plan.rooms.some((r) => r.key === roomKey)) return state;
+  const existing = state.plan.furniture ?? [];
+  if (existing.length >= 60) return state;
+  const inRoom = existing.filter((f) => f.roomKey === roomKey);
+  const [u, v] = FURNITURE_SPOTS[inRoom.length % FURNITURE_SPOTS.length]!;
+  const id = `f-${Math.floor(random() * 1e9).toString(36)}`;
+  const item: FurnitureItem = { id, roomKey, kind, u, v, rot: 0 };
+  return commit(state, { ...state.plan, furniture: [...existing, item] });
+}
+
+function rotateFurniture(state: EditorState, id: string): EditorState {
+  const existing = state.plan.furniture;
+  if (!existing || !existing.some((f) => f.id === id)) return state;
+  const next = existing.map((f) => (f.id === id ? { ...f, rot: ((f.rot + 90) % 360) as FurnitureItem["rot"] } : f));
+  return commit(state, { ...state.plan, furniture: next });
+}
+
+function removeFurniture(state: EditorState, id: string): EditorState {
+  const existing = state.plan.furniture;
+  if (!existing || !existing.some((f) => f.id === id)) return state;
+  const next = existing.filter((f) => f.id !== id);
+  return commit(state, { ...state.plan, furniture: next });
+}
+
 export function editorReducer(
   state: EditorState,
   action: EditorAction,
@@ -283,6 +316,12 @@ export function editorReducer(
       return editRoom(state, action.key, { kind: action.kind });
     case "toggleDoor":
       return toggleDoor(state, action.a, action.b);
+    case "addFurniture":
+      return addFurniture(state, action.roomKey, action.kind, random);
+    case "rotateFurniture":
+      return rotateFurniture(state, action.id);
+    case "removeFurniture":
+      return removeFurniture(state, action.id);
     case "undo": {
       const plan = state.past.at(-1);
       if (!plan) return state;

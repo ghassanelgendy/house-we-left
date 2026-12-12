@@ -5,6 +5,7 @@ import { useT } from "@/components/i18n/LocaleProvider";
 import { AddPin } from "@/components/pins/AddPin";
 import { PinList } from "@/components/pins/PinList";
 import type { PinListProps } from "@/components/pins/PinList";
+import type { PinKind } from "@/lib/plan/types";
 import styles from "./Walk.module.css";
 
 export { usePinMedia } from "@/components/pins/usePinMedia";
@@ -24,13 +25,13 @@ export interface RoomPanelProps extends Omit<PinListProps, "onDeleted"> {
 export function RoomPanel({ name, roomKey, memberId, onChanged, ...list }: RoomPanelProps) {
   const t = useT();
   const { pins, house, store, locale } = list;
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<PinKind | null>(null);
   const [said, setSaid] = useState("");
   const addButton = useRef<HTMLButtonElement | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
 
   const closeForm = (message: string) => {
-    setAdding(false);
+    setAdding(null);
     setSaid(message);
     window.setTimeout(() => addButton.current?.focus(), 0);
   };
@@ -61,6 +62,7 @@ export function RoomPanel({ name, roomKey, memberId, onChanged, ...list }: RoomP
           locale={locale}
           memberId={memberId}
           roomName={name}
+          initialKind={adding}
           onAdded={() => {
             void onChanged?.();
             closeForm(t("pins.added"));
@@ -68,19 +70,30 @@ export function RoomPanel({ name, roomKey, memberId, onChanged, ...list }: RoomP
           onCancel={() => closeForm("")}
         />
       ) : (
-        <p>
+        <div className={styles.quickAdd}>
           <button
             ref={addButton}
             type="button"
             className="text-button"
-            onClick={() => {
-              setSaid("");
-              setAdding(true);
-            }}
+            onClick={() => { setSaid(""); setAdding("text"); }}
           >
-            {t("pins.addButton")}
+            {t("pins.quickNote")}
           </button>
-        </p>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => { setSaid(""); setAdding("photo"); }}
+          >
+            {t("pins.quickPhoto")}
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => { setSaid(""); setAdding("voice"); }}
+          >
+            {t("pins.quickVoice")}
+          </button>
+        </div>
       )}
       <p className="visually-hidden" role="status">{said}</p>
     </section>
