@@ -4,7 +4,7 @@ A family rebuilds a home that no longer exists: one floor plan, everyone's
 version of it, and the voices of the people who lived there, recorded in each
 room.
 
-*   **Live app: [LIVE URL]** (placeholder, added when the app is deployed)
+*   **Live app: https://house-we-left.amplify.app**
 *   **Video: [VIDEO URL]** (placeholder, added when the video is published)
 
 Built for the AWS Amplify your Ideas Competition, category
