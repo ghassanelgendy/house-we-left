@@ -254,26 +254,48 @@ export function parseInviteCreate(body: unknown): Parsed<{ houseId: string }> {
   return { ok: true, value: { houseId } };
 }
 
+export type JoinCred = { token: string; partyCode?: undefined } | { token?: undefined; partyCode: string };
+
 export type JoinBody =
-  | { token: string; name: string; memberId: null }
-  | { token: string; name: null; memberId: string };
+  | (JoinCred & { name: string; memberId: null })
+  | (JoinCred & { name: null; memberId: string });
 
 const TOKEN = /^[A-Za-z0-9_-]{22}$/;
+const PARTY_CODE = /^[0-9]{5}$/;
+
+export function parsePartyCode(body: unknown): Parsed<string> {
+  if (!isObj(body)) return fail("The request must be a JSON object.");
+  if (typeof body.code !== "string" || !PARTY_CODE.test(body.code.trim())) {
+    return fail("Enter the 5-digit party code.");
+  }
+  return { ok: true, value: body.code.trim() };
+}
 
 export function parseJoin(body: unknown): Parsed<JoinBody> {
   if (!isObj(body)) return fail("The request must be a JSON object.");
-  if (typeof body.token !== "string" || !TOKEN.test(body.token)) return fail("This invite link is not complete.");
+  const hasToken = typeof body.token === "string" && body.token.length > 0;
+  const hasCode = typeof body.partyCode === "string" && body.partyCode.trim().length > 0;
+  if (hasToken === hasCode) return fail("This invite link or party code is not complete.");
+  let cred: JoinCred;
+  if (hasToken) {
+    if (!TOKEN.test(body.token as string)) return fail("This invite link is not complete.");
+    cred = { token: body.token as string };
+  } else {
+    const code = (body.partyCode as string).trim();
+    if (!PARTY_CODE.test(code)) return fail("Enter the 5-digit party code.");
+    cred = { partyCode: code };
+  }
   const hasMember = body.memberId !== undefined && body.memberId !== null;
   const hasName = body.name !== undefined && body.name !== null;
   if (hasMember === hasName) return fail("Choose your name from the list, or type it.");
   if (hasMember) {
     const memberId = uuidOf(body.memberId);
     if (!memberId) return fail("That name is not in this house.");
-    return { ok: true, value: { token: body.token, name: null, memberId } };
+    return { ok: true, value: { ...cred, name: null, memberId } };
   }
   const name = textOf(body.name, MAX_NAME);
   if (!name) return fail(`Your name must be 1 to ${MAX_NAME} characters.`);
-  return { ok: true, value: { token: body.token, name, memberId: null } };
+  return { ok: true, value: { ...cred, name, memberId: null } };
 }
 
 /** A media key as the API hands it out: `<houseId>/<uuid>`. */

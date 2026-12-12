@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, Noto_Naskh_Arabic } from "next/font/google";
+import { Aref_Ruqaa, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { cookies } from "next/headers";
 import { BoskaFont } from "@/components/fonts/BoskaFont";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
@@ -8,8 +8,8 @@ import { LOCALE_COOKIE, dirOf } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
 import "./globals.css";
 
-const arabic = Noto_Naskh_Arabic({ variable: "--font-arabic", subsets: ["arabic"], weight: ["400", "500", "700"] });
-const amiri = Amiri({ variable: "--font-arabic-display", subsets: ["arabic"], weight: ["400", "700"] });
+const arabic = IBM_Plex_Sans_Arabic({ variable: "--font-arabic", subsets: ["arabic"], weight: ["400", "500", "700"] });
+const ruqaa = Aref_Ruqaa({ variable: "--font-arabic-display", subsets: ["arabic"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
   title: `${APP_NAME}: ${TAGLINE}`,
@@ -23,7 +23,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale: Locale = stored === "ar" ? "ar" : "en";
   return (
-    <html lang={locale} dir={dirOf(locale)} className={`${arabic.variable} ${amiri.variable}`}>
+    <html lang={locale} dir={dirOf(locale)} className={`${arabic.variable} ${ruqaa.variable}`}>
       <head>
         {/* Boska is linked, not bundled (see BoskaFont); it never blocks the page. */}
         <link rel="preconnect" href="https://api.fontshare.com" />

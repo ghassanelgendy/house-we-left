@@ -49,6 +49,7 @@ export type Database = {
           id: string
           joined_count: number
           max_joins: number
+          party_code: string | null
           revoked_at: string | null
           token_hash: string
         }
@@ -59,6 +60,7 @@ export type Database = {
           id?: string
           joined_count?: number
           max_joins?: number
+          party_code?: string | null
           revoked_at?: string | null
           token_hash: string
         }
@@ -69,6 +71,7 @@ export type Database = {
           id?: string
           joined_count?: number
           max_joins?: number
+          party_code?: string | null
           revoked_at?: string | null
           token_hash?: string
         }
@@ -327,6 +330,10 @@ export type Database = {
           house_owner: string
         }[]
       }
+      create_invite_with_code: {
+        Args: { p_house: string; p_max_live: number; p_party_code: string; p_token_hash: string }
+        Returns: Database["public"]["Tables"]["invites"]["Row"][]
+      }
       create_invite: {
         Args: { p_house: string; p_max_live: number; p_token_hash: string }
         Returns: {
@@ -336,6 +343,7 @@ export type Database = {
           id: string
           joined_count: number
           max_joins: number
+          party_code: string | null
           revoked_at: string | null
           token_hash: string
         }[]

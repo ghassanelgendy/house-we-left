@@ -220,6 +220,7 @@ export const landing: Dict = {
     footLabel: "تذييل الصفحة",
     footDemo: "البيت النموذجي",
     footBuild: "ابنِ بيتك",
+    footJoinCode: "الانضمام برمز",
     footSignIn: "تسجيل الدخول",
     footPrivacy: "الخصوصية",
     footRight: "2026 · رخصة MIT",

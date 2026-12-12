@@ -48,6 +48,14 @@ export const keep: Dict = {
 
     privacyLink: "What is stored and who sees it",
 
+    layeredTitle: "Layered color diagram",
+    layeredBody: "Download one blueprint image showing every relative's version overlaid in their own color, with a key at the bottom.",
+    layeredButton: "Download layered diagram (PNG)",
+    layeredBusy: "Drawing diagram…",
+    layeredDone: "Layered diagram downloaded.",
+    layeredLegend: "Whose version is which color",
+    layeredSubtitle: "{versions} layered versions · {pins} memories",
+    layeredRoomsCount: "{n} rooms",
     printPage: "Print the house",
     printButton: "Print",
     printBack: "Back to the house",
@@ -117,6 +125,14 @@ export const keep: Dict = {
 
     privacyLink: "ما الذي يُحفظ ومن يراه",
 
+    layeredTitle: "مخطط الطبقات الملوّن",
+    layeredBody: "نزّل صورة مخطط واحدة تجمع نسخة كل فرد بلونه الخاص، مع دليل الألوان في الأسفل.",
+    layeredButton: "تنزيل المخطط الملوّن (PNG)",
+    layeredBusy: "جارٍ رسم المخطط…",
+    layeredDone: "تم تنزيل المخطط الملوّن.",
+    layeredLegend: "لون نسخة كل شخص",
+    layeredSubtitle: "{versions} نسخ متراكبة · {pins} ذكريات",
+    layeredRoomsCount: "{n} غرف",
     printPage: "اطبع البيت",
     printButton: "اطبع",
     printBack: "ارجع إلى البيت",

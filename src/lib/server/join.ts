@@ -2,6 +2,7 @@ import "server-only";
 import type { Admin } from "./admin.ts";
 import { backendError } from "./houses.ts";
 import { INVITE_COLUMNS, inviteState } from "./invites.ts";
+import type { InviteRow } from "./invites.ts";
 import { hashToken, isToken } from "./secrets.ts";
 
 export type InviteLookup =
@@ -20,6 +21,27 @@ export type InviteLookup =
       members: { id: string; displayName: string }[];
     };
 
+const PARTY_CODE = /^[0-9]{5}$/;
+
+async function buildLookup(admin: Admin, row: InviteRow & { house_id: string }): Promise<InviteLookup> {
+  const house = await admin.from("houses").select("title").eq("id", row.house_id).maybeSingle();
+  if (house.error) throw backendError("find house", house.error);
+  if (!house.data) return { state: "missing" };
+  const state = inviteState(row);
+  if (state === "revoked" || state === "expired") return { state, houseTitle: house.data.title };
+  const members = await admin.from("members").select("id, display_name, created_at")
+    .eq("house_id", row.house_id).is("user_id", null).eq("role", "contributor")
+    .order("created_at").order("id");
+  if (members.error) throw backendError("list guests", members.error);
+  return {
+    state,
+    inviteId: row.id,
+    houseId: row.house_id,
+    houseTitle: house.data.title,
+    members: (members.data ?? []).map((m) => ({ id: m.id, displayName: m.display_name })),
+  };
+}
+
 /** What an invite token opens, read with the service-role client. */
 export async function lookupInvite(admin: Admin, token: string): Promise<InviteLookup> {
   if (!isToken(token)) return { state: "missing" };
@@ -27,20 +49,19 @@ export async function lookupInvite(admin: Admin, token: string): Promise<InviteL
     .eq("token_hash", hashToken(token)).maybeSingle();
   if (invite.error) throw backendError("find invite", invite.error);
   if (!invite.data) return { state: "missing" };
-  const house = await admin.from("houses").select("title").eq("id", invite.data.house_id).maybeSingle();
-  if (house.error) throw backendError("find house", house.error);
-  if (!house.data) return { state: "missing" };
-  const state = inviteState(invite.data);
-  if (state === "revoked" || state === "expired") return { state, houseTitle: house.data.title };
-  const members = await admin.from("members").select("id, display_name, created_at")
-    .eq("house_id", invite.data.house_id).is("user_id", null).eq("role", "contributor")
-    .order("created_at").order("id");
-  if (members.error) throw backendError("list guests", members.error);
-  return {
-    state,
-    inviteId: invite.data.id,
-    houseId: invite.data.house_id,
-    houseTitle: house.data.title,
-    members: (members.data ?? []).map((m) => ({ id: m.id, displayName: m.display_name })),
-  };
+  return buildLookup(admin, invite.data);
+}
+
+/** What a 5-digit party code opens, read with the service-role client. */
+export async function lookupInviteByCode(admin: Admin, code: string): Promise<InviteLookup> {
+  const clean = code.trim();
+  if (!PARTY_CODE.test(clean)) return { state: "missing" };
+  const invite = await admin.from("invites").select(`${INVITE_COLUMNS}, house_id`)
+    .eq("party_code", clean)
+    .is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  if (invite.error) throw backendError("find invite by code", invite.error);
+  if (!invite.data) return { state: "missing" };
+  return buildLookup(admin, invite.data);
 }

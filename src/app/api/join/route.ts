@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { adminBackend } from "@/lib/server/admin";
 import { isBackendError } from "@/lib/server/houses";
 import { backendFailed, checkOrigin, fail, json, readJson, secureCookies, unavailable } from "@/lib/server/http";
-import { lookupInvite } from "@/lib/server/join";
+import { lookupInvite, lookupInviteByCode } from "@/lib/server/join";
 import { guestCookieName, guestCookieValue, hashToken, newToken } from "@/lib/server/secrets";
 import { bumpUsage } from "@/lib/server/usage";
 import { parseJoin } from "@/lib/server/validate";
@@ -43,9 +43,9 @@ export async function POST(request: Request) {
   const body = parsed.value;
 
   try {
-    const invite = await lookupInvite(admin, body.token);
+    const invite = body.token ? await lookupInvite(admin, body.token) : await lookupInviteByCode(admin, body.partyCode as string);
     if (invite.state === "missing") {
-      return fail(404, "This invite link is not right. Check that it was copied in full.", { state: "missing", code: "link_missing" });
+      return fail(404, body.token ? "This invite link is not right. Check that it was copied in full." : "No live session matches that 5-digit code.", { state: "missing", code: "link_missing" });
     }
     if (invite.state === "revoked") return fail(410, SWITCHED_OFF, { state: "revoked", code: "link_revoked" });
     if (invite.state === "expired") return fail(410, EXPIRED, { state: "expired", code: "link_expired" });

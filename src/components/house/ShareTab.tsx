@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { MemberList } from "@/components/members/MemberList";
 import { PlanView } from "@/components/plan/PlanView";
+import { LayeredDiagramButton } from "@/components/keep/LayeredDiagramButton";
 import { InvitePanel } from "@/components/share/InvitePanel";
 import type { HouseContext } from "./HouseScreen";
 import { useNames } from "./names";
@@ -50,6 +51,7 @@ export function ShareTab({ house, store, locale, memberId, reload, header, panel
             <section className={styles.problem} aria-labelledby="share-local">
               <h2 id="share-local" className={styles.subheading}>{t("build.shareLocal")}</h2>
               <p>{t("build.shareLocalBody")}</p>
+              <LayeredDiagramButton house={house} variant="text" />
               <Link className="action" href="/sign-in?next=/houses">{t("build.shareLocalLink")}</Link>
             </section>
           )}

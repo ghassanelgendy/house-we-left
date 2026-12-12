@@ -12,6 +12,7 @@ import type { HouseStore } from "@/lib/store/types";
 import { printHref, printedVersion, validShareUrl } from "./bundle";
 import { DeleteHouse } from "./DeleteHouse";
 import { ExportButton } from "./ExportButton";
+import { LayeredDiagramButton } from "./LayeredDiagramButton";
 import styles from "./keep.module.css";
 
 export interface KeepPanelProps {
@@ -101,6 +102,12 @@ export function KeepPanel({ house, store, locale, memberId, localize, header, pa
             <Link className="text-button" href={printHref(house, store.mode, version?.memberId, goodShare ?? undefined)}>
               {t("keep.printLink")}
             </Link>
+          </section>
+
+          <section className={styles.block} aria-labelledby="keep-layered">
+            <h2 id="keep-layered" className={styles.heading}>{t("keep.layeredTitle")}</h2>
+            <p>{t("keep.layeredBody")}</p>
+            <LayeredDiagramButton house={house} variant="text" />
           </section>
 
           <section className={styles.block} aria-labelledby="keep-download">

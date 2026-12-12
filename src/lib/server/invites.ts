@@ -8,6 +8,7 @@ export interface InviteSummary {
   revokedAt: string | null;
   joinedCount: number;
   maxJoins: number;
+  partyCode: string | null;
   state: "live" | "revoked" | "expired" | "full";
 }
 
@@ -18,9 +19,10 @@ export type InviteRow = {
   revoked_at: string | null;
   joined_count: number;
   max_joins: number;
+  party_code?: string | null;
 };
 
-export const INVITE_COLUMNS = "id, created_at, expires_at, revoked_at, joined_count, max_joins";
+export const INVITE_COLUMNS = "id, created_at, expires_at, revoked_at, joined_count, max_joins, party_code";
 
 export function inviteState(row: InviteRow, now: Date = new Date()): InviteSummary["state"] {
   if (row.revoked_at) return "revoked";
@@ -29,6 +31,7 @@ export function inviteState(row: InviteRow, now: Date = new Date()): InviteSumma
 }
 
 export function toInviteSummary(row: InviteRow, now: Date = new Date()): InviteSummary {
+  const state = inviteState(row, now);
   return {
     id: row.id,
     createdAt: row.created_at,
@@ -36,6 +39,7 @@ export function toInviteSummary(row: InviteRow, now: Date = new Date()): InviteS
     revokedAt: row.revoked_at,
     joinedCount: row.joined_count,
     maxJoins: row.max_joins,
-    state: inviteState(row, now),
+    partyCode: state === "live" ? (row.party_code ?? null) : null,
+    state,
   };
 }

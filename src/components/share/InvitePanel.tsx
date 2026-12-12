@@ -13,6 +13,7 @@ interface InviteSummary {
   revokedAt: string | null;
   joinedCount: number;
   maxJoins: number;
+  partyCode: string | null;
   state: "live" | "revoked" | "expired" | "full";
 }
 
@@ -45,9 +46,10 @@ async function api<T>(url: string, init?: RequestInit): Promise<{ ok: true; data
 export function InvitePanel({ houseId, locale }: { houseId: string; locale: Locale }) {
   const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(locale, key, vars), [locale]);
   const [list, setList] = useState<List>({ status: "loading" });
-  const [fresh, setFresh] = useState<{ url: string; qr: string | null } | null>(null);
+  const [fresh, setFresh] = useState<{ url: string; qr: string | null; partyCode: string | null } | null>(null);
   const [busy, setBusy] = useState<"create" | string | null>(null);
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const [codeCopy, setCodeCopy] = useState<"idle" | "copied" | "failed">("idle");
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const linkId = useId();
@@ -76,7 +78,8 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
     setBusy("create");
     setError(null);
     setCopy("idle");
-    const got = await api<{ invite: InviteSummary; path: string }>("/api/invites", {
+    setCodeCopy("idle");
+    const got = await api<{ invite: InviteSummary; path: string; partyCode?: string | null }>("/api/invites", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ houseId }),
@@ -94,7 +97,7 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
     } catch {
       qr = null;
     }
-    setFresh({ url, qr });
+    setFresh({ url, qr, partyCode: got.data.partyCode ?? got.data.invite.partyCode ?? null });
     setList((old) => (old.status === "ready" ? { status: "ready", invites: [got.data.invite, ...old.invites] } : old));
   }
 
@@ -122,6 +125,16 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
     }
   }
 
+  async function copyPartyCode() {
+    if (!fresh?.partyCode) return;
+    try {
+      await navigator.clipboard.writeText(fresh.partyCode);
+      setCodeCopy("copied");
+    } catch {
+      setCodeCopy("failed");
+    }
+  }
+
   return (
     <section className={styles.panel} aria-labelledby={titleId} lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <h2 id={titleId}>{t("share.panelTitle")}</h2>
@@ -134,6 +147,19 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
 
       {fresh ? (
         <div className={styles.block}>
+          {fresh.partyCode ? (
+            <div className={styles.partyBox}>
+              <span className={styles.meta}>{t("share.partyCodeLabel")}</span>
+              <strong className={styles.partyDigits} dir="ltr">{fresh.partyCode}</strong>
+              <p className={styles.hint}>{t("share.partyCodeHint")}</p>
+              <div className={styles.row}>
+                <button type="button" className="text-button" onClick={() => void copyPartyCode()}>{t("share.copyCode")}</button>
+                <span role="status">
+                  {codeCopy === "copied" ? t("share.codeCopied") : codeCopy === "failed" ? t("share.copyFailed") : ""}
+                </span>
+              </div>
+            </div>
+          ) : null}
           <p>{t("share.newLink")}</p>
           <label htmlFor={linkId} className="visually-hidden">{t("share.linkLabel")}</label>
           <input
@@ -171,7 +197,10 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
           <ul className={styles.invites}>
             {list.invites.map((invite) => (
               <li key={invite.id} className={styles.invite}>
-                <span className={styles.inviteState}>{t(STATE_KEY[invite.state])}</span>
+                <span className={styles.inviteState}>
+                  {t(STATE_KEY[invite.state])}
+                  {invite.partyCode ? ` · #${invite.partyCode}` : ""}
+                </span>
                 <span className={styles.meta}>
                   {t("share.linkMade", { date: date(invite.createdAt) })}
                   {" · "}

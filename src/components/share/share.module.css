@@ -51,3 +51,21 @@
 .inviteState { font-weight: 500; }
 
 .meta { color: var(--paper-muted); font-size: var(--step-small); }
+
+.partyBox {
+  display: grid; gap: 12px; padding: 18px;
+  border: 2px solid var(--paper-ink);
+  background: rgba(22, 28, 26, 0.04);
+}
+.partyDigits {
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  letter-spacing: 0.28em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.codeInput {
+  display: block; inline-size: 100%; max-inline-size: 14ch; min-block-size: 56px; padding: 0 14px;
+  border: 2px solid var(--paper-ink); border-radius: 0; background: transparent; color: inherit;
+  font: inherit; font-size: 1.75rem; letter-spacing: 0.28em; text-align: center;
+  font-variant-numeric: tabular-nums;
+}

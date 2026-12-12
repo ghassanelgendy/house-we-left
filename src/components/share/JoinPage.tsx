@@ -15,7 +15,7 @@ export type JoinView =
   | { state: "missing" | "unavailable" };
 
 /** The invite page: "Are you one of these?", or a name box. On success, the house. */
-export function JoinPage({ token, view }: { token: string; view: JoinView }) {
+export function JoinPage({ token, partyCode, view }: { token?: string; partyCode?: string; view: JoinView }) {
   const t = useT();
   const { locale } = useLocale();
   const router = useRouter();
@@ -42,7 +42,7 @@ export function JoinPage({ token, view }: { token: string; view: JoinView }) {
       const response = await fetch("/api/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token, ...body }),
+        body: JSON.stringify(token ? { token, ...body } : { partyCode, ...body }),
       });
       const data = (await response.json().catch(() => null)) as
         { houseId?: string; error?: string; state?: string; code?: string } | null;

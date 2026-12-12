@@ -135,7 +135,7 @@
   background: var(--bg);
   color: var(--ink);
 }
-.saidAr { margin: 0; max-width: 34ch; font-family: var(--font-arabic), serif; font-size: var(--step-lead); line-height: 1.85; }
+.saidAr { margin: 0; max-width: 34ch; font-family: var(--font-arabic-display), var(--font-arabic), serif; font-size: var(--step-lead); line-height: 1.95; }
 .saidEn { margin-top: 24px; max-width: 46ch; color: var(--muted); }
 .saidBy { margin-top: 16px; max-width: 46ch; font-size: var(--step-small); color: var(--muted); }
 

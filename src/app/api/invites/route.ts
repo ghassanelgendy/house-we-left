@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { guardHouse } from "@/lib/server/guard";
 import { isBackendError } from "@/lib/server/houses";
 import { backendFailed, checkOrigin, fail, json, publicOrigin, readJson } from "@/lib/server/http";
@@ -11,11 +12,13 @@ export const dynamic = "force-dynamic";
 /** Live links one house may have at once. */
 const MAX_LIVE_INVITES = 10;
 
+function randomPartyCode(): string {
+  return String(randomInt(10000, 100000));
+}
+
 /**
- * The owner makes a new invite link. The token is returned once, here, and
- * only its hash is stored. The cap on live links and the insert are one
- * statement (public.create_invite), so links made at the same moment cannot
- * go past it.
+ * The owner makes a new invite link + 5-digit party code. The token is
+ * returned once, here, and only its hash is stored.
  */
 export async function POST(request: Request) {
   const refused = checkOrigin(request);
@@ -30,17 +33,35 @@ export async function POST(request: Request) {
     const { admin, facts } = guard.value;
 
     const token = newToken();
-    const made = await admin.rpc("create_invite", {
-      p_house: facts.id, p_token_hash: hashToken(token), p_max_live: MAX_LIVE_INVITES,
-    });
-    if (made.error) return backendFailed("create invite", made.error);
-    const row = Array.isArray(made.data) ? made.data[0] : undefined;
+    const tokenHash = hashToken(token);
+    let row = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const partyCode = randomPartyCode();
+      const made = await admin.rpc("create_invite_with_code", {
+        p_house: facts.id,
+        p_token_hash: tokenHash,
+        p_party_code: partyCode,
+        p_max_live: MAX_LIVE_INVITES,
+      });
+      if (made.error) {
+        if (made.error.code === "23505" && attempt < 4) continue;
+        return backendFailed("create invite", made.error);
+      }
+      row = Array.isArray(made.data) ? made.data[0] : undefined;
+      break;
+    }
     if (!row) {
       return fail(429, `A house can have at most ${MAX_LIVE_INVITES} working links. Switch one off first.`);
     }
     const path = `/join/${token}`;
     return json(
-      { invite: toInviteSummary(row), token, path, url: `${publicOrigin(request)}${path}` },
+      {
+        invite: toInviteSummary(row),
+        token,
+        partyCode: row.party_code ?? null,
+        path,
+        url: `${publicOrigin(request)}${path}`,
+      },
       201,
     );
   } catch (e) {
@@ -48,7 +69,7 @@ export async function POST(request: Request) {
   }
 }
 
-/** The owner's list of links for one house (`?house=<id>`), without tokens. */
+/** The owner list of links for one house (`?house=<id>`), without tokens. */
 export async function GET(request: Request) {
   const houseId = new URL(request.url).searchParams.get("house") ?? "";
   try {

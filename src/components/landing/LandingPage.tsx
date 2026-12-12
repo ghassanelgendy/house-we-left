@@ -104,6 +104,9 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <a className={styles.link} href="#keep">
               {t("navKeep")}
             </a>
+            <Link className={styles.link} href="/join">
+              {t("footJoinCode")}
+            </Link>
             <LanguageSwitch />
           </nav>
         </section>
@@ -304,6 +307,9 @@ export function LandingPage({ locale }: { locale: Locale }) {
             </Link>
             <Link className={styles.link} href="/build">
               {t("footBuild")}
+            </Link>
+            <Link className={styles.link} href="/join">
+              {t("footJoinCode")}
             </Link>
             <Link className={styles.link} href="/sign-in">
               {t("footSignIn")}
