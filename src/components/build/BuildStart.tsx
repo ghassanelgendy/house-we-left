@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
 import { DescribeForm } from "@/components/describe/DescribeForm";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
@@ -61,13 +61,34 @@ async function readSaved(): Promise<Saved> {
 }
 
 /**
- * Shows its children only to a signed-in visitor: /api/describe answers
- * accounts only. Mounted only when describing is switched on, so nobody
- * else's visit asks the backend who they are.
+ * Offers "Describe your house" when describing is switched on. Signed-in
+ * visitors can start right away; signed-out visitors still see the option
+ * with a link to sign in (/api/describe answers accounts only).
  */
-function SignedInOnly({ children }: { children: ReactNode }) {
+function DescribeChoice({ onStart }: { onStart: () => void }) {
   const { status } = useSession();
-  return status === "signed-in" ? children : null;
+  const t = useT();
+  if (status === "signed-in") {
+    return (
+      <div className={styles.choice}>
+        <button type="button" className="text-button" onClick={onStart}>
+          {t("build.describeOr")}
+        </button>
+        <p className={styles.meta}>{t("build.describeOrNote")}</p>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.choice}>
+      <p className={styles.strong}>{t("build.describeOr")}</p>
+      <p className={styles.meta}>{t("build.describeOrNote")}</p>
+      {status !== "loading" ? (
+        <Link className="text-button" href="/sign-in?next=/build">
+          {t("build.shareLocalLink")}
+        </Link>
+      ) : null}
+    </div>
+  );
 }
 
 export interface BuildStartProps {
@@ -202,14 +223,7 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
               <button type="button" className="action" onClick={() => startWith("wizard")}>{t("build.start")}</button>
             )}
             {describeEnabled && saved.status !== "off" ? (
-              <SignedInOnly>
-                <div className={styles.choice}>
-                  <button type="button" className="text-button" onClick={() => startWith("describe")}>
-                    {t("build.describeOr")}
-                  </button>
-                  <p className={styles.meta}>{t("build.describeOrNote")}</p>
-                </div>
-              </SignedInOnly>
+              <DescribeChoice onStart={() => startWith("describe")} />
             ) : null}
 
             {saved.status === "ready" && saved.houses.length + saved.unreadable.length > 0 ? (
