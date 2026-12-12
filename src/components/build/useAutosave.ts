@@ -36,6 +36,7 @@ export function combinedStatus(plan: SaveStatus, title: SaveStatus): SaveStatus 
 export function useAutosave() {
   const [planStatus, setPlanStatus] = useState<SaveStatus>("saved");
   const [titleStatus, setTitleStatus] = useState<SaveStatus>("saved");
+  const [touched, setTouched] = useState(false);
   /** Why the last plan save failed, as an API code; null after a good save. */
   const [planReason, setReason] = useState<ErrorCode | null>(null);
   /** Why the last rename failed. */
@@ -61,6 +62,7 @@ export function useAutosave() {
       },
       onStatus: (status, error) => {
         setPlanStatus(status);
+        if (status !== "saved") setTouched(true);
         if (status === "error") setReason(errorReason(error));
         else if (status === "saved") setReason(null);
       },
@@ -116,6 +118,7 @@ export function useAutosave() {
     titleState.current = status;
     titleRetry.current = status === "error" ? retry ?? null : null;
     setTitleStatus(status);
+    if (status !== "saved") setTouched(true);
     setTitleReason(status === "error" ? errorReason(error) : null);
   }, []);
 
@@ -130,7 +133,7 @@ export function useAutosave() {
 
   const status = combinedStatus(planStatus, titleStatus);
   const reason = planStatus === "error" ? planReason : titleStatus === "error" ? titleReason : null;
-  return { status, planStatus, titleStatus, reason, change, flush, retry, reportTitle, isPending, lastPlan };
+  return { status, planStatus, titleStatus, reason, touched, change, flush, retry, reportTitle, isPending, lastPlan };
 }
 
 export type Autosave = ReturnType<typeof useAutosave>;

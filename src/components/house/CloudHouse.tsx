@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { EditTab } from "@/components/build/EditTab";
 import { HouseTitle } from "@/components/build/HouseTitle";
 import { SaveState } from "@/components/build/LocalHouse";
@@ -29,10 +28,7 @@ export function CloudHouse({ houseId, describeEnabled = false }: {
   const t = useT();
   const { locale } = useLocale();
   const saver = useAutosave();
-  const { status, reason, retry, reportTitle, isPending } = saver;
-  /** The save status shows once this visitor has changed something. */
-  const [touched, setTouched] = useState(false);
-  if (status !== "saved" && !touched) setTouched(true);
+  const { status, reason, retry, reportTitle, isPending, touched } = saver;
 
   const tabs: HouseTab[] = [
     {

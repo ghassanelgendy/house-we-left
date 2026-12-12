@@ -8,6 +8,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), geolocation=()" },
+        ],
+      },
+      {
         // The invite token is in the URL of the join page: never send it on as a Referer.
         source: "/join/:token*",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],

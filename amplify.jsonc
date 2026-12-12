@@ -1,8 +1,7 @@
 {
   "name": "house-we-left",
   "env": {
-    "production": {},
-    "preview": {}
+    "production": {}
   },
   "deploy": {
     "install": "npm ci",

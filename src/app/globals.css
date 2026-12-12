@@ -33,6 +33,7 @@ body {
 }
 
 h1, h2, h3 { font-weight: 400; letter-spacing: -0.02em; line-height: 0.95; margin: 0; }
+[dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 { line-height: 1.3; letter-spacing: 0; }
 p { margin: 0; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
@@ -76,7 +77,7 @@ button { font: inherit; color: inherit; }
   /* A stage with nothing drawn on it yet gives its height to the questions underneath. */
   .split-stage:has(.stage-empty) { height: 24svh; }
   /* When the user is typing or interacting in the column below, shrink the stage so forms have breathing room. */
-  .split:has(.split-column:focus-within) .split-stage { height: 24svh; }
+  .split:has(.split-column :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus) .split-stage { height: 24svh; }
 }
 
 /* Form pieces shared by the editor, the wizard and the build screens. */
