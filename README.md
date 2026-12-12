@@ -77,7 +77,7 @@ every plan rule is testable without a browser.
 | Email sign-in | Accounts for people who share a house; invited relatives join as guests. |
 | S3 integration | Private storage for photos and recordings when a bucket is attached (otherwise a database table), served only through the app. |
 | Bedrock integration + `var set` | "Describe your house" via `amazon.nova-lite-v1:0` (verified for EN & AR); `DESCRIBE_ENABLED` switches it on. |
-| The AWS Amplify skill (AWS Agent Toolkit) | Used throughout the build for every Amplify decision; logged in [docs/build-log.md](docs/build-log.md). |
+| The AWS Amplify & Bedrock skills (AWS Agent Toolkit) | Used throughout the build for Amplify Gen 3 & Bedrock Converse decisions; see [docs/agent-toolkit-proof.md](docs/agent-toolkit-proof.md) and [docs/build-log.md](docs/build-log.md). |
 
 ### Describe your house
 

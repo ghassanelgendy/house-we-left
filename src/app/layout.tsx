@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Naskh_Arabic } from "next/font/google";
+import { Amiri, Noto_Naskh_Arabic } from "next/font/google";
 import { cookies } from "next/headers";
 import { BoskaFont } from "@/components/fonts/BoskaFont";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/plan/types";
 import "./globals.css";
 
 const arabic = Noto_Naskh_Arabic({ variable: "--font-arabic", subsets: ["arabic"], weight: ["400", "500", "700"] });
+const amiri = Amiri({ variable: "--font-arabic-display", subsets: ["arabic"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
   title: `${APP_NAME}: ${TAGLINE}`,
@@ -22,7 +23,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale: Locale = stored === "ar" ? "ar" : "en";
   return (
-    <html lang={locale} dir={dirOf(locale)} className={arabic.variable}>
+    <html lang={locale} dir={dirOf(locale)} className={`${arabic.variable} ${amiri.variable}`}>
       <head>
         {/* Boska is linked, not bundled (see BoskaFont); it never blocks the page. */}
         <link rel="preconnect" href="https://api.fontshare.com" />
