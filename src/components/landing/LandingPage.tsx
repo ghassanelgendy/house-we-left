@@ -107,6 +107,9 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <Link className={styles.link} href="/join">
               {t("footJoinCode")}
             </Link>
+            <Link className={styles.link} href="/sign-in">
+              {t("footSignIn")}
+            </Link>
             <LanguageSwitch />
           </nav>
         </section>

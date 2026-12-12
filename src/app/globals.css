@@ -41,6 +41,8 @@ h1, h2, h3 { font-weight: 400; letter-spacing: -0.02em; line-height: 0.95; margi
 p { margin: 0; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
+input, textarea, select { font-size: max(16px, 1em); }
+button, a, input, select, textarea { touch-action: manipulation; }
 
 :focus-visible { outline: 2px solid var(--paper-ink); outline-offset: 2px; }
 /* On the green-black stage the ring is pale jade; on paper (and on jade) it is ink. */
