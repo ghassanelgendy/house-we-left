@@ -1,6 +1,8 @@
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { bounds, wallPoint } from "@/lib/geometry/rect";
 import { translate } from "@/lib/i18n";
+import { resizeRoom } from "@/lib/plan/resize";
+import type { ResizeHandle } from "@/lib/plan/resize";
 import type { Locale, Opening, Pin, Plan, Rect, Room, Wall } from "@/lib/plan/types";
 import styles from "./PlanView.module.css";
 
@@ -9,6 +11,7 @@ import styles from "./PlanView.module.css";
  * on the server; pass `onRoomTap` only from a client component.
  */
 export type RoomTone = "agreed" | "contested" | "solo";
+export type LayerVisibility = "full" | "ghost" | "hidden";
 
 export interface PlanViewProps {
   plan: Plan;
@@ -16,7 +19,7 @@ export interface PlanViewProps {
   selectedKey?: string | null;
   visitedKeys?: string[];
   /** Other people's plans, drawn behind as coloured outlines. */
-  ghost?: { plan: Plan; color: string; label: string }[];
+  ghost?: { plan: Plan; color: string; label: string; visibility?: "full" | "ghost" }[];
   /** Grid units. */
   marker?: { x: number; y: number } | null;
   onRoomTap?: (key: string) => void;
@@ -43,6 +46,8 @@ export interface PlanViewProps {
   fit?: Rect;
   /** Consensus classification for each room floor in Layers. */
   roomTone?: (key: string) => RoomTone | undefined;
+  /** Called when an edge or corner resize handle on the selected room is dragged. */
+  onRoomResize?: (key: string, next: Rect) => void;
 }
 
 /** The viewBox (in drawing pixels) that shows a rectangle of grid units with the plan's margin. */
@@ -227,9 +232,55 @@ function fitLabel(text: string, room: Room, base: number): Label {
   return { lines, size: n2(size), rtl };
 }
 
+
+interface ResizeDrag {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  origin: Rect;
+}
+
+const resizeDrags = new WeakMap<Element, ResizeDrag>();
+
+const RESIZE_HANDLES: { handle: ResizeHandle; cursor: string }[] = [
+  { handle: "n", cursor: "cursor_ns" },
+  { handle: "s", cursor: "cursor_ns" },
+  { handle: "e", cursor: "cursor_ew" },
+  { handle: "w", cursor: "cursor_ew" },
+  { handle: "nw", cursor: "cursor_nwse" },
+  { handle: "se", cursor: "cursor_nwse" },
+  { handle: "ne", cursor: "cursor_nesw" },
+  { handle: "sw", cursor: "cursor_nesw" },
+];
+
+function handleCoords(room: Room, handle: ResizeHandle): { cx: number; cy: number } {
+  const cx = handle.includes("w") ? room.x : handle.includes("e") ? room.x + room.w : room.x + room.w / 2;
+  const cy = handle.includes("n") ? room.y : handle.includes("s") ? room.y + room.h : room.y + room.h / 2;
+  return { cx: n2(cx * S), cy: n2(cy * S) };
+}
+
+function pointerGridDelta(
+  el: SVGGraphicsElement,
+  dxPx: number,
+  dyPx: number,
+  vb: { w: number; h: number },
+): { dx: number; dy: number } {
+  const svg = el.ownerSVGElement;
+  if (!svg) return { dx: dxPx / S, dy: dyPx / S };
+  const ctm = svg.getScreenCTM();
+  if (ctm && ctm.a > 0 && ctm.d > 0) {
+    return { dx: dxPx / (ctm.a * S), dy: dyPx / (ctm.d * S) };
+  }
+  const rect = svg.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0) {
+    return { dx: (dxPx * (vb.w / rect.width)) / S, dy: (dyPx * (vb.h / rect.height)) / S };
+  }
+  return { dx: dxPx / S, dy: dyPx / S };
+}
+
 export function PlanView({
   plan, pins, selectedKey = null, visitedKeys, ghost, marker, onRoomTap, locale, className, roomLabel, pinColor,
-  ghostAbove = false, extraRooms, outline, roomOpacity, fadeMs = 0, fit, roomTone,
+  ghostAbove = false, extraRooms, outline, roomOpacity, fadeMs = 0, fit, roomTone, onRoomResize,
 }: PlanViewProps) {
   const all = [
     ...plan.rooms,
@@ -244,7 +295,8 @@ export function PlanView({
   const countByRoom = new Map<string, number>();
   for (const pin of pins ?? []) countByRoom.set(pin.roomKey, (countByRoom.get(pin.roomKey) ?? 0) + 1);
   const nameOf = (room: Room) => roomLabel?.(room) ?? room.name;
-  const interactive = onRoomTap !== undefined;
+  const interactive = onRoomTap !== undefined || onRoomResize !== undefined;
+  const selectedRoom = onRoomResize && selectedKey ? plan.rooms.find((r) => r.key === selectedKey) ?? null : null;
   /** Inline opacity for whatever belongs to a room; nothing when the caller does not fade rooms. */
   const fade = (key: string, extra?: CSSProperties): CSSProperties | undefined => {
     if (!roomOpacity) return extra;
@@ -269,7 +321,12 @@ export function PlanView({
         }
       : {};
   const ghosts = (ghost ?? []).map((g, i) => (
-    <g key={i} className={ghostAbove ? styles.ghostAbove : styles.ghost} stroke={g.color} aria-label={g.label}>
+    <g
+      key={i}
+      className={[ghostAbove ? styles.ghostAbove : styles.ghost, g.visibility === "ghost" ? styles.ghostShaded : ""].filter(Boolean).join(" ")}
+      stroke={g.color}
+      aria-label={g.label}
+    >
       <title>{g.label}</title>
       {g.plan.rooms.map((r) => (
         <rect key={r.key} x={n2(r.x * S)} y={n2(r.y * S)} width={n2(r.w * S)} height={n2(r.h * S)} />
@@ -419,6 +476,61 @@ export function PlanView({
           );
         })}
       </g>
+
+
+      {selectedRoom && onRoomResize ? (
+        <g className={styles.resizeHandles}>
+          {RESIZE_HANDLES.map(({ handle, cursor }) => {
+            const { cx, cy } = handleCoords(selectedRoom, handle);
+            const isCorner = handle.length === 2;
+            const size = isCorner ? 11 : 10;
+            const half = size / 2;
+            const onPointerDown = (e: PointerEvent<SVGRectElement>) => {
+              e.stopPropagation();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              resizeDrags.set(e.currentTarget, {
+                pointerId: e.pointerId,
+                startX: e.clientX,
+                startY: e.clientY,
+                origin: { x: selectedRoom.x, y: selectedRoom.y, w: selectedRoom.w, h: selectedRoom.h },
+              });
+            };
+            const onPointerMove = (e: PointerEvent<SVGRectElement>) => {
+              const drag = resizeDrags.get(e.currentTarget);
+              if (!drag || drag.pointerId !== e.pointerId) return;
+              const { dx, dy } = pointerGridDelta(e.currentTarget, e.clientX - drag.startX, e.clientY - drag.startY, vb);
+              const resized = resizeRoom({ ...selectedRoom, ...drag.origin }, handle, dx, dy, plan.rooms);
+              if (resized) onRoomResize(selectedRoom.key, { x: resized.x, y: resized.y, w: resized.w, h: resized.h });
+            };
+            const endDrag = (e: PointerEvent<SVGRectElement>) => {
+              const drag = resizeDrags.get(e.currentTarget);
+              if (drag && drag.pointerId === e.pointerId) {
+                resizeDrags.delete(e.currentTarget);
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+              }
+            };
+            return (
+              <rect
+                key={handle}
+                data-resize-handle={handle}
+                className={[styles.resizeHandle, styles[cursor]].filter(Boolean).join(" ")}
+                x={n2(cx - half)}
+                y={n2(cy - half)}
+                width={size}
+                height={size}
+                rx={isCorner ? 2 : 3}
+                aria-label={`${nameOf(selectedRoom)} ${handle}`}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+              />
+            );
+          })}
+        </g>
+      ) : null}
 
       {marker ? (
         <g

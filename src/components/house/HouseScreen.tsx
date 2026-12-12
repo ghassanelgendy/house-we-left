@@ -63,6 +63,23 @@ export type HouseProblem =
 /** Problems that a later read will not fix by itself; they replace a house already on screen. */
 const FINAL: readonly HouseProblem[] = ["missing", "signed_out", "link_revoked", "link_expired", "removed", "forbidden"];
 
+function readRoomParam(): string | null {
+  if (typeof window === "undefined") return null;
+  const v = new URLSearchParams(window.location.search).get("room");
+  return v && v.length > 0 ? v : null;
+}
+
+function writeRoomParam(roomKey: string | null): void {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (roomKey) url.searchParams.set("room", roomKey);
+  else url.searchParams.delete("room");
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+    window.history.replaceState(null, "", next);
+  }
+}
+
 /** Re-reading a house in an account: every 30 s, doubling after each failure, at most every 5 minutes. */
 export const POLL_MS = 30_000;
 export const POLL_MAX_MS = 5 * 60_000;
@@ -169,6 +186,11 @@ export function HouseScreen({
   /** Read out once, politely, when someone else's memories arrive. */
   const [news, setNews] = useState("");
   /** The house as last shown, to compare a re-read with. */
+  const [roomKey, setRoomKey] = useState<string | null>(null);
+  const handleRoomChange = useCallback((nextKey: string | null) => {
+    setRoomKey(nextKey);
+    writeRoomParam(nextKey);
+  }, []);
   const [shownHouse, setShownHouse] = useState<House | null>(null);
   if (load.status === "ready" && load.house !== shownHouse) {
     if (shownHouse && shownHouse.id === load.house.id) {
@@ -211,9 +233,12 @@ export function HouseScreen({
     void read().then(({ n, next }) => {
       // An answer older than one already on screen must not replace it.
       if (!live || !reads.accept(n)) return;
+      if (next.status === "ready") {
+        setRoomKey((cur) => cur ?? readRoomParam());
+        const pick = firstTab.current;
+        if (typeof pick === "function") setTab((was) => was ?? pick(next.house));
+      }
       setLoad(next);
-      const pick = firstTab.current;
-      if (next.status === "ready" && typeof pick === "function") setTab((was) => was ?? pick(next.house));
     });
     return () => {
       live = false;
@@ -439,6 +464,8 @@ export function HouseScreen({
             memberId={memberId}
             canDelete={canDelete}
             onChanged={reload}
+            initialRoomKey={roomKey}
+            onRoomChange={handleRoomChange}
           >
             {header}
           </Walk>

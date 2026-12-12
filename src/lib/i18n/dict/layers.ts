@@ -46,6 +46,13 @@ export const layers: Dict = {
     toneAgreed: "Agreed",
     toneContested: "Contested",
     toneSolo: "One version",
+    stateFull: "Full",
+    stateGhost: "Shaded",
+    stateHidden: "Hidden",
+    cycleVisibility: "Cycle {name}'s outline (currently {state})",
+    shadeOthers: "Shade others",
+    shadeOthersOn: "Unshade others",
+    shadeOthersAria: "Keep the front plan crisp and shade everyone else",
   },
   // Room names are free text of unknown gender, so the Arabic refers back to
   // the room as "هذا المكان" and avoids verbs that agree with the members.
@@ -90,5 +97,12 @@ export const layers: Dict = {
     toneAgreed: "متفق عليها",
     toneContested: "مختلف عليها",
     toneSolo: "نسخة واحدة",
+    stateFull: "كاملة",
+    stateGhost: "مظللة",
+    stateHidden: "مخفية",
+    cycleVisibility: "تبديل ظهور نسخة {name} (الحالي: {state})",
+    shadeOthers: "تظليل الآخرين",
+    shadeOthersOn: "إلغاء تظليل الآخرين",
+    shadeOthersAria: "إبقاء المخطط الأمامي واضحاً وتظليل بقية النسخ",
   },
 };

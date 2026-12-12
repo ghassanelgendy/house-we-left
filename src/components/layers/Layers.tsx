@@ -6,7 +6,7 @@ import { isolate, listNames, useNames } from "@/components/house/names";
 import type { Localize, PanelProps } from "@/components/house/names";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
-import type { RoomTone } from "@/components/plan/PlanView";
+import type { LayerVisibility, RoomTone } from "@/components/plan/PlanView";
 import { memberColor } from "@/lib/plan/colors";
 import { agreement, alignedVersions, mostContested, roomSpatialSummary, stances } from "@/lib/plan/diff";
 import type { House, Locale, Plan, Room } from "@/lib/plan/types";
@@ -53,7 +53,8 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
     const owners = new Set(house.members.filter((m) => m.role === "owner").map((m) => m.id));
     return (versions.find((v) => owners.has(v.memberId)) ?? versions[0])?.memberId ?? null;
   });
-  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const [visibility, setVisibility] = useState<Record<string, LayerVisibility>>({});
+  const visOf = (id: string): LayerVisibility => (id === frontId ? "full" : (visibility[id] ?? "full"));
   const [selectedKey, setSelectedKey] = useState<string | null>(() => mostContested(plans));
 
   const front = versions.find((v) => v.memberId === frontId) ?? null;
@@ -65,7 +66,7 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
    * plan lacks is drawn dashed with its name, so it can still be tapped.
    */
   const { ghost, extraRooms, missing } = useMemo(() => {
-    const ghost: { plan: Plan; color: string; label: string }[] = [];
+    const ghost: { plan: Plan; color: string; label: string; visibility: "full" | "ghost" }[] = [];
     const extraRooms: { room: Room; color: string }[] = [];
     const missing: string[] = [];
     if (!front) return { ghost, extraRooms, missing };
@@ -75,7 +76,8 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
     }
     const drawn: Room[] = [];
     for (const v of versions) {
-      if (v === front || hiddenIds.includes(v.memberId)) continue;
+      const vis = visibility[v.memberId] ?? "full";
+      if (v === front || vis === "hidden") continue;
       const color = memberColor(house, v.memberId);
       const rooms: Room[] = [];
       for (const room of v.plan.rooms) {
@@ -95,34 +97,51 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
         plan: { rooms, openings: [] },
         color,
         label: t("layers.ghostLabel", { name: names.member(v.memberId) }),
+        visibility: vis === "ghost" ? "ghost" : "full",
       });
     }
     return { ghost, extraRooms, missing };
-  }, [front, versions, hiddenIds, house, names, t]);
+  }, [front, versions, visibility, house, names, t]);
 
   const bringFront = (id: string) => {
     setFrontId(id);
-    setHiddenIds((ids) => ids.filter((x) => x !== id));
+    setVisibility((prev) => ({ ...prev, [id]: "full" }));
   };
 
-  const toggle = (memberId: string) =>
-    setHiddenIds((ids) => (ids.includes(memberId) ? ids.filter((id) => id !== memberId) : [...ids, memberId]));
+  const toggle = (id: string) =>
+    setVisibility((prev) => {
+      const cur = prev[id] ?? "full";
+      const next: LayerVisibility = cur === "full" ? "ghost" : cur === "ghost" ? "hidden" : "full";
+      return { ...prev, [id]: next };
+    });
+
+  const shadeOthers = () => {
+    const others = versions.filter((v) => v.memberId !== frontId);
+    const allShaded = others.length > 0 && others.every((v) => (visibility[v.memberId] ?? "full") === "ghost");
+    const next: Record<string, LayerVisibility> = {};
+    for (const v of others) next[v.memberId] = allShaded ? "full" : "ghost";
+    setVisibility(next);
+  };
 
   const isolatePair = (otherId: string) => {
     if (!frontId) return;
     const alreadyIsolated =
-      !hiddenIds.includes(otherId) &&
-      versions.every((v) => v.memberId === frontId || v.memberId === otherId || hiddenIds.includes(v.memberId));
+      visOf(otherId) !== "hidden" &&
+      versions.every((v) => v.memberId === frontId || v.memberId === otherId || visOf(v.memberId) === "hidden");
     if (alreadyIsolated) {
-      setHiddenIds([]);
+      setVisibility({});
     } else {
-      setHiddenIds(versions.filter((v) => v.memberId !== frontId && v.memberId !== otherId).map((v) => v.memberId));
+      const next: Record<string, LayerVisibility> = {};
+      for (const v of versions) {
+        if (v.memberId !== frontId && v.memberId !== otherId) next[v.memberId] = "hidden";
+      }
+      setVisibility(next);
     }
   };
 
   const visiblePlans = useMemo(
-    () => versions.filter((v) => v.memberId === frontId || !hiddenIds.includes(v.memberId)).map((v) => v.plan),
-    [versions, frontId, hiddenIds],
+    () => versions.filter((v) => v.memberId === frontId || (visibility[v.memberId] ?? "full") !== "hidden").map((v) => v.plan),
+    [versions, frontId, visibility],
   );
   const summary = useMemo(
     () => (selectedKey !== null ? roomSpatialSummary(visiblePlans, selectedKey) : null),
@@ -193,11 +212,12 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
                   house={house}
                   memberIds={versions.map((v) => v.memberId)}
                   frontId={frontId}
-                  hiddenIds={hiddenIds}
+                  visibility={visibility}
                   onFront={bringFront}
                   onToggle={toggle}
                   onIsolatePair={isolatePair}
-                  onShowAll={() => setHiddenIds([])}
+                  onShadeOthers={shadeOthers}
+                  onShowAll={() => setVisibility({})}
                   memberName={names.member}
                 />
                 {visiblePlans.length >= 2 ? (

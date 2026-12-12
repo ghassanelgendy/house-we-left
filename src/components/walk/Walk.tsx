@@ -35,6 +35,10 @@ export interface WalkProps {
   canDelete?: (pin: Pin) => boolean;
   /** Called after a memory is added or deleted, so the owner can read the house again. */
   onChanged?: () => void | Promise<void>;
+  /** Deep-linked room key from ?room=... */
+  initialRoomKey?: string | null;
+  /** Called when the active room changes so the URL can stay in sync. */
+  onRoomChange?: (roomKey: string | null) => void;
 }
 
 const NOBODY = () => false;
@@ -68,7 +72,7 @@ function walkable(house: House, versions: { memberId: string }[], id: string): b
 }
 
 export function Walk({
-  house, store, locale, localize, children, panel, memberId, canDelete = NOBODY, onChanged,
+  house, store, locale, localize, children, panel, memberId, canDelete = NOBODY, onChanged, initialRoomKey = null, onRoomChange,
 }: WalkProps) {
   const t = useT();
   const audio = useWalkAudio();
@@ -77,19 +81,30 @@ export function Walk({
   // Every version in one frame (aligned on the front door), so a switch of
   // person moves walls and nothing else.
   const versions = useMemo(() => alignedVersions(house), [house]);
-  const [personId, setPersonId] = useState<string | null>(() => {
+  const initialVersion = useMemo(() => {
     const owners = new Set(house.members.filter((m) => m.role === "owner").map((m) => m.id));
-    return (versions.find((v) => owners.has(v.memberId)) ?? versions[0])?.memberId ?? null;
-  });
+    const def = versions.find((v) => owners.has(v.memberId)) ?? versions[0] ?? null;
+    if (initialRoomKey) {
+      if (def?.plan.rooms.some((r) => r.key === initialRoomKey)) return def;
+      const withRoom = versions.find((v) => v.plan.rooms.some((r) => r.key === initialRoomKey));
+      if (withRoom) return withRoom;
+    }
+    return def;
+  }, [house.members, versions, initialRoomKey]);
+  const initialRoom = useMemo(
+    () => (initialRoomKey ? initialVersion?.plan.rooms.find((r) => r.key === initialRoomKey) ?? null : null),
+    [initialVersion, initialRoomKey],
+  );
+  const [personId, setPersonId] = useState<string | null>(() => initialVersion?.memberId ?? null);
   const plan = useMemo(() => versions.find((v) => v.memberId === personId)?.plan ?? null, [versions, personId]);
   const [morph, setMorph] = useState<Morph | null>(null);
   const frame = useRef(0);
   const order = useMemo(() => (plan ? walkOrder(plan) : []), [plan]);
   const rooms = useMemo(() => new Map((plan?.rooms ?? []).map((r) => [r.key, r])), [plan]);
 
-  const [currentKey, setCurrentKey] = useState<string | null>(null);
-  const [visited, setVisited] = useState<string[]>([]);
-  const [marker, setMarker] = useState<Point | null>(null);
+  const [currentKey, setCurrentKey] = useState<string | null>(() => (initialRoom ? initialRoom.key : null));
+  const [visited, setVisited] = useState<string[]>(() => (initialRoom ? [initialRoom.key] : []));
+  const [marker, setMarker] = useState<Point | null>(() => (initialRoom ? centre(initialRoom) : null));
   const [glideMs, setGlideMs] = useState(0);
   const [finished, setFinished] = useState(false);
   const timers = useRef<number[]>([]);
@@ -202,6 +217,7 @@ export function Walk({
     setCurrentKey(key);
     setFinished(false);
     setVisited((keys) => (keys.includes(key) ? keys : [...keys, key]));
+    onRoomChange?.(key);
 
     const voice = house.pins.find((p) => p.roomKey === key && p.kind === "voice");
     if (voice) playPin(voice);
@@ -263,6 +279,7 @@ export function Walk({
     setVisited([]);
     setMarker(null);
     setFinished(false);
+    onRoomChange?.(null);
   };
 
   const finish = () => {

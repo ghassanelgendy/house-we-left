@@ -60,3 +60,18 @@
 @media (prefers-reduced-motion: reduce) {
   .marker, .glow, .label { transition: none; }
 }
+
+.ghostShaded { opacity: 0.25; stroke-dasharray: 8 6; pointer-events: none; }
+
+.resizeHandles { pointer-events: all; }
+.resizeHandle {
+  fill: var(--bg);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  touch-action: none;
+}
+.resizeHandle:hover { fill: var(--accent); }
+.cursor_ns { cursor: ns-resize; }
+.cursor_ew { cursor: ew-resize; }
+.cursor_nwse { cursor: nwse-resize; }
+.cursor_nesw { cursor: nesw-resize; }

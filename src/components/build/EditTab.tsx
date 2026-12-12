@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { DescribeForm } from "@/components/describe/DescribeForm";
 import { Editor } from "@/components/editor/Editor";
@@ -12,9 +12,12 @@ import { PlanView } from "@/components/plan/PlanView";
 import { Wizard } from "@/components/wizard/Wizard";
 import type { ErrorCode } from "@/lib/errorCodes";
 import { errorText } from "@/lib/i18n";
+import { rectsOverlap } from "@/lib/geometry/rect";
+import { memberColor } from "@/lib/plan/colors";
+import { alignedVersions } from "@/lib/plan/diff";
 import { planFromGraph, takenKeys } from "@/lib/plan/fromGraph";
 import type { UnplacedHint } from "@/lib/plan/fromGraph";
-import type { Direction, Plan, PlanVersion, RoomGraph } from "@/lib/plan/types";
+import type { Direction, Plan, PlanVersion, Rect, RoomGraph } from "@/lib/plan/types";
 import { errorReason } from "@/lib/store/cloudStore";
 import type { Autosave } from "./useAutosave";
 import styles from "./LocalHouse.module.css";
@@ -98,13 +101,32 @@ export function EditTab(props: EditTabProps) {
 /** The editor itself. Leaving it writes what is pending and reads the house again for the other tabs. */
 function EditPlan({ house, store, locale, memberId, reload, header, panel, saver, plan }: EditTabProps & { plan: Plan }) {
   const t = useT();
+  const names = useNames(house, locale);
   // This tab only mounts in the browser, after the house has been read.
   const [hints, setHints] = useState<UnplacedHint[]>(() => readHints(house.id));
   /** A plan drawn from a description stays marked as a first guess until the person changes it. */
   const mine = house.versions.find((v) => v.memberId === memberId) ?? (store.mode === "local" ? house.versions[0] : undefined);
   const [changed, setChanged] = useState(false);
+  const [latestPlan, setLatestPlan] = useState<Plan>(plan);
+  const [editorRev, setEditorRev] = useState(0);
+  const [showOthersShaded, setShowOthersShaded] = useState(false);
+  const [freeShape, setFreeShape] = useState(false);
+  const [selectedKey, setSelectedKey] = useState<string | null>(() => plan.rooms[0]?.key ?? null);
   const guess = mine?.source === "ai" && !changed;
   const { change, flush, status, reason } = saver;
+  const hasOthers = house.versions.length > 1;
+  const otherGhosts = useMemo(() => {
+    if (!hasOthers) return [];
+    const activeId = mine?.memberId ?? memberId;
+    return alignedVersions(house)
+      .filter((v) => v.memberId !== activeId)
+      .map((v) => ({
+        plan: v.plan,
+        color: memberColor(house, v.memberId),
+        label: names.member(v.memberId),
+        visibility: "ghost" as const,
+      }));
+  }, [hasOthers, house, memberId, mine?.memberId, names]);
 
   const leave = useRef({ flush, reload });
   useEffect(() => {
@@ -122,8 +144,25 @@ function EditPlan({ house, store, locale, memberId, reload, header, panel, saver
 
   const edited = useCallback((next: Plan) => {
     setChanged(true);
+    setLatestPlan(next);
     forgetHints(house.id);
     change(store, house.id, next);
+  }, [house.id, change, store]);
+
+  const handleRoomResize = useCallback((key: string, nextRect: Rect) => {
+    setLatestPlan((cur) => {
+      const target = cur.rooms.find((r) => r.key === key);
+      if (!target) return cur;
+      if (cur.rooms.some((r) => r.key !== key && rectsOverlap(nextRect, r))) return cur;
+      const nextPlan: Plan = {
+        ...cur,
+        rooms: cur.rooms.map((r) => (r.key === key ? { ...r, ...nextRect } : r)),
+      };
+      setChanged(true);
+      forgetHints(house.id);
+      change(store, house.id, nextPlan);
+      return nextPlan;
+    });
   }, [house.id, change, store]);
 
   const dismissHints = () => {
@@ -131,10 +170,78 @@ function EditPlan({ house, store, locale, memberId, reload, header, panel, saver
     setHints([]);
   };
 
+  const modeControls = (
+    <div className={styles.buttons}>
+      {hasOthers ? (
+        <button
+          type="button"
+          className="text-button"
+          aria-pressed={showOthersShaded}
+          onClick={() => {
+            setShowOthersShaded((v) => {
+              const next = !v;
+              if (!next && !freeShape) setEditorRev((n) => n + 1);
+              return next;
+            });
+          }}
+        >
+          {t("build.showOthersShaded")}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="text-button"
+        aria-pressed={freeShape}
+        onClick={() => {
+          setFreeShape((v) => {
+            const next = !v;
+            if (!next && !showOthersShaded) setEditorRev((n) => n + 1);
+            return next;
+          });
+        }}
+      >
+        {t(freeShape || showOthersShaded ? "build.backToEditor" : "build.freeShapeResize")}
+      </button>
+    </div>
+  );
+
+  if (showOthersShaded || freeShape) {
+    const activeRoom = latestPlan.rooms.find((r) => r.key === selectedKey) ?? null;
+    return (
+      <div {...panel} className="split">
+        <div className="split-stage">
+          <PlanView
+            plan={latestPlan}
+            ghost={showOthersShaded ? otherGhosts : undefined}
+            ghostAbove
+            selectedKey={selectedKey}
+            onRoomTap={setSelectedKey}
+            onRoomResize={handleRoomResize}
+            locale={locale}
+            roomLabel={names.room}
+          />
+        </div>
+        <div className="split-column">
+          {header}
+          {modeControls}
+          <p className={styles.note}>{t("build.freeShapeHint")}</p>
+          {activeRoom ? (
+            <p className={styles.saveState}>
+              {t("build.roomDimensions", { name: names.room(activeRoom), w: activeRoom.w, h: activeRoom.h })}
+            </p>
+          ) : (
+            <p className={styles.note}>{t("build.pickRoomToResize")}</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div {...panel}>
-      <Editor plan={plan} onChange={edited} locale={locale}>
+      <Editor key={editorRev} plan={latestPlan} onChange={edited} locale={locale}>
         {header}
+        {modeControls}
         {guess ? <p className={styles.guess}>{t("build.guessNote")}</p> : null}
         {hints.length > 0 ? (
           <section className={styles.hints} aria-label={t("build.hintsTitle")}>
