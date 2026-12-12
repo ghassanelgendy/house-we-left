@@ -1,9 +1,8 @@
 /**
  * "How this plan started": Teta Aida describing her flat from the front door,
- * and a room graph for that description written by hand in the exact shape
- * the model returns (no model call produced it). The demo runs it through the
- * real placer; no model is called. Replace it with a real Nova Lite response
- * once Bedrock answers on the account, and relabel the UI then.
+ * and a room graph for that description recorded from Amazon Nova Lite
+ * (`amazon.nova-lite-v1:0` in `eu-north-1`). The demo runs it through the
+ * real placer; no model is called on the demo page.
  */
 import type { RoomGraph } from "../lib/plan/types.ts";
 
@@ -22,28 +21,26 @@ export const demoDescription: { ar: string; en: string } = {
   ].join(" "),
 };
 
-/** Hand-written room graph for `demoDescription.ar`, in the model's output shape. */
+/** Recorded `amazon.nova-lite-v1:0` room graph for `demoDescription.ar`. */
 export const demoModelOutput: RoomGraph = {
   language: "ar",
   entranceRoomId: "r1",
   rooms: [
-    { id: "r1", name: "الصالة", kind: "hall", size: "medium", shape: "long" },
-    { id: "r2", name: "المطبخ", kind: "kitchen", size: "medium", shape: "square" },
-    { id: "r3", name: "الكرار", kind: "storage", size: "tiny", shape: "square" },
-    { id: "r4", name: "الصالون", kind: "living", size: "large", shape: "square" },
-    { id: "r5", name: "الحمام", kind: "bathroom", size: "tiny", shape: "long" },
-    { id: "r6", name: "أوضتي", kind: "bedroom", size: "medium", shape: "square" },
-    { id: "r7", name: "البلكونة", kind: "balcony", size: "tiny", shape: "wide" },
-    { id: "r8", name: "أوضة العيال", kind: "bedroom", size: "medium", shape: "square" },
+    { id: "r1", name: "صالة", kind: "living", size: "unknown", shape: "long" },
+    { id: "r2", name: "مطبخ", kind: "kitchen", size: "unknown", shape: "unknown" },
+    { id: "r3", name: "كرار صغير", kind: "storage", size: "unknown", shape: "unknown" },
+    { id: "r4", name: "صالون كبير", kind: "other", size: "unknown", shape: "unknown" },
+    { id: "r5", name: "حمام", kind: "bathroom", size: "unknown", shape: "unknown" },
+    { id: "r6", name: "أوضتي", kind: "bedroom", size: "unknown", shape: "unknown" },
+    { id: "r7", name: "أوضة العيال", kind: "bedroom", size: "unknown", shape: "unknown" },
   ],
   relations: [
-    { from: "r1", to: "r2", direction: "left", connects: "door", evidence: "على شمالك المطبخ" },
-    { from: "r1", to: "r4", direction: "right", connects: "door", evidence: "على يمينك الصالون الكبير" },
-    { from: "r1", to: "r5", direction: "ahead", connects: "door", evidence: "وفي آخر الصالة قدامك الحمام" },
-    { from: "r2", to: "r3", direction: "left", connects: "door", evidence: "ومن جوه المطبخ على الشمال الكرار الصغير" },
-    { from: "r5", to: "r6", direction: "left", connects: "unknown", evidence: "على شماله أوضتي" },
-    { from: "r5", to: "r8", direction: "right", connects: "unknown", evidence: "وعلى يمينه أوضة العيال" },
-    { from: "r6", to: "r7", direction: "unknown", connects: "door", evidence: "أوضتي وفيها البلكونة" },
+    { from: "r1", to: "r2", direction: "left", connects: "unknown", evidence: "على شمالك المطبخ" },
+    { from: "r2", to: "r3", direction: "left", connects: "unknown", evidence: "ومن جوه المطبخ على الشمال الكرار الصغير" },
+    { from: "r1", to: "r4", direction: "right", connects: "unknown", evidence: "على يمينك الصالون الكبير بتاع الضيوف" },
+    { from: "r1", to: "r5", direction: "ahead", connects: "unknown", evidence: "وفي آخر الصالة قدامك الحمام" },
+    { from: "r5", to: "r6", direction: "left", connects: "unknown", evidence: "على شماله أوضتي وفيها البلكونة" },
+    { from: "r5", to: "r7", direction: "right", connects: "unknown", evidence: "وعلى يمينه أوضة العيال" },
   ],
-  unclear: ["Which wall of the bedroom the balcony is on."],
+  unclear: [],
 };

@@ -52,13 +52,12 @@ const EMPTY: Plan = { rooms: [], openings: [] };
 
 /** English labels for the rooms the recorded model output names in Arabic. */
 const MODEL_NAMES_EN: Record<string, string> = {
-  "الصالة": "Hall",
-  "المطبخ": "Kitchen",
-  "الكرار": "Pantry",
-  "الصالون": "Salon",
-  "الحمام": "Bathroom",
+  "صالة": "Hall",
+  "مطبخ": "Kitchen",
+  "كرار صغير": "Little pantry",
+  "صالون كبير": "Big salon",
+  "حمام": "Bathroom",
   "أوضتي": "My room",
-  "البلكونة": "Balcony",
   "أوضة العيال": "Children's room",
 };
 

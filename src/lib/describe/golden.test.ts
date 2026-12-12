@@ -33,7 +33,7 @@ const FILES = ["teta-aida-ar.json", "two-bedroom-en.json", "messy-en.json"];
 for (const file of FILES) {
   test(`golden ${file}: parse, then place with no overlaps`, () => {
     const golden = load(file);
-    assert.match(golden._provenance, /^Hand-written .* No model call produced this file\./);
+    assert.match(golden._provenance, /^(Hand-written .* No model call produced this file\.|Recorded from amazon\.nova-lite-v1:0)/);
     const parsed = parseModelOutput(golden);
     assert.ok("graph" in parsed, JSON.stringify(parsed));
     assert.deepEqual(parsed.notes, []);

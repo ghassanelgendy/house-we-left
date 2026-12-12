@@ -49,7 +49,7 @@ export interface ConverseText { text: string }
 export interface ConverseMessage { role: "user" | "assistant"; content: ConverseText[] }
 export interface ConverseToolConfig {
   tools: { toolSpec: { name: string; description: string; inputSchema: { json: Record<string, unknown> } } }[];
-  toolChoice: { tool: { name: string } };
+  toolChoice: { tool: { name: string } } | { auto: Record<string, never> };
 }
 /** Everything ConverseCommand needs except `modelId`. */
 export interface DescribeRequest {

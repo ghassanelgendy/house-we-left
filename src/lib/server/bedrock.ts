@@ -4,6 +4,7 @@ import type { ConverseCommandInput } from "@aws-sdk/client-bedrock-runtime";
 import { describeWith } from "../describe/run.ts";
 import type { Converse, DescribeResult } from "../describe/run.ts";
 import type { Locale } from "../plan/types.ts";
+import { withAutoToolFallback } from "./bedrockFallback.ts";
 import { runtimeEnv } from "./env.ts";
 
 /**
@@ -36,9 +37,10 @@ function bedrockConverse(): Converse {
   const { region, modelId } = bedrockSettings();
   client ??= new BedrockRuntimeClient({ region });
   const c = client;
-  return (request, signal) =>
+  return withAutoToolFallback((request, signal) =>
     // The tool schema is plain JSON; the SDK types it as a DocumentType.
-    c.send(new ConverseCommand({ modelId, ...request } as unknown as ConverseCommandInput), { abortSignal: signal });
+    c.send(new ConverseCommand({ modelId, ...request } as unknown as ConverseCommandInput), { abortSignal: signal }),
+  );
 }
 
 /**

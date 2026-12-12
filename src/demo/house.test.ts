@@ -283,21 +283,20 @@ test("the recorded model output validates and places cleanly", () => {
   assert.deepEqual(unplaced, []);
   const placed = validatePlan(plan);
   assert.deepEqual(placed.ok ? [] : placed.errors, []);
-  assert.equal(plan.rooms.length, 8);
-  assert.equal(reachableKeys(plan).length, 8);
+  assert.equal(plan.rooms.length, 7);
+  assert.equal(reachableKeys(plan).length, 7);
 
   // Golden positions: the same graph always gives the same plan.
   assert.deepEqual(
     plan.rooms.map((r) => [r.name, r.x, r.y, r.w, r.h]),
     [
-      ["الصالة", 0, 0, 4, 6],
-      ["المطبخ", -4, 1, 4, 4],
-      ["الكرار", -6, 2, 2, 2],
-      ["الصالون", 4, 0, 6, 6],
-      ["الحمام", 1, -3, 2, 3],
-      ["أوضتي", -3, -4, 4, 4],
-      ["البلكونة", -3, -6, 3, 2],
-      ["أوضة العيال", 3, -4, 4, 4],
+      ["صالة", 0, 0, 4, 6],
+      ["مطبخ", -4, 1, 4, 4],
+      ["كرار صغير", -8, 1, 4, 4],
+      ["صالون كبير", 4, 1, 4, 4],
+      ["حمام", 0, -4, 4, 4],
+      ["أوضتي", -4, -4, 4, 4],
+      ["أوضة العيال", 4, -4, 4, 4],
     ],
   );
 });
