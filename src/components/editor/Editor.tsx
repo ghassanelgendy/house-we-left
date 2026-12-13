@@ -22,6 +22,8 @@ export interface EditorProps {
   /** Called with the new plan after every change to it (not when only the selection changes). */
   onChange: (plan: Plan) => void;
   locale: Locale;
+  /** Optional shortcut from the selected room straight to attaching photos/voice notes in Walk. */
+  onOpenRoomMemories?: (roomKey: string) => void;
   /** Shown at the top of the paper column (on a phone: under the tools). */
   children?: ReactNode;
 }
@@ -29,7 +31,7 @@ export interface EditorProps {
 /* ---------- State: the plan reducer plus what the screen needs around it ---------- */
 
 /** Values for a sentence; a room stands for its name. */
-type Vars = Record<string, Room | number>;
+type Vars = Record<string, Room | string | number>;
 /** A dictionary key under "editor." with its values; `plain` text is shown as it is. */
 interface Words { text: string; vars: Vars; plain?: boolean }
 /** The newest sentence for the live region; `shake` names the room whose change was refused. */
@@ -39,9 +41,12 @@ interface Drag {
   /** The whole editor state when the drag began, put back if the drag is cancelled. */
   start: EditorState;
   key: string;
-  mode: "move" | Wall;
+  mode: "move" | Wall | "furniture";
   /** The room when the drag began; pointer distances are measured from it. */
   origin: Rect;
+  /** Furniture id & starting normalized spot when `mode === "furniture"`. */
+  furnitureId?: string;
+  furnitureOrigin?: { u: number; v: number };
   /** The plan's bounds when the drag began; the view stays fitted to them until release. */
   box: Rect;
   /** Set while the pointer asks for a place the room cannot take. */
@@ -63,15 +68,16 @@ type UiAction =
   | { type: "add"; name: string }
   | { type: "remove"; key: string }
   | { type: "toggleDoor"; a: string; b: string }
-  | { type: "addFurniture"; roomKey: string; kind: FurnitureKind }
-  | { type: "rotateFurniture"; id: string }
-  | { type: "removeFurniture"; id: string }
+  | { type: "addFurniture"; roomKey: string; kind: FurnitureKind; itemLabel: string }
+  | { type: "rotateFurniture"; id: string; itemLabel: string }
+  | { type: "removeFurniture"; id: string; itemLabel: string }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "saveRoom"; key: string; name: string; kind: RoomKind }
   | { type: "sheet"; open: boolean }
   | { type: "say"; text: string }
   | { type: "dragStart"; key: string; mode: "move" | Wall }
+  | { type: "dragFurnitureStart"; roomKey: string; id: string }
   /** Pointer distance from where the drag began, in grid units (not rounded). */
   | { type: "dragTo"; dx: number; dy: number }
   | { type: "dragEnd" }
@@ -128,6 +134,15 @@ function dragTo(state: UiState, drag: Drag, dx: number, dy: number): UiState {
   const rooms = before.plan.rooms;
   let editor = before;
   let refusal: Words | null = null;
+
+  if (drag.mode === "furniture") {
+    if (!drag.furnitureId || !drag.furnitureOrigin) return state;
+    const u = drag.furnitureOrigin.u + dx / Math.max(room.w, 1);
+    const v = drag.furnitureOrigin.v + dy / Math.max(room.h, 1);
+    const next = base(editor, { type: "moveFurniture", id: drag.furnitureId, u, v, coalesce: true });
+    if (next === before) return state;
+    return { ...state, editor: next };
+  }
 
   if (drag.mode === "move") {
     const ddx = drag.origin.x + Math.round(dx) - room.x;
@@ -246,12 +261,22 @@ function step(state: UiState, action: UiAction): UiState {
       const chosen = base(ed, { type: "select", key: room.key });
       return say(state, chosen, { text: entrance ? "whyEntrance" : "whySplit", vars: {} }, room.key);
     }
-    case "addFurniture":
-      return { ...state, editor: base(state.editor, action) };
-    case "rotateFurniture":
-      return { ...state, editor: base(state.editor, action) };
-    case "removeFurniture":
-      return { ...state, editor: base(state.editor, action) };
+    case "addFurniture": {
+      const next = base(state.editor, { type: "addFurniture", roomKey: action.roomKey, kind: action.kind });
+      const room = roomOf(next, action.roomKey);
+      if (next === state.editor || !room) return state;
+      return say(state, next, { text: "furnitureAdded", vars: { item: action.itemLabel, name: room } });
+    }
+    case "rotateFurniture": {
+      const next = base(state.editor, { type: "rotateFurniture", id: action.id });
+      if (next === state.editor) return state;
+      return say(state, next, { text: "furnitureRotated", vars: { item: action.itemLabel } });
+    }
+    case "removeFurniture": {
+      const next = base(state.editor, { type: "removeFurniture", id: action.id });
+      if (next === state.editor) return state;
+      return say(state, next, { text: "furnitureRemoved", vars: { item: action.itemLabel } });
+    }
     case "toggleDoor": {
       const a = roomOf(ed, action.a);
       const b = roomOf(ed, action.b);
@@ -290,6 +315,24 @@ function step(state: UiState, action: UiAction): UiState {
       };
       return { ...calm(state), editor, drag };
     }
+    case "dragFurnitureStart": {
+      const editor = base(ed, { type: "select", key: action.roomKey });
+      const room = roomOf(editor, action.roomKey);
+      const item = (editor.plan.furniture ?? []).find((f) => f.id === action.id);
+      if (!room || !item) return state;
+      const origin = { x: room.x, y: room.y, w: room.w, h: room.h };
+      const drag: Drag = {
+        start: editor,
+        key: room.key,
+        mode: "furniture",
+        origin,
+        furnitureId: item.id,
+        furnitureOrigin: { u: item.u, v: item.v },
+        box: bounds(editor.plan.rooms),
+        refusal: null,
+      };
+      return { ...calm(state), editor, drag };
+    }
     case "dragTo":
       return state.drag ? dragTo(state, state.drag, action.dx, action.dy) : state;
     case "dragEnd": {
@@ -299,6 +342,7 @@ function step(state: UiState, action: UiAction): UiState {
       if (drag.refusal) return say(settled, ed, drag.refusal, drag.key);
       const room = roomOf(ed, drag.key);
       if (!room || ed.plan === drag.start.plan) return settled;
+      if (drag.mode === "furniture") return settled;
       return say(settled, ed, { text: drag.mode === "move" ? "moved" : "resized", vars: { name: room } });
     }
     case "dragCancel": {
@@ -327,6 +371,7 @@ function initialUi(plan: Plan): UiState {
 type Target =
   | { kind: "room"; key: string }
   | { kind: "handle"; key: string; wall: Wall }
+  | { kind: "furniture"; id: string; roomKey: string }
   | { kind: "bg" };
 
 const S = PLAN_SCALE;
@@ -350,7 +395,7 @@ function typingIn(target: EventTarget | null): boolean {
  * Every change goes through the plan reducer, so drags snap as they go and
  * each gesture is one step of undo.
  */
-export function Editor({ plan, onChange, locale, children }: EditorProps) {
+export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }: EditorProps) {
   const t = useT();
   const [ui, dispatch] = useReducer(uiReducer, plan, initialUi);
   const { editor, drag, note, sheetKey } = ui;
@@ -424,6 +469,7 @@ export function Editor({ plan, onChange, locale, children }: EditorProps) {
   const bind = usePointerDrag<Target>({
     onTap(target, at) {
       if (target.kind === "room") return dispatch({ type: "select", key: target.key });
+      if (target.kind === "furniture") return dispatch({ type: "select", key: target.roomKey });
       if (target.kind === "bg") return dispatch({ type: "select", key: null });
       // A handle's touch area reaches over the neighbours; a tap there chooses the room under it.
       const m = svg.current?.getScreenCTM()?.inverse();
@@ -441,7 +487,11 @@ export function Editor({ plan, onChange, locale, children }: EditorProps) {
         wrap.current.style.transition = "";
       }
       toDrawing.current = svg.current?.getScreenCTM()?.inverse() ?? null;
-      dispatch({ type: "dragStart", key: target.key, mode: target.kind === "room" ? "move" : target.wall });
+      if (target.kind === "furniture") {
+        dispatch({ type: "dragFurnitureStart", roomKey: target.roomKey, id: target.id });
+      } else {
+        dispatch({ type: "dragStart", key: target.key, mode: target.kind === "room" ? "move" : target.wall });
+      }
     },
     onMove(target, from, to) {
       const m = toDrawing.current;
@@ -510,7 +560,7 @@ export function Editor({ plan, onChange, locale, children }: EditorProps) {
   let message = "";
   if (note) {
     const vars: Record<string, string | number> = {};
-    for (const [k, v] of Object.entries(note.vars)) vars[k] = typeof v === "number" ? v : label(v);
+    for (const [k, v] of Object.entries(note.vars)) vars[k] = typeof v === "number" || typeof v === "string" ? v : label(v);
     // The same sentence twice in a row is only read out again when the text differs.
     message = (note.plain ? note.text : t(`editor.${note.text}`, vars)) + (note.id % 2 === 1 ? "\u200B" : "");
   }
@@ -605,6 +655,35 @@ export function Editor({ plan, onChange, locale, children }: EditorProps) {
                     <rect className={styles.bar} strokeWidth={1.5 * px} {...h.bar} />
                   </g>
                 ))}
+                {(editor.plan.furniture ?? [])
+                  .filter((f) => f.roomKey === selected.key)
+                  .map((item) => {
+                    const fx = (selected.x + item.u * selected.w) * S;
+                    const fy = (selected.y + item.v * selected.h) * S;
+                    const hitSize = Math.max(32, 34 * px);
+                    return (
+                      <g
+                        key={item.id}
+                        className={styles.furnHandle}
+                        data-furniture={item.id}
+                        {...bind({ kind: "furniture", id: item.id, roomKey: selected.key })}
+                      >
+                        <rect
+                          className={styles.furnHit}
+                          x={fx - hitSize / 2}
+                          y={fy - hitSize / 2}
+                          width={hitSize}
+                          height={hitSize}
+                        />
+                        <circle
+                          className={styles.furnDot}
+                          cx={fx}
+                          cy={fy}
+                          r={Math.max(4, 4.5 * px)}
+                        />
+                      </g>
+                    );
+                  })}
               </g>
             ) : null}
           </svg>
@@ -627,9 +706,16 @@ export function Editor({ plan, onChange, locale, children }: EditorProps) {
             onRename={() => dispatch({ type: "sheet", open: sheetKey === null })}
             onRemove={() => selected && dispatch({ type: "remove", key: selected.key })}
             onToggleDoor={(other) => selected && dispatch({ type: "toggleDoor", a: selected.key, b: other })}
-            onAddFurniture={(kind) => selected && dispatch({ type: "addFurniture", roomKey: selected.key, kind })}
-            onRotateFurniture={(id) => dispatch({ type: "rotateFurniture", id })}
-            onRemoveFurniture={(id) => dispatch({ type: "removeFurniture", id })}
+            onAddFurniture={(kind) => selected && dispatch({ type: "addFurniture", roomKey: selected.key, kind, itemLabel: t(`editor.furn_${kind}`) })}
+            onRotateFurniture={(id) => {
+              const f = (editor.plan.furniture ?? []).find((item) => item.id === id);
+              dispatch({ type: "rotateFurniture", id, itemLabel: f ? t(`editor.furn_${f.kind}`) : "" });
+            }}
+            onRemoveFurniture={(id) => {
+              const f = (editor.plan.furniture ?? []).find((item) => item.id === id);
+              dispatch({ type: "removeFurniture", id, itemLabel: f ? t(`editor.furn_${f.kind}`) : "" });
+            }}
+            onOpenRoomMemories={selected && onOpenRoomMemories ? () => onOpenRoomMemories(selected.key) : undefined}
             onBlocked={(why) => dispatch({ type: "say", text: why })}
           />
           <p className={styles.status} role="status" aria-live="polite">{message}</p>

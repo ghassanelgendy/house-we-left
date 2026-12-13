@@ -1,25 +1,92 @@
-.header { display: grid; gap: 12px; margin-block-end: 28px; }
+.header { display: grid; gap: 14px; margin-block-end: 24px; }
 
-.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; }
-.bar :global(.text-button) { display: inline-flex; align-items: center; }
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block-end: 14px;
+  border-bottom: 2px solid var(--paper-ink);
+}
 
-.title { font-size: var(--step-head); text-align: start; text-wrap: balance; }
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 1.35rem + 1.8vw, 2.75rem);
+  font-weight: 600;
+  text-align: start;
+  text-wrap: balance;
+}
 
-.tabs { display: flex; flex-wrap: wrap; gap: 0 28px; }
-/*
- * The label sets the width, so the gaps between tabs are equal; a short label
- * ("Edit") still gets a 44px target from the invisible band around it.
- */
+.note {
+  font-size: var(--step-small);
+  color: var(--paper-muted);
+}
+
+/* Stitch rugged boxed tab bar */
+.tabs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  background: var(--paper-card);
+  box-shadow: var(--shadow-ink);
+  justify-self: start;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
 .tab, .tabOn {
   position: relative;
-  background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer;
-  min-block-size: 44px; text-align: start;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  padding: 0 16px;
+  cursor: pointer;
+  min-block-size: 42px;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: var(--step-small);
+  transition: background-color 100ms ease-out, color 100ms ease-out;
 }
-.tab::after, .tabOn::after { content: ""; position: absolute; inset: 0 -10px; }
-.tab { color: var(--paper-muted); text-decoration: underline; text-underline-offset: 0.2em; }
-.tabOn { font-weight: 500; }
+.tab + .tab,
+.tab + .tabOn,
+.tabOn + .tab,
+.tabOn + .tabOn {
+  border-inline-start: 2px solid var(--paper-ink);
+}
+.tab {
+  background: transparent;
+  color: var(--paper-ink);
+}
+.tab:hover {
+  background: var(--paper-alt);
+}
+.tabOn {
+  background: var(--paper-ink);
+  color: var(--paper);
+}
+@media (max-width: 599.98px) {
+  .tab, .tabOn { padding: 0 13px; min-block-size: 40px; }
+}
 
-.problem { display: grid; gap: 20px; justify-items: start; }
+.problem {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding: 20px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-lg);
+}
 
 /*
  * On a phone, once the walk has started, the sentence about the example house
@@ -28,17 +95,17 @@
 @media (max-width: 700px) {
   :global([data-walking="true"]) .note { display: none; }
   :global([data-walking="true"]) .title { font-size: var(--step-lead); line-height: 1.1; }
-  :global([data-walking="true"]) .header { gap: 2px; margin-block-end: 12px; }
+  :global([data-walking="true"]) .header { gap: 8px; margin-block-end: 14px; }
 }
-.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 
 /* The Share tab: the invite links, then the people in the house. */
-.share { display: grid; gap: 48px; }
-.subheading { font-size: var(--step-lead); line-height: 1.15; }
-.saveReason { color: var(--paper-ink); }
+.share { display: grid; gap: 36px; }
+.subheading { font-family: var(--font-display); font-size: var(--step-lead); line-height: 1.15; }
+.saveReason { color: var(--paper-ink); font-weight: 700; }
 
 /* A sentence, not a name: one size down, so it stays within two lines. */
-.titleProblem { font-size: clamp(2rem, 1.5rem + 1.6vw, 3rem); line-height: 1.02; }
+.titleProblem { font-size: clamp(1.85rem, 1.4rem + 1.5vw, 2.75rem); line-height: 1.05; }
 
 /* With no house to draw, a phone gets the message at the top instead of an empty stage. */
 @media (max-width: 800px) {

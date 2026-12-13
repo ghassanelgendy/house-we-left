@@ -1,32 +1,100 @@
 /* Plain reading pages: privacy, page not found, something went wrong. */
 
-.page { min-block-size: 100svh; padding: var(--margin); padding-block-end: 96px; }
+.page { min-block-size: 100svh; padding: 0 var(--margin) 96px; }
+.page::before {
+  content: "";
+  display: block;
+  height: 8px;
+  margin-inline: calc(var(--margin) * -1);
+  margin-block-end: 24px;
+  background-color: var(--paper-ink);
+  background-image: repeating-linear-gradient(
+    90deg,
+    #4f6b5b 0px, #4f6b5b 14px,
+    #141917 14px, #141917 16px,
+    #c89b54 16px, #c89b54 22px,
+    #141917 22px, #141917 24px,
+    #a65e46 24px, #a65e46 34px,
+    #141917 34px, #141917 38px
+  );
+}
 /* The column is the 46ch measure itself, centred, so the bar's two ends line up with the text under it. */
-.column { display: grid; gap: 40px; max-inline-size: 46ch; margin-inline: auto; }
+.column { display: grid; gap: 28px; max-inline-size: 48ch; margin-inline: auto; }
 .column > * { min-inline-size: 0; }
 
-.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; }
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 20px;
+  padding-block-end: 14px;
+  border-bottom: 2px solid var(--paper-ink);
+}
 .bar :global(.text-button) { display: inline-flex; align-items: center; }
 
-.head { display: grid; gap: 18px; max-inline-size: 46ch; }
-.title { font-size: var(--step-head); text-align: start; text-wrap: balance; }
-.lead { font-size: var(--step-lead); line-height: 1.35; text-align: start; }
-.muted { color: var(--paper-muted); }
+.head { display: grid; gap: 14px; max-inline-size: 48ch; }
+.title { font-family: var(--font-display); font-size: var(--step-head); text-align: start; text-wrap: balance; }
+.lead { font-size: var(--step-lead); line-height: 1.4; text-align: start; color: var(--paper-muted); }
+.muted { color: var(--paper-muted); font-size: var(--step-small); }
 
-.section { display: grid; gap: 12px; max-inline-size: 46ch; }
-.heading { font-size: var(--step-lead); line-height: 1.1; text-align: start; }
+.section {
+  display: grid;
+  gap: 10px;
+  max-inline-size: 48ch;
+  padding: 18px 20px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-md);
+}
+.heading { font-family: var(--font-display); font-size: var(--step-lead); line-height: 1.15; text-align: start; }
 .list { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 6px; }
 
-.links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
 
 /* A small drawing of the plan on the not-found and error pages. */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-block-size: 100svh; }
-.stage { background: var(--bg); color: var(--ink); display: grid; place-items: center; padding: var(--margin); }
+.stage {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(200, 155, 84, 0.14) 0%, rgba(141, 181, 159, 0.07) 28%, rgba(15, 20, 18, 0.85) 75%),
+    linear-gradient(to right, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to right, rgba(141, 181, 159, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px, 96px 96px, 96px 96px;
+  border-inline-end: 2px solid var(--paper-ink);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  padding: var(--margin);
+}
 .stage svg { inline-size: min(70%, 360px); block-size: auto; }
 /* Measured on the column, not on each child: a 46ch cap on the large title would be three times as wide. */
 .body {
-  display: grid; gap: 28px; align-content: start; padding: var(--margin);
-  inline-size: 100%; max-inline-size: calc(46ch + 2 * var(--margin));
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  padding: 0 var(--margin) 48px;
+  inline-size: 100%;
+  max-inline-size: calc(48ch + 2 * var(--margin));
+}
+.body::before {
+  content: "";
+  display: block;
+  height: 8px;
+  margin-inline: calc(var(--margin) * -1);
+  background-color: var(--paper-ink);
+  background-image: repeating-linear-gradient(
+    90deg,
+    #4f6b5b 0px, #4f6b5b 14px,
+    #141917 14px, #141917 16px,
+    #c89b54 16px, #c89b54 22px,
+    #141917 22px, #141917 24px,
+    #a65e46 24px, #a65e46 34px,
+    #141917 34px, #141917 38px
+  );
 }
 .body > * { min-inline-size: 0; }
 
@@ -36,5 +104,5 @@
 
 @media (max-width: 800px) {
   .split { grid-template-columns: minmax(0, 1fr); }
-  .stage { min-block-size: 32svh; }
+  .stage { min-block-size: 32svh; border-inline-end: 0; border-block-end: 2px solid var(--paper-ink); }
 }

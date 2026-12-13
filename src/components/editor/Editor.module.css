@@ -26,9 +26,22 @@
 .grabNs, .grabEw { fill: transparent; pointer-events: all; }
 .grabNs { cursor: ns-resize; }
 .grabEw { cursor: ew-resize; }
-.bar { fill: var(--accent); stroke: var(--bg); pointer-events: none; }
+.bar { fill: var(--amber); stroke: var(--bg-deep); pointer-events: none; }
 
 .surface[data-dragging="move"] .room { cursor: grabbing; }
+.surface[data-dragging="furniture"] { cursor: grabbing; }
+
+.furnHandle { cursor: grab; }
+.furnHit { fill: transparent; pointer-events: all; }
+.furnDot {
+  fill: var(--amber);
+  fill-opacity: 0.6;
+  stroke: var(--bg-deep);
+  stroke-width: 1.5;
+  pointer-events: none;
+  transition: fill-opacity 140ms ease;
+}
+.furnHandle:hover .furnDot { fill-opacity: 1; }
 
 .shake { animation: refused 200ms ease-in-out; }
 @keyframes refused {
@@ -37,13 +50,13 @@
   75% { transform: translateX(9px); }
 }
 
-.column { display: flex; flex-direction: column; gap: 28px; }
+.column { display: flex; flex-direction: column; gap: 22px; }
 .column > * { inline-size: 100%; }
 /* The column's gap already spaces the header from the tools; its own bottom margin would double it. */
 .head > header { margin-block-end: 0; }
-.tools { display: grid; gap: 12px; }
-.status { min-block-size: 1.5em; font-weight: 500; }
-.help { color: var(--paper-muted); }
+.tools { display: grid; gap: 14px; }
+.status { min-block-size: 1.5em; font-family: var(--font-mono); font-size: var(--step-mono); color: var(--fern); font-weight: 600; }
+.help { color: var(--paper-muted); font-size: var(--step-small); }
 
 /* On a phone the tools come first, right under the plan, where thumbs reach them. */
 @media (max-width: 800px) {

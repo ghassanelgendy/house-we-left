@@ -159,10 +159,10 @@ export function HousesPage() {
 
   const header = (
     <div className={styles.bar}>
-      <Link className="text-button" href="/">{t("account.home")}</Link>
+      <Link className="back-chip" href="/">{t("account.home")}</Link>
       <div className={styles.row}>
         {session.status === "signed-in" ? (
-          <button type="button" className="text-button" onClick={() => void session.signOut()}>{t("account.signOut")}</button>
+          <button type="button" className="action-ghost" onClick={() => void session.signOut()}>{t("account.signOut")}</button>
         ) : null}
         <LanguageSwitch />
       </div>
@@ -209,6 +209,10 @@ export function HousesPage() {
       <h1 className={styles.title}>{t("account.housesTitle")}</h1>
       <p className={styles.lead}>{t("account.housesIntro")}</p>
       {who ? <p className={styles.notice}>{t("account.signedInAs", { name: who })}</p> : null}
+      <div className={styles.row}>
+        <Link className="action" href="/build">{t("landing.ctaCreate")}</Link>
+        <Link className="action-secondary" href="/join">{t("landing.ctaJoin")}</Link>
+      </div>
 
       {cloud.status === "loading" ? <p role="status">{t("account.housesLoading")}</p> : null}
       {cloud.status === "error" ? (

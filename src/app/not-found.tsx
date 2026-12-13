@@ -22,7 +22,7 @@ export default async function NotFound() {
       </div>
       <div className={styles.body}>
         <div className={styles.bar}>
-          <Link className="text-button" href="/">{t("common.home")}</Link>
+          <Link className="back-chip" href="/">{t("common.home")}</Link>
           <ServerLanguageSwitch />
         </div>
         <h1 className={styles.title}>{t("common.pageNotFoundTitle")}</h1>

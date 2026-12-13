@@ -1,22 +1,42 @@
-.form { display: grid; gap: 18px; inline-size: 100%; max-inline-size: 46ch; }
+.form {
+  display: grid;
+  gap: 18px;
+  inline-size: 100%;
+  max-inline-size: 46ch;
+  padding: 20px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-lg);
+}
 .body { display: grid; gap: 10px; }
 
-.label { font-weight: 500; text-align: start; }
-.hint { color: var(--paper-muted); text-align: start; }
+.label { font-weight: 700; font-size: var(--step-small); text-align: start; }
+.hint { color: var(--paper-muted); font-size: var(--step-small); text-align: start; }
 
 /* .field is sized for one line; a textarea needs room to write. */
 .text {
-  min-block-size: 10em; padding-block: 12px; line-height: 1.5;
-  resize: vertical; font-size: max(16px, 1em);
+  min-block-size: 10em;
+  padding-block: 12px;
+  line-height: 1.55;
+  resize: vertical;
+  font-size: max(16px, 1em);
 }
 
-.counter { color: var(--paper-muted); font-size: max(16px, var(--step-small)); text-align: start; }
-.over { font-weight: 500; text-align: start; }
+.counter { font-family: var(--font-mono); color: var(--paper-muted); font-size: max(14px, var(--step-mono)); text-align: start; }
+.over { font-family: var(--font-mono); font-weight: 700; color: var(--terracotta); text-align: start; }
 
-.guess { text-align: start; }
+.guess { text-align: start; color: var(--paper-muted); font-size: var(--step-small); }
 
-.row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-block-start: 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-block-start: 6px; }
 
-.status { text-align: start; }
+.status { font-family: var(--font-mono); font-size: var(--step-mono); color: var(--fern); text-align: start; }
 .status:empty { display: none; }
-.error { font-weight: 500; text-align: start; }
+.error {
+  font-weight: 700;
+  text-align: start;
+  padding: 10px 12px;
+  background: rgba(166, 94, 70, 0.12);
+  border: 2px solid var(--terracotta);
+  border-radius: var(--radius);
+}

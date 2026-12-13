@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { AddPin } from "@/components/pins/AddPin";
@@ -54,7 +55,12 @@ export function RoomPanel({ name, roomKey, memberId, onChanged, ...list }: RoomP
         )}
       </div>
 
-      {store.readOnly ? null : adding ? (
+      {store.readOnly ? (
+        <div className={styles.demoHint}>
+          <p>{t("pins.demoAttachHint")}</p>
+          <Link className="action-secondary" href="/build">{t("pins.demoAttachCta")}</Link>
+        </div>
+      ) : adding ? (
         <AddPin
           house={house}
           roomKey={roomKey}
@@ -70,29 +76,44 @@ export function RoomPanel({ name, roomKey, memberId, onChanged, ...list }: RoomP
           onCancel={() => closeForm("")}
         />
       ) : (
-        <div className={styles.quickAdd}>
-          <button
-            ref={addButton}
-            type="button"
-            className="text-button"
-            onClick={() => { setSaid(""); setAdding("text"); }}
-          >
-            {t("pins.quickNote")}
-          </button>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => { setSaid(""); setAdding("photo"); }}
-          >
-            {t("pins.quickPhoto")}
-          </button>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => { setSaid(""); setAdding("voice"); }}
-          >
-            {t("pins.quickVoice")}
-          </button>
+        <div className={styles.quickAddWrap}>
+          <p className={styles.quickAddLabel}>{t("pins.quickAddTitle")}</p>
+          <div className={styles.quickAdd}>
+            <button
+              ref={addButton}
+              type="button"
+              className={`action-secondary ${styles.quickBtn}`}
+              onClick={() => { setSaid(""); setAdding("text"); }}
+            >
+              <svg className={styles.quickIcon} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d="M4 16h12M5 13l7.5-7.5 2.5 2.5L7.5 15.5 5 16v-3z" />
+              </svg>
+              <span>{t("pins.quickNote")}</span>
+            </button>
+            <button
+              type="button"
+              className={`action-secondary ${styles.quickBtn}`}
+              onClick={() => { setSaid(""); setAdding("photo"); }}
+            >
+              <svg className={styles.quickIcon} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <rect x="3" y="5" width="14" height="11" rx="1" />
+                <circle cx="10" cy="10.5" r="2.7" />
+                <path d="M7 5l1.2-2h3.6L13 5" />
+              </svg>
+              <span>{t("pins.quickPhoto")}</span>
+            </button>
+            <button
+              type="button"
+              className={`action-secondary ${styles.quickBtn}`}
+              onClick={() => { setSaid(""); setAdding("voice"); }}
+            >
+              <svg className={styles.quickIcon} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <rect x="7.5" y="3" width="5" height="8.5" rx="2.5" />
+                <path d="M5 10.5a5 5 0 0 0 10 0M10 15.5V18M7.5 18h5" />
+              </svg>
+              <span>{t("pins.quickVoice")}</span>
+            </button>
+          </div>
         </div>
       )}
       <p className="visually-hidden" role="status">{said}</p>

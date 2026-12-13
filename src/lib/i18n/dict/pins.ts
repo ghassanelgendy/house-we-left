@@ -3,9 +3,12 @@ import type { Dict } from "../index.ts";
 export const pins: Dict = {
   en: {
     addButton: "Add a memory",
+    quickAddTitle: "Attach to this room",
     quickNote: "+ Note",
     quickPhoto: "+ Photo",
     quickVoice: "+ Voice note",
+    demoAttachHint: "This is the example house. Create your own session to attach photos, voice notes, and memories to each room.",
+    demoAttachCta: "Create your house",
     addTitle: "Add a memory",
     addTo: "Add a memory to {room}",
     added: "Your memory has been added.",
@@ -94,9 +97,12 @@ export const pins: Dict = {
   },
   ar: {
     addButton: "أضف ذكرى",
+    quickAddTitle: "أضف إلى هذه الغرفة",
     quickNote: "+ ملاحظة",
     quickPhoto: "+ صورة",
     quickVoice: "+ تسجيل صوتي",
+    demoAttachHint: "هذا هو البيت النموذجي. أنشئ جلستك الخاصة لإرفاق صور عائلتك وتسجيلاتها الصوتية وذكرياتها في كل غرفة.",
+    demoAttachCta: "أنشئ بيتك",
     addTitle: "أضف ذكرى",
     addTo: "أضف ذكرى إلى {room}",
     added: "أُضيفت ذكراك.",

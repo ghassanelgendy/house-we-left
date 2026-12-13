@@ -435,3 +435,43 @@ test("random action sequences keep the plan valid and undoable", () => {
   // The sequences must really exercise the editor, not be refused all the time.
   assert.ok(changes > 2000, `only ${changes} changes`);
 });
+
+test("furniture survives room move, resize, rename, door toggle and addRoom, and can be moved/rotated/removed", () => {
+  const s0 = run(
+    start(),
+    { type: "addFurniture", roomKey: "b", kind: "sofa" },
+    { type: "addFurniture", roomKey: "c", kind: "bed" },
+  );
+  assert.equal(s0.plan.furniture?.length, 2);
+  const sofa = s0.plan.furniture![0]!;
+  // Survives rename, setKind, toggleDoor, move, resize, addRoom.
+  const s1 = run(
+    s0,
+    { type: "rename", key: "b", name: "Salon" },
+    { type: "setKind", key: "b", kind: "living" },
+    { type: "toggleDoor", a: "a", b: "b" },
+    { type: "toggleDoor", a: "a", b: "b" },
+    { type: "move", key: "c", dx: 0, dy: 1 },
+    { type: "resize", key: "c", wall: "e", delta: 1 },
+    { type: "add", kind: "kitchen", name: "Kitchen" },
+  );
+  assert.equal(s1.plan.furniture?.length, 2);
+  assertValid(s1.plan);
+
+  // Move furniture clamps inside room and coalesces drags.
+  const s2 = run(
+    s1,
+    { type: "moveFurniture", id: sofa.id, u: 0.99, v: 0.01, coalesce: true },
+    { type: "moveFurniture", id: sofa.id, u: 0.25, v: 0.75, coalesce: true },
+  );
+  const moved = s2.plan.furniture?.find((f) => f.id === sofa.id);
+  assert.deepEqual({ u: moved?.u, v: moved?.v }, { u: 0.25, v: 0.75 });
+  assert.equal(s2.past.length, s1.past.length + 1);
+
+  // Rotate and remove furniture.
+  const s3 = run(s2, { type: "rotateFurniture", id: sofa.id });
+  assert.equal(s3.plan.furniture?.find((f) => f.id === sofa.id)?.rot, 90);
+  const s4 = run(s3, { type: "removeFurniture", id: sofa.id });
+  assert.equal(s4.plan.furniture?.length, 1);
+  assertValid(s4.plan);
+});

@@ -40,7 +40,7 @@ export default async function PrivacyPage() {
     <main className={styles.page}>
       <div className={styles.column}>
         <div className={styles.bar}>
-          <Link className="text-button" href="/">{t("common.home")}</Link>
+          <Link className="back-chip" href="/">{t("common.home")}</Link>
           <ServerLanguageSwitch />
         </div>
         <header className={styles.head}>

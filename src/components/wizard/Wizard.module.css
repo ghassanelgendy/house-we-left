@@ -1,33 +1,61 @@
-.column { display: flex; flex-direction: column; gap: 28px; }
+.column { display: flex; flex-direction: column; gap: 24px; }
 .column > * { inline-size: 100%; }
 
-.block { display: grid; gap: 20px; justify-items: start; }
+.block {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding: 20px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-lg);
+}
 .block > * { min-inline-size: 0; }
-.q { font-size: var(--step-lead); line-height: 1.15; letter-spacing: -0.01em; text-align: start; text-wrap: balance; outline: none; }
+.q { font-family: var(--font-display); font-size: clamp(1.35rem, 1.15rem + 0.6vw, 1.75rem); font-weight: 600; line-height: 1.18; letter-spacing: -0.01em; text-align: start; text-wrap: balance; outline: none; }
 
 .row { display: grid; gap: 8px; inline-size: 100%; }
-.hint { color: var(--paper-muted); }
-.error { font-weight: 500; }
+.hint { color: var(--paper-muted); font-size: var(--step-small); }
+.error {
+  font-weight: 700;
+  padding: 8px 12px;
+  background: rgba(166, 94, 70, 0.12);
+  border: 2px solid var(--terracotta);
+  border-radius: var(--radius);
+}
 .select { appearance: auto; }
 
-.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-.stack { display: grid; gap: 8px; inline-size: 100%; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.stack { display: grid; gap: 10px; inline-size: 100%; }
 
-/* An answer: a flat block of darker paper, the whole of it tappable. */
+/* Stitch tactile drafting choice tiles */
 .choice, .choiceOn {
-  display: flex; align-items: center; inline-size: 100%; min-block-size: 52px; padding: 8px 16px;
-  border: 0; border-radius: 0; cursor: pointer; text-align: start;
-  background: #cfcec4; color: var(--paper-ink);
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 50px;
+  padding: 10px 16px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  cursor: pointer;
+  text-align: start;
+  font-weight: 700;
+  background: var(--paper);
+  color: var(--paper-ink);
+  transition: background-color 100ms ease-out, color 100ms ease-out, transform 100ms ease-out, box-shadow 100ms ease-out;
 }
-.choiceOn { background: var(--paper-ink); color: var(--paper); }
+.choice:hover { background: var(--paper-alt); }
+.choice:active, .choiceOn:active { transform: translate(1px, 1px); box-shadow: none; }
+.choiceOn { background: var(--paper-ink); color: var(--paper); box-shadow: var(--shadow-fern); }
 .centre { justify-content: center; text-align: center; }
 
-.choices { display: grid; gap: 8px; inline-size: 100%; }
-.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; inline-size: 100%; }
-.compass { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; inline-size: 100%; }
-.wide { grid-column: 1 / -1; justify-self: center; inline-size: calc(50% - 4px); }
+.choices { display: grid; gap: 10px; inline-size: 100%; }
+.sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; inline-size: 100%; }
+.compass { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; inline-size: 100%; }
+.wide { grid-column: 1 / -1; justify-self: center; inline-size: calc(50% - 5px); }
 
 @media (max-width: 800px) {
   .column { gap: 16px; }
-  .block { gap: 14px; }
+  .block { gap: 14px; padding: 16px; }
 }

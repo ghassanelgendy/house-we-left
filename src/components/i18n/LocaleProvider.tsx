@@ -38,7 +38,7 @@ export function LanguageSwitch() {
   const { locale, setLocale } = useLocale();
   const next: Locale = locale === "en" ? "ar" : "en";
   return (
-    <button type="button" className="text-button" lang={next} onClick={() => setLocale(next)}>
+    <button type="button" className="lang-toggle" lang={next} onClick={() => setLocale(next)}>
       {next === "ar" ? "العربية" : "English"}
     </button>
   );

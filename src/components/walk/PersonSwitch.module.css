@@ -1,11 +1,23 @@
-.row { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 20px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 18px; }
 
 .person, .on {
-  display: inline-flex; align-items: center; gap: 8px;
-  min-block-size: 44px; padding-block: 0; padding-inline: 12px 14px;
-  border: 0; border-radius: 0; cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding-block: 0;
+  padding-inline: 12px 14px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  font-size: var(--step-small);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 100ms ease-out, color 100ms ease-out, transform 100ms ease-out, box-shadow 100ms ease-out;
 }
-.person { background: #d2d1c8; color: var(--paper-ink); }
-.on { background: var(--paper-ink); color: var(--paper); }
+.person { background: var(--paper-card); color: var(--paper-ink); }
+.person:hover { background: var(--paper-alt); }
+.on { background: var(--paper-ink); color: var(--paper); box-shadow: var(--shadow-fern); }
+.person:active, .on:active { transform: translate(1px, 1px); box-shadow: none; }
 
-.chip { flex: none; inline-size: 16px; block-size: 16px; fill: var(--bg); }
+.chip { flex: none; inline-size: 14px; block-size: 14px; fill: var(--bg); }

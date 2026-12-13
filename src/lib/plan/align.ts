@@ -1,5 +1,5 @@
 import { bounds, centre, wallPoint } from "../geometry/rect.ts";
-import type { Opening, Plan, Room, Wall } from "./types.ts";
+import type { FurnitureItem, Opening, Plan, Room, Wall } from "./types.ts";
 
 /**
  * Offsets are kept to six decimals. Turning and mirroring compute `1 - offset`,
@@ -16,6 +16,12 @@ const MIRRORED: Record<Wall, Wall> = { n: "n", e: "w", s: "s", w: "e" };
 
 /** One quarter turn clockwise about the origin: the point (x, y) goes to (-y, x). */
 function quarterTurn(p: Plan): Plan {
+  const furniture: FurnitureItem[] | undefined = p.furniture?.map((f) => ({
+    ...f,
+    u: tidyOffset(1 - f.v),
+    v: tidyOffset(f.u),
+    rot: ((f.rot + 90) % 360) as FurnitureItem["rot"],
+  }));
   return {
     // `0 - n` rather than `-n`, so a zero stays a plain 0 and never becomes -0.
     rooms: p.rooms.map((r) => ({ ...r, x: 0 - (r.y + r.h), y: r.x, w: r.h, h: r.w })),
@@ -26,6 +32,7 @@ function quarterTurn(p: Plan): Plan {
       // top end of an e/w wall becomes the RIGHT end of an n/s wall.
       offset: o.wall === "e" || o.wall === "w" ? tidyOffset(1 - o.offset) : o.offset,
     })),
+    ...(furniture !== undefined ? { furniture } : {}),
   };
 }
 
@@ -33,6 +40,7 @@ function shift(p: Plan, dx: number, dy: number): Plan {
   return {
     rooms: p.rooms.map((r) => ({ ...r, x: r.x + dx, y: r.y + dy })),
     openings: p.openings.map((o) => ({ ...o })),
+    ...(p.furniture !== undefined ? { furniture: p.furniture.map((f) => ({ ...f })) } : {}),
   };
 }
 
@@ -69,6 +77,7 @@ export function alignPlan(p: Plan): Plan {
   let plan: Plan = {
     rooms: p.rooms.map((r) => ({ ...r })),
     openings: p.openings.map((o) => ({ ...o, offset: tidyOffset(o.offset) })),
+    ...(p.furniture !== undefined ? { furniture: p.furniture.map((f) => ({ ...f })) } : {}),
   };
   for (let turns = 0; turns < 3; turns++) {
     const e = entranceOf(plan);
@@ -106,6 +115,11 @@ export function flipPlan(p: Plan): Plan {
   const mid = entranceMidpoint(p);
   const b = bounds(p.rooms);
   const k = mid ? roundHalfEven(2 * mid.x) : 2 * b.x + b.w;
+  const furniture: FurnitureItem[] | undefined = p.furniture?.map((f) => ({
+    ...f,
+    u: tidyOffset(1 - f.u),
+    rot: ((360 - f.rot) % 360) as FurnitureItem["rot"],
+  }));
   return {
     rooms: p.rooms.map((r) => ({ ...r, x: k - (r.x + r.w) })),
     openings: p.openings.map((o) => ({
@@ -113,6 +127,7 @@ export function flipPlan(p: Plan): Plan {
       wall: MIRRORED[o.wall],
       offset: o.wall === "n" || o.wall === "s" ? tidyOffset(1 - o.offset) : o.offset,
     })),
+    ...(furniture !== undefined ? { furniture } : {}),
   };
 }
 
@@ -167,5 +182,6 @@ export function interpolate(a: Plan, b: Plan, t: number): Plan {
       };
     }),
     openings: lead.openings.map((o) => ({ ...o })),
+    ...(lead.furniture !== undefined ? { furniture: lead.furniture.map((f) => ({ ...f })) } : {}),
   };
 }

@@ -28,6 +28,7 @@ export type EditorAction =
   | { type: "setKind"; key: string; kind: RoomKind }
   | { type: "toggleDoor"; a: string; b: string }
   | { type: "addFurniture"; roomKey: string; kind: FurnitureKind }
+  | { type: "moveFurniture"; id: string; u: number; v: number; coalesce?: boolean }
   | { type: "rotateFurniture"; id: string }
   | { type: "removeFurniture"; id: string }
   | { type: "undo" } | { type: "redo" };
@@ -99,6 +100,7 @@ function reshape(
   const plan = repairOpenings({
     rooms: state.plan.rooms.map((r) => (r.key === room.key ? next : r)),
     openings: state.plan.openings,
+    ...(state.plan.furniture !== undefined ? { furniture: state.plan.furniture } : {}),
   });
   // The entrance has nowhere free to go: refuse instead of saving a blocked front door.
   if (!validatePlan(plan).ok) return state;
@@ -185,7 +187,11 @@ function addRoom(
         const room: Room = { ...blank, ...spot };
         const door = doorBetween(host, room, openings);
         if (!door) continue;
-        const plan: Plan = { rooms: [...rooms, room], openings: [...openings, door] };
+        const plan: Plan = {
+          rooms: [...rooms, room],
+          openings: [...openings, door],
+          ...(state.plan.furniture !== undefined ? { furniture: state.plan.furniture } : {}),
+        };
         // Skips a spot that would cover the front door.
         if (validatePlan(plan).ok) return commit(state, plan, { selectedKey: key });
       }
@@ -234,10 +240,10 @@ function toggleDoor(state: EditorState, aKey: string, bKey: string): EditorState
   const joins = (o: Opening) =>
     o.type === "door" && ((o.a === aKey && o.b === bKey) || (o.a === bKey && o.b === aKey));
   if (openings.some(joins)) {
-    return commit(state, { rooms, openings: openings.filter((o) => !joins(o)) });
+    return commit(state, { ...state.plan, rooms, openings: openings.filter((o) => !joins(o)) });
   }
   const door = doorBetween(a, b, openings);
-  return door ? commit(state, { rooms, openings: [...openings, door] }) : state;
+  return door ? commit(state, { ...state.plan, rooms, openings: [...openings, door] }) : state;
 }
 
 function editRoom(state: EditorState, key: string, change: Partial<Pick<Room, "name" | "kind">>): EditorState {
@@ -246,6 +252,7 @@ function editRoom(state: EditorState, key: string, change: Partial<Pick<Room, "n
   const next = { ...room, ...change };
   if (next.name === room.name && next.kind === room.kind) return state;
   return commit(state, {
+    ...state.plan,
     rooms: state.plan.rooms.map((r) => (r === room ? next : r)),
     openings: state.plan.openings,
   });
@@ -268,6 +275,32 @@ function addFurniture(state: EditorState, roomKey: string, kind: FurnitureKind, 
   const id = `f-${Math.floor(random() * 1e9).toString(36)}`;
   const item: FurnitureItem = { id, roomKey, kind, u, v, rot: 0 };
   return commit(state, { ...state.plan, furniture: [...existing, item] });
+}
+
+function clampUnit(n: number): number {
+  return Math.round(Math.min(0.88, Math.max(0.12, n)) * 1000) / 1000;
+}
+
+function moveFurniture(
+  state: EditorState,
+  id: string,
+  u: number,
+  v: number,
+  coalesce: boolean | undefined,
+): EditorState {
+  const existing = state.plan.furniture;
+  if (!existing) return state;
+  const item = existing.find((f) => f.id === id);
+  if (!item) return state;
+  const nu = clampUnit(u);
+  const nv = clampUnit(v);
+  if (nu === item.u && nv === item.v) return state;
+  const next = existing.map((f) => (f.id === id ? { ...f, u: nu, v: nv } : f));
+  const dragKey = `furn:${id}`;
+  return commit(state, { ...state.plan, furniture: next }, {
+    dragKey,
+    join: coalesce === true && state.dragKey === dragKey,
+  });
 }
 
 function rotateFurniture(state: EditorState, id: string): EditorState {
@@ -318,6 +351,8 @@ export function editorReducer(
       return toggleDoor(state, action.a, action.b);
     case "addFurniture":
       return addFurniture(state, action.roomKey, action.kind, random);
+    case "moveFurniture":
+      return moveFurniture(state, action.id, action.u, action.v, action.coalesce);
     case "rotateFurniture":
       return rotateFurniture(state, action.id);
     case "removeFurniture":

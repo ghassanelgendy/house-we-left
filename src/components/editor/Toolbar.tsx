@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
+import { furniturePaths } from "@/lib/plan/furnitureSvg";
 import { FURNITURE_KINDS } from "@/lib/plan/types";
 import type { FurnitureItem, FurnitureKind, Room } from "@/lib/plan/types";
 import styles from "./Toolbar.module.css";
@@ -33,6 +34,7 @@ export interface ToolbarProps {
   onAddFurniture?: (kind: FurnitureKind) => void;
   onRotateFurniture?: (id: string) => void;
   onRemoveFurniture?: (id: string) => void;
+  onOpenRoomMemories?: () => void;
   /** A button that cannot act right now was pressed; `why` is its reason. */
   onBlocked: (why: string) => void;
 }
@@ -74,7 +76,7 @@ function Tool(
 
 export function Toolbar({
   addWhy, undoWhy, redoWhy, selected, sheetOpen, sheetId,
-  onAdd, onUndo, onRedo, onRename, onRemove, onToggleDoor, onAddFurniture, onRotateFurniture, onRemoveFurniture, onBlocked,
+  onAdd, onUndo, onRedo, onRename, onRemove, onToggleDoor, onAddFurniture, onRotateFurniture, onRemoveFurniture, onOpenRoomMemories, onBlocked,
 }: ToolbarProps) {
   const t = useT();
   const none = selected ? null : t("editor.whyNoSelection");
@@ -135,29 +137,39 @@ export function Toolbar({
         {selected && onAddFurniture ? (
           <fieldset className={styles.doors}>
             <legend className={styles.legend}>{t("editor.furnitureLegend", { name: selected.label })}</legend>
-            <div className={styles.furnGrid}>
+            <p className={styles.furnHint}>{t("editor.furnitureHint")}</p>
+            <div className={styles.furnCatalog}>
               {FURNITURE_KINDS.map((kind) => (
-                <button key={kind} type="button" className="text-button" onClick={() => onAddFurniture(kind)}>
-                  + {t(`editor.furn_${kind}`)}
+                <button key={kind} type="button" className={styles.furnBtn} onClick={() => onAddFurniture(kind)}>
+                  <svg className={styles.furnIcon} viewBox="-20 -20 40 40" aria-hidden="true" dangerouslySetInnerHTML={{ __html: furniturePaths(kind) }} />
+                  <span>{t(`editor.furn_${kind}`)}</span>
                 </button>
               ))}
             </div>
             {selected.furniture.length > 0 ? (
-              <div className={styles.furnGrid}>
+              <div className={styles.furnPlaced}>
                 {selected.furniture.map((f) => (
                   <span key={f.id} className={styles.furnItem}>
+                    <svg className={styles.furnIconSmall} viewBox="-20 -20 40 40" aria-hidden="true" dangerouslySetInnerHTML={{ __html: furniturePaths(f.kind) }} />
                     <span>{t(`editor.furn_${f.kind}`)}</span>
                     {onRotateFurniture ? (
-                      <button type="button" className="text-button" aria-label={t("editor.furnitureRotate")} onClick={() => onRotateFurniture(f.id)}>↻</button>
+                      <button type="button" className={styles.furnAction} aria-label={t("editor.furnitureRotate")} title={t("editor.furnitureRotate")} onClick={() => onRotateFurniture(f.id)}>↻</button>
                     ) : null}
                     {onRemoveFurniture ? (
-                      <button type="button" className="text-button" aria-label={t("editor.furnitureRemove")} onClick={() => onRemoveFurniture(f.id)}>×</button>
+                      <button type="button" className={styles.furnAction} aria-label={t("editor.furnitureRemove")} title={t("editor.furnitureRemove")} onClick={() => onRemoveFurniture(f.id)}>×</button>
                     ) : null}
                   </span>
                 ))}
               </div>
             ) : null}
           </fieldset>
+        ) : null}
+        {selected && onOpenRoomMemories ? (
+          <div className={styles.memoryJump}>
+            <button type="button" className="action-secondary" onClick={onOpenRoomMemories}>
+              {t("editor.addMemoryInRoom", { name: selected.label })}
+            </button>
+          </div>
         ) : null}
       </div>
     </div>

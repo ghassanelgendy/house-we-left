@@ -80,70 +80,81 @@ export function JoinPage({ token, partyCode, view }: { token?: string; partyCode
 
   const shut = closed ?? (view.state === "live" || view.state === "full" ? null : view.state);
   const bar = (
-    <div className={styles.bar}>
-      <Link className="text-button" href="/">{t("account.home")}</Link>
-      <LanguageSwitch />
-    </div>
+    <header className={styles.pageTop}>
+      <div className="tile-strip" aria-hidden="true" />
+      <div className={styles.bar}>
+        <Link className="back-chip" href="/">{t("account.home")}</Link>
+        <LanguageSwitch />
+      </div>
+    </header>
   );
 
   if (shut) {
     const key = shut === "unavailable" ? "unavailable" : shut;
     return (
-      <main className={styles.page}>
+      <div className={styles.page}>
         {bar}
-        <h1 className={styles.title}>{t(`share.${key}Title`)}</h1>
-        <p className={styles.lead}>{t(`share.${key}Body`)}</p>
-        <Link className="action" href="/demo">{t("share.demoLink")}</Link>
-      </main>
+        <main className={styles.centerWrap}>
+          <section className={styles.joinCard}>
+            <h1 className={styles.title}>{t(`share.${key}Title`)}</h1>
+            <p className={styles.lead}>{t(`share.${key}Body`)}</p>
+            <Link className="action" href="/demo">{t("share.demoLink")}</Link>
+          </section>
+        </main>
+      </div>
     );
   }
 
   const open = view as Extract<JoinView, { state: "live" | "full" }>;
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       {bar}
-      <h1 className={styles.title} dir="auto">{open.houseTitle}</h1>
-      <p className={styles.lead}>{t("share.joinIntro")}</p>
+      <main className={styles.centerWrap}>
+        <section className={styles.joinCard}>
+          <h1 className={styles.title} dir="auto">{open.houseTitle}</h1>
+          <p className={styles.lead}>{t("share.joinIntro")}</p>
 
-      {open.members.length > 0 ? (
-        <section className={styles.block} aria-labelledby="join-known">
-          <h2 id="join-known">{t("share.areYou")}</h2>
-          <ul ref={knownList} className={pickFromList ? `${styles.names} ${styles.namesPick}` : styles.names}>
-            {open.members.map((m) => (
-              <li key={m.id}>
-                <button
-                  type="button" className="text-button" disabled={busy || !ready}
-                  onClick={() => void join({ memberId: m.id })}
-                >
-                  <span dir="auto">{t("share.asName", { name: m.displayName })}</span>
+          {open.members.length > 0 ? (
+            <section className={styles.block} aria-labelledby="join-known">
+              <h2 id="join-known">{t("share.areYou")}</h2>
+              <ul ref={knownList} className={pickFromList ? `${styles.names} ${styles.namesPick}` : styles.names}>
+                {open.members.map((m) => (
+                  <li key={m.id}>
+                    <button
+                      type="button" className="text-button" disabled={busy || !ready}
+                      onClick={() => void join({ memberId: m.id })}
+                    >
+                      <span dir="auto">{t("share.asName", { name: m.displayName })}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {open.state === "full" ? (
+            <p className={styles.block}>{t("share.fullNote")}</p>
+          ) : (
+            <form className={styles.block} method="post" onSubmit={submit}>
+              <h2>{t(open.members.length > 0 ? "share.orName" : "share.firstName")}</h2>
+              <div className={styles.field}>
+                <label htmlFor={nameId}>{t("share.nameLabel")}</label>
+                <input
+                  id={nameId} className="field" name="name" autoComplete="given-name" required maxLength={60} dir="auto"
+                  value={name} onChange={(e) => setName(e.target.value)} aria-describedby={hintId}
+                />
+                <span id={hintId} className={styles.hint}>{t("share.nameHint")}</span>
+              </div>
+              <div>
+                <button type="submit" className="action" disabled={busy || !ready || name.trim() === ""}>
+                  {busy ? t("share.joining") : t("share.joinButton")}
                 </button>
-              </li>
-            ))}
-          </ul>
+              </div>
+            </form>
+          )}
+          {error ? <p className={styles.error} role="alert">{error}</p> : null}
         </section>
-      ) : null}
-
-      {open.state === "full" ? (
-        <p className={styles.block}>{t("share.fullNote")}</p>
-      ) : (
-        <form className={styles.block} method="post" onSubmit={submit}>
-          <h2>{t(open.members.length > 0 ? "share.orName" : "share.firstName")}</h2>
-          <div className={styles.field}>
-            <label htmlFor={nameId}>{t("share.nameLabel")}</label>
-            <input
-              id={nameId} className="field" name="name" autoComplete="given-name" required maxLength={60} dir="auto"
-              value={name} onChange={(e) => setName(e.target.value)} aria-describedby={hintId}
-            />
-            <span id={hintId} className={styles.hint}>{t("share.nameHint")}</span>
-          </div>
-          <div>
-            <button type="submit" className="action" disabled={busy || !ready || name.trim() === ""}>
-              {busy ? t("share.joining") : t("share.joinButton")}
-            </button>
-          </div>
-        </form>
-      )}
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
-    </main>
+      </main>
+    </div>
   );
 }

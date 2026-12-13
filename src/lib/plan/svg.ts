@@ -6,6 +6,7 @@
  */
 import { bounds, wallPoint } from "../geometry/rect.ts";
 import { translate } from "../i18n/index.ts";
+import { furniturePaths } from "./furnitureSvg.ts";
 import type { Locale, Opening, Plan, Rect, Room, Wall } from "./types.ts";
 
 /** Drawing pixels per grid unit; the same scale as PlanView. */
@@ -215,6 +216,18 @@ export function planToSvg(plan: Plan, opts: PlanSvgOptions = {}): string {
     else out.push(`<path d="${d}" fill="${INK}"><title>${escapeXml(translate(locale, "walk.entrance"))}</title></path>`);
   }
   out.push(`</g>`);
+  if (plan.furniture && plan.furniture.length > 0) {
+    const byKey = new Map(plan.rooms.map((r) => [r.key, r]));
+    out.push(`<g class="furniture" color="${MUTED}" opacity="0.65">`);
+    for (const item of plan.furniture) {
+      const room = byKey.get(item.roomKey);
+      if (!room) continue;
+      const fx = n2((room.x + item.u * room.w) * S);
+      const fy = n2((room.y + item.v * room.h) * S);
+      out.push(`<g transform="translate(${fx}, ${fy}) rotate(${item.rot})">${furniturePaths(item.kind)}</g>`);
+    }
+    out.push(`</g>`);
+  }
   out.push(`<g class="labels" fill="${INK}" text-anchor="middle">`);
   for (const room of plan.rooms) {
     const fit = fitLabel(nameOf(room), room, base);

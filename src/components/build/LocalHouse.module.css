@@ -1,39 +1,87 @@
 .plain { display: grid; gap: 20px; align-content: start; justify-items: start; }
 .plain > * { min-inline-size: 0; }
-.heading { font-size: var(--step-head); text-align: start; text-wrap: balance; }
-.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.heading { font-family: var(--font-display); font-size: var(--step-head); text-align: start; text-wrap: balance; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 
-.header { display: grid; gap: 8px; }
-.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; inline-size: 100%; }
+.header { display: grid; gap: 10px; }
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  inline-size: 100%;
+  padding-block-end: 12px;
+  border-bottom: 2px solid var(--paper-ink);
+}
 .bar :global(.text-button) { display: inline-flex; align-items: center; }
 
 /* The house name reads as the page's heading and is edited in place. */
 .title {
-  display: block; inline-size: 100%; min-block-size: 48px; padding: 4px 0;
-  border: 0; border-block-end: 2px solid transparent; border-radius: 0; background: transparent; color: inherit;
-  font: inherit; font-size: clamp(1.75rem, 1.3rem + 2vw, 3rem); letter-spacing: -0.02em; line-height: 1.05;
-  text-align: start; text-overflow: ellipsis;
+  display: block;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 4px 0;
+  border: 0;
+  border-block-end: 2px dashed rgba(20, 25, 23, 0.25);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 1.35rem + 1.8vw, 2.75rem);
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  text-align: start;
+  text-overflow: ellipsis;
 }
-.title:hover, .title:focus { border-block-end-color: var(--paper-ink); }
+.title:hover, .title:focus { border-block-end: 2px solid var(--fern); outline: none; }
 
-.note { color: var(--paper-muted); }
-.saveState { color: var(--paper-ink); white-space: nowrap; }
+.note { color: var(--paper-muted); font-size: var(--step-small); }
+.saveState {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--step-mono);
+  color: var(--fern);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .retry { padding: 0; min-block-size: 44px; }
 
-.hints { display: grid; gap: 8px; justify-items: start; margin-block-start: 12px; }
-.hintsTitle { font-size: var(--step-lead); line-height: 1.15; }
-.guess { font-weight: 500; margin-block-start: 12px; }
-.hintList { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 6px; }
+.hints {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-block-start: 16px;
+  padding: 16px 18px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+}
+.hintsTitle { font-family: var(--font-display); font-size: var(--step-lead); line-height: 1.15; }
+.guess { font-weight: 700; margin-block-start: 12px; }
+.hintList { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 6px; font-size: var(--step-small); }
 
 @media (max-width: 800px) {
   .title { font-size: var(--step-lead); min-block-size: 44px; }
 }
 
 /* "Start my version": two ways in, each with a sentence under it. */
-.start { display: grid; gap: 20px; justify-items: start; }
-.choice { display: grid; gap: 4px; justify-items: start; }
+.start { display: grid; gap: 16px; justify-items: start; }
+.choice {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  inline-size: 100%;
+  padding: 16px 18px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-md);
+}
 .choice :global(.action) { text-align: start; padding-block: 10px; }
-.wizardHead { display: grid; gap: 4px; justify-items: start; }
+.wizardHead { display: grid; gap: 6px; justify-items: start; }
 .wizardHead > * { inline-size: 100%; }
 .wizardHead > :global(.text-button) { inline-size: auto; }
-.errorLine { font-weight: 500; }
+.errorLine { font-weight: 700; color: var(--terracotta); }

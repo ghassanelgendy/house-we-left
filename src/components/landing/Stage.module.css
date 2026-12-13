@@ -1,20 +1,86 @@
-/* The stage: Teta Aida's plan on green-black. It stays put while the page reads past it. */
+/* The stage: Teta Aida's plan on dark moss architectural blueprint with flashlight vignette & fern silhouettes. */
 
 .stage {
   min-width: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(200, 155, 84, 0.14) 0%, rgba(141, 181, 159, 0.07) 28%, rgba(15, 20, 18, 0.85) 75%),
+    linear-gradient(to right, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to right, rgba(141, 181, 159, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px, 96px 96px, 96px 96px;
   color: var(--ink);
   position: sticky;
   top: 0;
   order: -1;
   z-index: 2;
+  overflow: hidden;
+  border-bottom: 2px solid var(--paper-ink);
 }
 
-.inner { padding: 12px; }
+.fern {
+  position: absolute;
+  width: 144px;
+  height: 144px;
+  opacity: 0.34;
+  pointer-events: none;
+}
+.fernTL { top: 0; inset-inline-start: 0; }
+.fernBR { bottom: 0; inset-inline-end: 0; transform: rotate(180deg); }
+
+.motes { position: absolute; inset: 0; pointer-events: none; }
+.mote1, .mote2, .mote3, .mote4 {
+  position: absolute;
+  border-radius: 9999px;
+}
+.mote1 { top: 18%; left: 22%; width: 6px; height: 6px; background: var(--amber); opacity: 0.4; }
+.mote2 { top: 34%; left: 68%; width: 4px; height: 4px; background: var(--accent); opacity: 0.35; animation-delay: 2.2s; }
+.mote3 { top: 58%; left: 16%; width: 6px; height: 6px; background: var(--accent); opacity: 0.3; animation-delay: 4.1s; }
+.mote4 { top: 72%; left: 78%; width: 4px; height: 4px; background: var(--amber); opacity: 0.4; animation-delay: 1.5s; }
+
+.inner { position: relative; z-index: 1; padding: 12px; }
+
+.stageHeader {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--dark-outline);
+}
+.stagePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--dark-outline);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stagePillDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+.stageScale {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 
 .planBox {
   position: relative;
-  height: min(calc(100vw - 24px), 46svh);
+  height: min(calc(100vw - 24px), 44svh);
 }
 
 .layer { position: absolute; inset: 0; }
@@ -26,68 +92,86 @@
 
 .stage :focus-visible { outline-color: var(--accent); }
 
-/* ---------- The dock: what the plan is showing, in words ---------- */
+/* ---------- The dock: weathered memory card & drafting overlays ---------- */
 
-.dock { position: relative; min-height: 112px; margin-top: -22px; padding-inline: 8px; }
+.dock { position: relative; min-height: 118px; margin-top: -12px; padding-inline: 4px; }
 
-.pane { position: absolute; inset: 0 8px; opacity: 0; visibility: hidden; }
+.pane {
+  position: absolute;
+  inset: 0 4px;
+  opacity: 0;
+  visibility: hidden;
+  padding: 12px 14px;
+  background: rgba(23, 31, 28, 0.92);
+  border: 1.5px solid var(--dark-outline);
+  border-radius: var(--radius);
+}
 
 /* Without script: the memories of one room, all of them, as plain text. */
-.memory { position: static; opacity: 1; visibility: visible; }
+.memory {
+  position: static;
+  opacity: 1;
+  visibility: visible;
+  background: var(--paper-card);
+  color: var(--paper-ink);
+  border: 2px solid var(--paper-ink);
+  box-shadow: 3px 3px 0px #0f1412;
+}
 
-:global([data-js]) .dock { height: 112px; }
-:global([data-js]) .pane { transition: opacity 500ms ease, visibility 0s linear 500ms; }
+:global([data-js]) .dock { height: 122px; }
+:global([data-js]) .pane { transition: opacity 420ms ease, visibility 0s linear 420ms; }
 :global([data-js]) .memory { position: absolute; opacity: 0; visibility: hidden; }
 :global([data-js]) .stage[data-walk="on"] .memory,
 :global([data-js]) .stage[data-walk="off"]:not([data-state="2"]) .hint,
 :global([data-js]) .stage[data-walk="off"][data-state="2"] .legend {
   opacity: 1;
   visibility: visible;
-  transition-delay: 120ms, 0s;
+  transition-delay: 100ms, 0s;
 }
 
-.paneTitle { font-size: var(--step-body); font-weight: 500; line-height: 1.25; }
-.paneText { margin-top: 6px; color: var(--ink); max-width: 44ch; }
+.paneTitle { font-family: var(--font-display); font-size: clamp(1.125rem, 1rem + 0.3vw, 1.35rem); font-weight: 600; line-height: 1.2; }
+.paneText { margin-top: 4px; color: var(--muted); max-width: 44ch; font-size: var(--step-small); }
+.memory .paneText { color: var(--paper-muted); }
 
-.count { margin-inline-start: 12px; font-size: var(--step-small); font-weight: 400; color: var(--muted); white-space: nowrap; }
+.count { margin-inline-start: 10px; font-family: var(--font-mono); font-size: var(--step-mono); font-weight: 500; color: var(--paper-muted); white-space: nowrap; }
 
-.memoryHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-.controls { display: none; gap: 4px; flex: none; }
+.memoryHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; border-bottom: 1.5px solid var(--paper-outline); padding-bottom: 6px; margin-bottom: 6px; }
+.controls { display: none; gap: 6px; flex: none; }
 :global([data-js]) .controls { display: flex; }
 .count { display: none; }
 :global([data-js]) .count { display: inline; }
 .control {
-  min-height: 44px;
+  min-height: 34px;
   min-width: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font-size: var(--step-small);
-  text-decoration: underline;
-  text-decoration-color: var(--muted);
-  text-underline-offset: 0.25em;
+  padding: 0 10px;
+  border: 1.5px solid var(--paper-ink);
+  border-radius: var(--radius);
+  background: var(--paper-alt);
+  color: var(--paper-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), text-decoration-color 180ms ease;
+  transition: background-color 100ms ease-out, color 100ms ease-out;
 }
-.control:active { transform: scale(0.96); }
+.control:active { transform: translate(1px, 1px); }
 @media (hover: hover) and (pointer: fine) {
-  .control:hover { text-decoration-color: var(--accent); }
+  .control:hover { background: var(--paper-ink); color: var(--paper); }
 }
 .more { display: none; }
-:global([data-js]) .more { display: inline-block; }
+:global([data-js]) .more { display: inline-flex; align-items: center; justify-content: center; }
 
 .memories { list-style: none; margin: 0; padding: 0; }
 .item { display: flex; gap: 12px; align-items: flex-start; }
-.item + .item { margin-top: 16px; }
+.item + .item { margin-top: 12px; }
 :global([data-js]) .item:not([data-current]) { display: none; }
 
-.photo { flex: none; width: 64px; height: 48px; object-fit: cover; }
+.photo { flex: none; width: 64px; height: 48px; object-fit: cover; border: 1.5px solid var(--paper-ink); border-radius: var(--radius); }
 
-.byline { display: flex; align-items: center; gap: 8px; font-size: var(--step-small); color: var(--muted); }
+.byline { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--step-mono); color: var(--paper-muted); }
 .byline i, .people i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 
-.caption { margin-top: 2px; font-size: 1rem; line-height: 1.45; }
+.caption { margin-top: 3px; font-size: 0.95rem; line-height: 1.42; color: var(--paper-ink); }
 .caption:lang(ar) { line-height: 1.7; }
 :global([data-js]) .stage:not([data-open]) .caption {
   display: -webkit-box;
@@ -98,36 +182,36 @@
 
 /* Opened by thumb: the memory unfolds over the top of the reading column, and folds away on scroll. */
 :global([data-js]) .stage[data-open] .memory {
-  inset: 0 -4px auto;
+  inset: 0 0 auto;
   min-height: 100%;
-  padding: 0 12px 20px;
-  background: var(--surface);
-  z-index: 1;
+  padding: 12px 14px 18px;
+  background: var(--paper-card);
+  z-index: 2;
 }
 
-.people { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 10px 0 0; padding: 0; font-size: var(--step-small); }
+.people { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 8px 0 0; padding: 0; font-family: var(--font-mono); font-size: var(--step-mono); color: var(--ink); }
 .people li { display: flex; align-items: center; gap: 6px; }
 
 /* On the narrowest phones the plan takes the margin, so the smallest room stays a thumb wide. */
 @media (max-width: 380px) {
-  .inner { padding-inline: 4px; }
-  .planBox { height: min(calc(100vw - 8px), 46svh); }
-  .dock { padding-inline: 16px; }
-  .pane { inset: 0 16px; }
+  .inner { padding-inline: 6px; }
+  .planBox { height: min(calc(100vw - 12px), 44svh); }
+  .dock { padding-inline: 4px; }
+  .pane { inset: 0 4px; }
 }
 
 /* ---------- Between a phone and a desk: the plan and its words side by side ---------- */
 
 @media (min-width: 600px) {
-  .inner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; padding: 16px 24px; }
-  .planBox { height: 46svh; aspect-ratio: 1; max-width: 60vw; }
+  .inner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; padding: 16px 24px; }
+  .planBox { height: 44svh; aspect-ratio: 1; max-width: 58vw; }
   .dock, :global([data-js]) .dock { height: auto; min-height: 0; margin: 0; padding: 0; }
   .pane { inset: 0; }
   .hint, .legend { display: flex; flex-direction: column; justify-content: flex-end; }
-  :global([data-js]) .memory { display: flex; flex-direction: column; justify-content: flex-end; }
+  :global([data-js]) .memory { display: flex; flex-direction: column; justify-content: flex-start; }
   .memoryHead { flex-wrap: wrap; }
   .more, :global([data-js]) .more { display: none; }
-  .caption { font-size: var(--step-body); }
+  .caption { font-size: var(--step-small); }
   :global([data-js]) .stage:not([data-open]) .caption { display: block; overflow: visible; }
   .photo { width: 96px; height: 72px; }
   .item { flex-direction: column; }
@@ -141,15 +225,18 @@
     grid-row: 1 / 6;
     order: 0;
     align-self: start;
-    height: 100svh;
+    top: 72px;
+    height: calc(100svh - 72px);
+    border-bottom: 0;
   }
-  .inner { display: flex; flex-direction: column; gap: 20px; height: 100%; padding: 32px var(--pad); }
+  .stageHeader { display: flex; }
+  .inner { display: flex; flex-direction: column; gap: 16px; height: 100%; padding: 20px clamp(20px, 3vw, 36px); }
   .planBox { flex: 1; min-height: 0; height: auto; aspect-ratio: auto; max-width: none; }
-  .dock { flex: none; min-height: 216px; }
-  :global([data-js]) .dock { height: 216px; }
+  .dock { flex: none; min-height: 196px; }
+  :global([data-js]) .dock { height: 196px; }
   .memoryHead { flex-wrap: nowrap; }
-  .item { flex-direction: row; gap: 20px; }
-  .photo { width: 128px; height: 96px; }
+  .item { flex-direction: row; gap: 16px; }
+  .photo { width: 112px; height: 84px; }
 }
 
 /* ---------- Motion: the plan draws itself, the layers fan in, the marker breathes ---------- */

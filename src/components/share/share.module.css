@@ -1,71 +1,174 @@
+/* Stitch Screen 4 (Join a Building Session) & Screen 10 (Share tab) */
 .page {
   min-block-size: 100svh;
-  padding: var(--margin);
-  padding-block-end: 96px;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(200, 155, 84, 0.14) 0%, rgba(141, 181, 159, 0.07) 28%, rgba(15, 20, 18, 0.85) 75%),
+    linear-gradient(to right, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to right, rgba(141, 181, 159, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px, 96px 96px, 96px 96px;
 }
 
-.page > * { max-inline-size: 46ch; }
+.pageTop {
+  background: var(--paper);
+  border-bottom: 2px solid var(--paper-ink);
+}
 
 .bar {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-  gap: 0 24px; max-inline-size: none; margin-block-end: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px var(--margin);
 }
 
-.title { font-size: var(--step-head); text-wrap: balance; overflow-wrap: anywhere; margin-block-end: 16px; }
+.centerWrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px var(--margin) 72px;
+}
 
-.lead { margin-block-end: 28px; }
+.joinCard {
+  width: 100%;
+  max-inline-size: 46ch;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 90% 10%, transparent 26px, rgba(166, 94, 70, 0.1) 27px, rgba(166, 94, 70, 0.03) 29px, transparent 31px),
+    radial-gradient(circle at 12% 88%, rgba(79, 107, 91, 0.07) 0%, transparent 40%);
+  color: var(--paper-ink);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: 6px 6px 0px #0f1412;
+  padding: clamp(20px, 4vw, 32px);
+}
 
-.block { display: grid; gap: 14px; margin-block-end: 32px; }
+.title { font-family: var(--font-display); font-size: var(--step-head); text-wrap: balance; overflow-wrap: anywhere; margin-block-end: 12px; }
 
-.block h2, .panel h2, .panel h3 { font-size: var(--step-lead); line-height: 1.15; }
+.lead { margin-block-end: 24px; color: var(--paper-muted); }
 
-.names { list-style: none; margin: 0; padding: 0; display: grid; }
+.block { display: grid; gap: 14px; margin-block-end: 24px; }
+
+.block h2, .panel h2, .panel h3 { font-family: var(--font-display); font-size: var(--step-lead); line-height: 1.15; }
+
+.names { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 /* After "that name is already here": the list the person should choose from. */
-.namesPick { outline: 2px solid currentColor; outline-offset: 6px; }
+.namesPick { outline: 2px solid var(--terracotta); outline-offset: 6px; }
 
-.names :global(.text-button) { text-align: start; }
+.names li button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 14px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  text-decoration: none;
+}
+.names li button:hover { background: var(--paper-alt); color: var(--paper-ink); }
 
-.field { display: grid; gap: 6px; }
+.field { display: grid; gap: 8px; }
+.field label { font-weight: 700; font-size: var(--step-small); }
 
 .hint { color: var(--paper-muted); font-size: var(--step-small); }
 
-.error { font-weight: 500; }
+.error {
+  font-weight: 700;
+  padding: 10px 14px;
+  background: rgba(166, 94, 70, 0.12);
+  border: 2px solid var(--terracotta);
+  border-radius: var(--radius);
+}
 
 /* The invite panel, mounted inside the house screen's paper column. */
 .panel { display: grid; gap: 20px; }
 
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 
 .link {
-  display: block; inline-size: 100%; min-block-size: 48px; padding: 0 12px;
-  border: 2px solid var(--paper-ink); border-radius: 0; background: transparent; color: inherit;
-  font: inherit; font-size: max(16px, 1em);
+  display: block;
+  inline-size: 100%;
+  min-block-size: 46px;
+  padding: 8px 12px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  background: var(--paper-card);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: max(16px, 0.92em);
 }
 
-.qr { inline-size: min(220px, 100%); block-size: auto; image-rendering: pixelated; }
+.qr {
+  inline-size: min(200px, 100%);
+  block-size: auto;
+  image-rendering: pixelated;
+  padding: 10px;
+  background: #ffffff;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+}
 
-.invites { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.invites { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 
-.invite { display: grid; gap: 2px; }
+.invite {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+}
 
-.inviteState { font-weight: 500; }
+.inviteState { font-weight: 700; }
 
-.meta { color: var(--paper-muted); font-size: var(--step-small); }
+.meta { font-family: var(--font-mono); color: var(--paper-muted); font-size: var(--step-mono); }
 
 .partyBox {
-  display: grid; gap: 12px; padding: 18px;
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
   border: 2px solid var(--paper-ink);
-  background: rgba(22, 28, 26, 0.04);
+  border-radius: var(--radius);
+  background: var(--paper-card);
+  box-shadow: var(--shadow-ink-lg);
 }
 .partyDigits {
-  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: clamp(1.85rem, 1.45rem + 1.5vw, 2.6rem);
   letter-spacing: 0.28em;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  color: var(--paper-ink);
 }
 .codeInput {
-  display: block; inline-size: 100%; max-inline-size: 14ch; min-block-size: 56px; padding: 0 14px;
-  border: 2px solid var(--paper-ink); border-radius: 0; background: transparent; color: inherit;
-  font: inherit; font-size: 1.75rem; letter-spacing: 0.28em; text-align: center;
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 14ch;
+  min-block-size: 58px;
+  padding: 0 14px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  background: var(--paper-card);
+  box-shadow: var(--shadow-ink);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 1.75rem;
+  letter-spacing: 0.28em;
+  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+.codeInput:focus {
+  border-color: var(--fern);
+  box-shadow: 3px 3px 0px #4f6b5b;
+  outline: none;
 }

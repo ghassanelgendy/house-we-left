@@ -19,18 +19,16 @@ function aspect(rooms: Room[]): string {
   return `${Math.max(box.w, 2) + 1.9} / ${Math.max(box.h, 2) + 1.9}`;
 }
 
-/** The hall floor of the flat: black and white tiles, "like a chessboard". */
-function Tiles({ id, size, className }: { id: string; size: number; className?: string }) {
+/** Square architectural house mark from the Stitch masthead. */
+function BrandMark() {
   return (
-    <svg className={className} width="100%" height={size * 2} aria-hidden="true" focusable="false">
-      <defs>
-        <pattern id={id} width={size * 2} height={size * 2} patternUnits="userSpaceOnUse">
-          <rect width={size} height={size} />
-          <rect x={size} y={size} width={size} height={size} />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill={`url(#${id})`} />
-    </svg>
+    <span className={styles.brandMark} aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square">
+        <path d="M3 10.5L12 3l9 7.5V21H3V10.5z" />
+        <path d="M9 21v-7h6v7" />
+        <path d="M12 3v4" />
+      </svg>
+    </span>
   );
 }
 
@@ -73,13 +71,41 @@ export function LandingPage({ locale }: { locale: Locale }) {
       <Motion />
 
       <header className={styles.masthead}>
-        <Tiles id="tiles-top" size={28} className={styles.tiles} />
-        <p className={styles.wordmark}>{t("wordmark")}</p>
+        <div className="tile-strip" aria-hidden="true" />
+        <div className={styles.mastheadBar}>
+          <Link href="/" className={styles.brand}>
+            <BrandMark />
+            <span className={styles.brandText}>
+              <span className={styles.wordmark}>{t("wordmark")}</span>
+              <span className={styles.wordmarkSub}>
+                {locale === "ar" ? "أرشيف الذاكرة العائلية" : "MEMORY ARCHIVE · SHARED PLAN"}
+              </span>
+            </span>
+          </Link>
+          <div className={styles.mastheadActions}>
+            <Link className={`action-ghost ${styles.mastheadBtn}`} href="/join">
+              {t("footJoinCode")}
+            </Link>
+            <Link className={`action ${styles.mastheadBtn}`} href="/sign-in">
+              {t("ctaLogin")}
+            </Link>
+            <LanguageSwitch />
+          </div>
+        </div>
       </header>
 
       <main className={styles.main}>
         <section className={styles.hero} data-stage-state="0" aria-labelledby="title">
+          <span className={`${styles.corner} ${styles.cornerTL}`} aria-hidden="true" />
+          <span className={`${styles.corner} ${styles.cornerTR}`} aria-hidden="true" />
+          <span className={`${styles.corner} ${styles.cornerBL}`} aria-hidden="true" />
+          <span className={`${styles.corner} ${styles.cornerBR}`} aria-hidden="true" />
+
           <div className={styles.heroText}>
+            <div className={`stamp-badge ${styles.heroStamp} ${styles.load}`} style={order(0)}>
+              <span className={styles.stampDot} aria-hidden="true" />
+              <span>{locale === "ar" ? "دفتر ميداني · مخطط عائلي مشترك" : "FIELD JOURNAL · SHARED FLOOR PLAN"}</span>
+            </div>
             <h1 id="title" className={styles.h1}>
               <span className={styles.line}>
                 <span style={order(0)}>{t("h1a")}</span>
@@ -91,27 +117,50 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <p className={`${styles.lead} ${styles.load}`} style={order(3)}>
               {t("lead")}
             </p>
-            <p className={styles.load} style={order(4)}>
-              <Link className={`action ${styles.action}`} href="/demo">
-                {t("action")}
+            <div className={`${styles.heroCtas} ${styles.load}`} style={order(4)}>
+              <Link className={`action ${styles.ctaPrimary}`} href="/build">
+                {t("ctaCreate")}
+              </Link>
+              <Link className={`action-secondary ${styles.ctaSecondary}`} href="/join">
+                {t("ctaJoin")}
+              </Link>
+              <Link className={`action-ghost ${styles.ctaLogin}`} href="/sign-in">
+                {t("ctaLogin")}
+              </Link>
+            </div>
+            <p className={`${styles.demoRow} ${styles.load}`} style={order(5)}>
+              <Link className={styles.demoLink} href="/demo">
+                {t("action")} →
               </Link>
             </p>
           </div>
-          <nav className={`${styles.heroNav} ${styles.load}`} style={order(6)} aria-label={t("navLabel")}>
-            <a className={styles.link} href="#how">
-              {t("navHow")}
-            </a>
-            <a className={styles.link} href="#keep">
-              {t("navKeep")}
-            </a>
-            <Link className={styles.link} href="/join">
-              {t("footJoinCode")}
-            </Link>
-            <Link className={styles.link} href="/sign-in">
-              {t("footSignIn")}
-            </Link>
-            <LanguageSwitch />
-          </nav>
+          <div className={`${styles.heroFoot} ${styles.load}`} style={order(6)}>
+            <div className={styles.heroLegend} aria-hidden="true">
+              <span className={styles.legendChip}>
+                <i className={styles.swatchFern} />
+                {locale === "ar" ? "غرفة متفق عليها" : "Consensus room"}
+              </span>
+              <span className={styles.legendChip}>
+                <i className={styles.swatchTerracotta} />
+                {locale === "ar" ? "جدار مختلف عليه" : "Contested wall"}
+              </span>
+              <span className={styles.legendChip}>
+                <i className={styles.swatchAmber} />
+                {locale === "ar" ? "دبوس صوت وصورة" : "Voice & photo pin"}
+              </span>
+            </div>
+            <nav className={styles.heroNav} aria-label={t("navLabel")}>
+              <a className={styles.link} href="#how">
+                {t("navHow")}
+              </a>
+              <a className={styles.link} href="#keep">
+                {t("navKeep")}
+              </a>
+              <Link className={styles.link} href="/demo">
+                {t("footDemo")}
+              </Link>
+            </nav>
+          </div>
         </section>
 
         <Stage data={data.stage} />
@@ -301,7 +350,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
       </main>
 
       <footer className={styles.footer}>
-        <Tiles id="tiles-foot" size={7} className={styles.tiles} />
+        <div className="tile-strip" aria-hidden="true" />
         <div className={styles.footLine}>
           <p>{t("footWhat")}</p>
           <nav className={styles.footNav} aria-label={t("footLabel")}>

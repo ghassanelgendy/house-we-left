@@ -99,7 +99,7 @@ export function EditTab(props: EditTabProps) {
 }
 
 /** The editor itself. Leaving it writes what is pending and reads the house again for the other tabs. */
-function EditPlan({ house, store, locale, memberId, reload, header, panel, saver, plan }: EditTabProps & { plan: Plan }) {
+function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, header, panel, saver, plan }: EditTabProps & { plan: Plan }) {
   const t = useT();
   const names = useNames(house, locale);
   // This tab only mounts in the browser, after the house has been read.
@@ -239,7 +239,7 @@ function EditPlan({ house, store, locale, memberId, reload, header, panel, saver
 
   return (
     <div {...panel}>
-      <Editor key={editorRev} plan={latestPlan} onChange={edited} locale={locale}>
+      <Editor key={editorRev} plan={latestPlan} onChange={edited} locale={locale} onOpenRoomMemories={openRoomInWalk}>
         {header}
         {modeControls}
         {guess ? <p className={styles.guess}>{t("build.guessNote")}</p> : null}

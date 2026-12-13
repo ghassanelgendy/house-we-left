@@ -106,7 +106,7 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
   return (
     <AuthFrame>
       <div className={styles.bar}>
-        <Link className="text-button" href="/">{t("account.home")}</Link>
+        <Link className="back-chip" href="/">{t("account.home")}</Link>
         <LanguageSwitch />
       </div>
       {off ? (
@@ -122,7 +122,7 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
           </div>
         </section>
       ) : (
-        <section aria-labelledby="auth-title">
+        <section className={styles.card} aria-labelledby="auth-title">
           <div className={styles.modeTabs} role="tablist" aria-label={t("account.signInTitle")}>
             <button
               type="button"

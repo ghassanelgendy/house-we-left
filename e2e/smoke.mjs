@@ -293,7 +293,7 @@ async function memory(page, touch, house) {
   await page.goto(house.url);
   await openTab(page, "Walk", touch);
   await press(page.getByRole("button", { name: "Start the walk" }), touch);
-  await press(page.getByRole("button", { name: "Add a memory" }), touch);
+  await press(page.getByRole("button", { name: "+ Note" }), touch);
   const written = page.getByRole("radio", { name: "Written memory" });
   if (!(await written.isChecked())) await press(written, touch);
   await page.getByLabel("What do you remember here?").fill(text);

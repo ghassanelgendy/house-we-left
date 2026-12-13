@@ -352,5 +352,8 @@ export function repairOpenings(plan: Plan): Plan {
       onSegment(a, o, seg) ? { ...o } : { ...o, wall: seg.wall, offset: segmentOffset(a, seg) },
     );
   }
-  return { rooms, openings };
+  const furniture = plan.furniture
+    ?.filter((f) => byKey.has(f.roomKey))
+    .map((f) => ({ ...f }));
+  return furniture !== undefined ? { rooms, openings, furniture } : { rooms, openings };
 }

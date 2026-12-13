@@ -1,22 +1,44 @@
 :root {
-  --bg: #161c1a;
-  --surface: #1f2725;
-  --ink: #e3e2da;
-  --muted: #8e948d;
-  --accent: #9fc7b8;
-  --accent-ink: #161c1a;
-  --amber: #c99a5b;
-  --moss-glow: rgba(74, 102, 86, 0.22);
-  --paper: #e3e2da;
-  --paper-ink: #161c1a;
-  --paper-muted: #4d5450;
+  /* Dark Moss Blueprint Stage */
+  --bg: #111715;
+  --bg-deep: #0f1412;
+  --surface: #171f1c;
+  --ink: #ede9df;
+  --muted: #9ba8a1;
+  --dark-outline: #31403a;
+  --accent: #8db59f;
+  --accent-ink: #0f1412;
+  --fern: #4f6b5b;
+  --amber: #c89b54;
+  --terracotta: #a65e46;
+  --moss-glow: rgba(79, 107, 91, 0.24);
 
-  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
-  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
-  --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
-  --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+  /* Weathered Field-Journal Paper */
+  --paper: #ddd9ce;
+  --paper-alt: #d2cdc0;
+  --paper-card: #ede9df;
+  --paper-ink: #141917;
+  --paper-muted: #424945;
+  --paper-outline: #2c332f;
 
-  --font-text: "Boska", var(--font-arabic), Georgia, "Times New Roman", serif;
+  /* Fluid Editorial Scale */
+  --step-mono: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
+  --step-small: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
+  --step-body: clamp(1rem, 0.96rem + 0.16vw, 1.0625rem);
+  --step-lead: clamp(1.1875rem, 1.08rem + 0.45vw, 1.5rem);
+  --step-head: clamp(2rem, 1.45rem + 2.4vw, 3.25rem);
+
+  /* Typography */
+  --font-display: var(--font-cormorant), var(--font-arabic), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-pt-sans), var(--font-arabic), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-source-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-text: var(--font-body);
+
+  --radius: 2px;
+  --shadow-ink: 2px 2px 0px #141917;
+  --shadow-ink-md: 3px 3px 0px #141917;
+  --shadow-ink-lg: 4px 4px 0px #141917;
+  --shadow-fern: 3px 3px 0px #4f6b5b;
   --margin: clamp(16px, 3vw, 32px);
 }
 
@@ -26,68 +48,340 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(201, 154, 91, 0.06), transparent 65%),
-    var(--paper);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(166, 94, 70, 0.06) 0%, rgba(166, 94, 70, 0) 34%),
+    radial-gradient(circle at 86% 78%, rgba(79, 107, 91, 0.07) 0%, rgba(79, 107, 91, 0) 38%),
+    radial-gradient(ellipse at 78% 18%, rgba(200, 155, 84, 0.08) 0%, rgba(200, 155, 84, 0) 26%),
+    repeating-linear-gradient(0deg, rgba(20, 25, 23, 0.015) 0px, rgba(20, 25, 23, 0.015) 1px, transparent 1px, transparent 4px);
   color: var(--paper-ink);
-  font-family: var(--font-text);
+  font-family: var(--font-body);
   font-size: var(--step-body);
-  line-height: 1.5;
-  letter-spacing: 0.005em;
+  line-height: 1.52;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3 { font-weight: 400; letter-spacing: -0.02em; line-height: 0.95; margin: 0; }
-[dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 { font-family: var(--font-arabic-display), var(--font-arabic), serif; line-height: 1.45; letter-spacing: 0; }
+::selection { background: var(--fern); color: var(--ink); }
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  margin: 0;
+}
+[dir="rtl"] body { font-family: var(--font-arabic), var(--font-pt-sans), sans-serif; }
+[dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 {
+  font-family: var(--font-arabic), var(--font-arabic-display), serif;
+  line-height: 1.38;
+  letter-spacing: 0;
+}
 p { margin: 0; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 input, textarea, select { font-size: max(16px, 1em); }
 button, a, input, select, textarea { touch-action: manipulation; }
 
-:focus-visible { outline: 2px solid var(--paper-ink); outline-offset: 2px; }
-/* On the green-black stage the ring is pale jade; on paper (and on jade) it is ink. */
+:focus-visible { outline: 2px solid var(--fern); outline-offset: 2px; }
+/* On the dark moss blueprint stage the ring is pale lichen. */
 .split-stage :focus-visible { outline-color: var(--accent); }
 
-.text-button {
-  background: none; border: 0; padding: 12px 0; min-height: 44px; cursor: pointer;
-  text-decoration: underline; text-underline-offset: 0.2em;
+/* Distressed architectural tile strip (top masthead accent) */
+.tile-strip {
+  height: 8px;
+  width: 100%;
+  background-color: var(--paper-ink);
+  background-image: repeating-linear-gradient(
+    90deg,
+    #4f6b5b 0px,
+    #4f6b5b 14px,
+    #141917 14px,
+    #141917 16px,
+    #c89b54 16px,
+    #c89b54 22px,
+    #141917 22px,
+    #141917 24px,
+    #a65e46 24px,
+    #a65e46 34px,
+    #141917 34px,
+    #141917 38px
+  );
+  opacity: 0.94;
+  flex-shrink: 0;
 }
 
+/* Subtle coffee-ring patina on weathered journal columns & cards */
+.coffee-ring {
+  background-image:
+    radial-gradient(circle at 90% 8%, transparent 26px, rgba(166, 94, 70, 0.09) 27px, rgba(166, 94, 70, 0.03) 29px, transparent 31px),
+    radial-gradient(circle at 10% 90%, rgba(79, 107, 91, 0.06) 0%, transparent 42%);
+}
+
+/* Volumetric dust motes on dark blueprint stages */
+@keyframes moteDrift {
+  0%, 100% { transform: translate3d(0px, 0px, 0px); opacity: 0.25; }
+  50% { transform: translate3d(10px, -14px, 0px); opacity: 0.6; }
+}
+.dust-mote { animation: moteDrift 9s ease-in-out infinite; }
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 10px 0;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: var(--step-small);
+  text-decoration: underline;
+  text-decoration-color: var(--fern);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.24em;
+  transition: color 100ms ease-out, opacity 100ms ease-out;
+}
+.text-button:hover:not(:disabled) { color: var(--fern); }
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  background: var(--paper-alt);
+  color: var(--paper-ink);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  font-family: var(--font-mono);
+  font-size: var(--step-mono);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 100ms ease-out, color 100ms ease-out, transform 100ms ease-out, box-shadow 100ms ease-out;
+}
+.lang-toggle:hover:not(:disabled) {
+  background: var(--paper-ink);
+  color: var(--paper);
+}
+.lang-toggle:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.back-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  background: var(--paper-card);
+  color: var(--paper-ink);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  font-size: var(--step-small);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 100ms ease-out, transform 100ms ease-out, box-shadow 100ms ease-out;
+}
+.back-chip:hover { background: var(--paper-alt); }
+.back-chip:active { transform: translate(1px, 1px); box-shadow: none; }
+
 .action {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 48px; padding: 0 24px; border: 0; border-radius: 0; cursor: pointer;
-  background: var(--paper-ink); color: var(--paper); text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-fern);
+  cursor: pointer;
+  background: var(--paper-ink);
+  color: var(--paper);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: var(--step-small);
+  letter-spacing: 0.015em;
+  transition: transform 100ms ease-out, background-color 100ms ease-out, border-color 100ms ease-out, box-shadow 100ms ease-out;
+}
+.action:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .action:hover:not(:disabled) {
+    background: var(--fern);
+    border-color: var(--fern);
+    color: var(--ink);
+  }
+}
+
+.action-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-md);
+  cursor: pointer;
+  background: var(--paper-card);
+  color: var(--paper-ink);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: var(--step-small);
+  letter-spacing: 0.015em;
+  transition: transform 100ms ease-out, background-color 100ms ease-out, box-shadow 100ms ease-out;
+}
+.action-secondary:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .action-secondary:hover:not(:disabled) {
+    background: var(--paper-alt);
+  }
+}
+
+.action-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  cursor: pointer;
+  background: var(--paper);
+  color: var(--paper-ink);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: var(--step-small);
+  transition: transform 100ms ease-out, background-color 100ms ease-out, box-shadow 100ms ease-out;
+}
+.action-ghost:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .action-ghost:hover:not(:disabled) {
+    background: var(--paper-alt);
+  }
+}
+
+.stamp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--paper-alt);
+  border: 1.5px solid var(--paper-outline);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--step-mono);
+  font-weight: 500;
+  color: var(--paper-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.journal-card {
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-lg);
+  padding: 18px 20px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .dust-mote { animation: none !important; }
 }
 
-.action:disabled { opacity: 0.45; cursor: default; }
+.action:disabled, .action-secondary:disabled, .action-ghost:disabled {
+  opacity: 0.48;
+  cursor: default;
+  box-shadow: none;
+}
 
-/* The split stage: the plan on a fixed green-black half, reading column on paper. */
+/* The split stage: the plan on a fixed dark moss blueprint half, reading column on weathered paper. */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100svh; }
 .split-stage {
-  position: sticky; top: 0; align-self: start; height: 100svh; min-width: 0;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100svh;
+  min-width: 0;
   padding: var(--margin);
-  background:
-    radial-gradient(circle at 50% 42%, var(--moss-glow) 0%, rgba(16, 22, 20, 0.72) 78%, rgba(11, 15, 14, 0.92) 100%),
-    linear-gradient(to right, rgba(159, 199, 184, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(159, 199, 184, 0.035) 1px, transparent 1px),
-    var(--bg);
-  background-size: 100% 100%, 40px 40px, 40px 40px, auto;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(200, 155, 84, 0.14) 0%, rgba(141, 181, 159, 0.07) 28%, rgba(15, 20, 18, 0.85) 75%),
+    linear-gradient(to right, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to right, rgba(141, 181, 159, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px, 96px 96px, 96px 96px;
+  border-inline-end: 2px solid var(--paper-ink);
   box-shadow: inset 0 0 64px rgba(10, 14, 12, 0.55);
   color: var(--ink);
 }
-.split-column { min-width: 0; padding: var(--margin); padding-block-end: 96px; }
-.split-column > * { max-width: 46ch; }
+.split-column {
+  min-width: 0;
+  position: relative;
+  padding: 0 var(--margin) 96px;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 92% 6%, transparent 26px, rgba(166, 94, 70, 0.09) 27px, rgba(166, 94, 70, 0.03) 29px, transparent 31px),
+    radial-gradient(circle at 8% 92%, rgba(79, 107, 91, 0.06) 0%, transparent 42%);
+}
+.split-column::before {
+  content: "";
+  display: block;
+  height: 8px;
+  margin-inline: calc(var(--margin) * -1);
+  margin-block-end: clamp(16px, 2.5vw, 24px);
+  background-color: var(--paper-ink);
+  background-image: repeating-linear-gradient(
+    90deg,
+    #4f6b5b 0px,
+    #4f6b5b 14px,
+    #141917 14px,
+    #141917 16px,
+    #c89b54 16px,
+    #c89b54 22px,
+    #141917 22px,
+    #141917 24px,
+    #a65e46 24px,
+    #a65e46 34px,
+    #141917 34px,
+    #141917 38px
+  );
+  opacity: 0.92;
+}
+.split-column > * { max-width: 48ch; margin-inline: auto; }
 
 @media (max-width: 799.98px) {
   /* Rows keep their own height: a short page must not stretch the gap under the stage. */
   .split { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .split-stage { height: 46svh; z-index: 2; padding-block: 12px; }
-  /* One column: the 46ch measure sits in the middle, so a tablet has equal margins, not a dead strip on one side. */
-  .split-column { padding-inline: max(var(--margin), calc((100% - 46ch) / 2)); }
+  .split-stage {
+    height: 44svh;
+    z-index: 2;
+    padding-block: 12px;
+    border-inline-end: 0;
+    border-block-end: 2px solid var(--paper-ink);
+  }
+  .split-column { padding-inline: max(var(--margin), calc((100% - 48ch) / 2)); }
+  .split-column::before { margin-inline: calc(max(var(--margin), calc((100% - 48ch) / 2)) * -1); }
   /* A stage with nothing drawn on it yet gives its height to the questions underneath. */
   .split-stage:has(.stage-empty) { height: 24svh; }
   /* When the user is typing or interacting in the column below, shrink the stage so forms have breathing room. */
@@ -96,17 +390,41 @@ button, a, input, select, textarea { touch-action: manipulation; }
 
 /* Form pieces shared by the editor, the wizard and the build screens. */
 .field {
-  display: block; inline-size: 100%; min-block-size: 48px; padding: 0 12px;
-  border: 2px solid var(--paper-ink); border-radius: 0; background: transparent; color: inherit;
-  font: inherit; font-size: max(16px, 1em);
+  display: block;
+  inline-size: 100%;
+  min-block-size: 46px;
+  padding: 8px 12px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  background: var(--paper-card);
+  color: var(--paper-ink);
+  font: inherit;
+  font-size: max(16px, 1em);
+  transition: border-color 100ms ease-out, box-shadow 100ms ease-out;
 }
+.field:focus {
+  border-color: var(--fern);
+  box-shadow: 2px 2px 0px #4f6b5b;
+  outline: none;
+}
+.field::placeholder { color: var(--paper-muted); opacity: 0.72; }
+
 .tick {
-  appearance: none; -webkit-appearance: none; flex: none; margin: 0; position: relative;
-  inline-size: 24px; block-size: 24px; padding: 4px;
-  border: 2px solid var(--paper-ink); border-radius: 0; background: transparent; cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  margin: 0;
+  position: relative;
+  inline-size: 22px;
+  block-size: 22px;
+  padding: 3px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  background: var(--paper-card);
+  cursor: pointer;
 }
-.tick:checked { background: var(--paper-ink); background-clip: content-box; }
-/* The square stays 24px; a click anywhere in the 48px around it still ticks it. */
+.tick:checked { background: var(--fern); background-clip: content-box; border-color: var(--paper-ink); }
+/* The square stays 22px; a click anywhere in the 48px around it still ticks it. */
 .tick::before { content: ""; position: absolute; inset: -14px; }
 .visually-hidden {
   position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0;

@@ -63,7 +63,7 @@ export function PrintSheet({ houseId, mode, member, share, qrSvg, localize }: Pr
   const bar = (
     <div className={styles.screenOnly}>
       <div className={styles.bar}>
-        <Link className="text-button" href={houseHref(mode, houseId)}>{t("keep.printBack")}</Link>
+        <Link className="back-chip" href={houseHref(mode, houseId)}>{t("keep.printBack")}</Link>
         <LanguageSwitch />
       </div>
       {load.status === "ready" ? (

@@ -174,10 +174,17 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
     }
   }, [title, owner, locale, router]);
 
+  const { status: sessionStatus } = useSession();
   const bar = (
     <div className={styles.bar}>
-      <Link className="text-button" href="/">{t("common.home")}</Link>
-      <LanguageSwitch />
+      <Link className="back-chip" href="/">{t("common.home")}</Link>
+      <div className={styles.barActions}>
+        <Link className="action-ghost" href="/join">{t("landing.footJoinCode")}</Link>
+        <Link className="action-ghost" href={sessionStatus === "signed-in" ? "/houses" : "/sign-in"}>
+          {sessionStatus === "signed-in" ? t("account.housesTitle") : t("landing.ctaLogin")}
+        </Link>
+        <LanguageSwitch />
+      </div>
     </div>
   );
 

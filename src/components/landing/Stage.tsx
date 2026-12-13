@@ -121,7 +121,39 @@ export function Stage({ data }: { data: StageData }) {
       data-walk={walking ? "on" : "off"}
       data-open={open ? "" : undefined}
     >
+      {/* Botanical fern silhouettes along blueprint corners */}
+      <svg className={`${styles.fern} ${styles.fernTL}`} viewBox="0 0 160 160" fill="none" aria-hidden="true">
+        <path d="M0 0 C25 32, 42 58, 72 86" stroke="#4F6B5B" strokeWidth="1.5" />
+        <path d="M18 16 C32 10, 44 12, 52 22 C40 24, 28 24, 18 16 Z" fill="#4F6B5B" />
+        <path d="M32 34 C48 24, 62 28, 70 38 C56 42, 44 40, 32 34 Z" fill="#4F6B5B" />
+        <path d="M48 54 C66 44, 80 48, 88 58 C72 62, 58 60, 48 54 Z" fill="#4F6B5B" />
+        <path d="M14 28 C10 44, 14 58, 24 68 C26 54, 24 40, 14 28 Z" fill="#4F6B5B" />
+        <path d="M32 48 C28 64, 34 78, 44 86 C46 72, 42 58, 32 48 Z" fill="#4F6B5B" />
+      </svg>
+      <svg className={`${styles.fern} ${styles.fernBR}`} viewBox="0 0 160 160" fill="none" aria-hidden="true">
+        <path d="M0 0 C25 32, 42 58, 72 86" stroke="#4F6B5B" strokeWidth="1.5" />
+        <path d="M18 16 C32 10, 44 12, 52 22 C40 24, 28 24, 18 16 Z" fill="#4F6B5B" />
+        <path d="M32 34 C48 24, 62 28, 70 38 C56 42, 44 40, 32 34 Z" fill="#4F6B5B" />
+        <path d="M48 54 C66 44, 80 48, 88 58 C72 62, 58 60, 48 54 Z" fill="#4F6B5B" />
+        <path d="M14 28 C10 44, 14 58, 24 68 C26 54, 24 40, 14 28 Z" fill="#4F6B5B" />
+      </svg>
+      <div className={styles.motes} aria-hidden="true">
+        <span className={`dust-mote ${styles.mote1}`} />
+        <span className={`dust-mote ${styles.mote2}`} />
+        <span className={`dust-mote ${styles.mote3}`} />
+        <span className={`dust-mote ${styles.mote4}`} />
+      </div>
+
       <div className={styles.inner} data-ui>
+        <div className={styles.stageHeader} aria-hidden="true">
+          <span className={styles.stagePill}>
+            <span className={styles.stagePillDot} />
+            {locale === "ar" ? "مخطط تفاعلي · اضغط على أي غرفة" : "LIVE BLUEPRINT · TAP ANY ROOM"}
+          </span>
+          <span className={styles.stageScale}>
+            {locale === "ar" ? "مقياس الذاكرة" : "GRID · MEMORY SCALE"}
+          </span>
+        </div>
         <div className={styles.planBox}>
           <div className={`${styles.layer} ${styles.base}`}>
             <PlanView

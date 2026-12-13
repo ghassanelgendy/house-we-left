@@ -4,27 +4,27 @@
   height: 100%;
   overflow: visible;
   direction: ltr;
-  font-family: var(--font-text);
+  font-family: var(--font-mono);
 }
 
-.ghost { fill: none; stroke-width: 4; opacity: 0.4; }
-.ghostAbove { fill: none; stroke-width: 4; pointer-events: none; }
+.ghost { fill: none; stroke-width: 3.5; opacity: 0.45; }
+.ghostAbove { fill: none; stroke-width: 3.5; pointer-events: none; }
 
-.extraLine { fill: none; stroke-width: 4; stroke-dasharray: 10 7; pointer-events: none; }
+.extraLine { fill: none; stroke-width: 3.5; stroke-dasharray: 10 7; pointer-events: none; }
 .extra .glow { pointer-events: all; }
-.outline { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 3 7; stroke-linecap: square; pointer-events: none; }
+.outline { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 7; stroke-linecap: square; pointer-events: none; }
 
-.floor { fill: var(--surface); }
-.visited .floor { fill: #2a3532; }
-.tone_agreed .floor { fill: #23332e; }
-.tone_contested .floor { fill: #352922; }
-.tone_solo .floor { fill: #262928; }
-.glow { fill: var(--accent); opacity: 0; transition: opacity 240ms ease-out; pointer-events: none; }
-.selected .glow { opacity: 0.24; }
+.floor { fill: rgba(20, 28, 25, 0.78); }
+.visited .floor { fill: rgba(79, 107, 91, 0.24); }
+.tone_agreed .floor { fill: rgba(79, 107, 91, 0.34); }
+.tone_contested .floor { fill: rgba(166, 94, 70, 0.32); }
+.tone_solo .floor { fill: rgba(200, 155, 84, 0.2); }
+.glow { fill: var(--fern); opacity: 0; transition: opacity 200ms ease-out; pointer-events: none; }
+.selected .glow { opacity: 0.38; }
 
 .tappable { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
-.tappable:hover .glow { opacity: 0.1; }
-.tappable.selected:hover .glow { opacity: 0.24; }
+.tappable:hover .glow { opacity: 0.16; }
+.tappable.selected:hover .glow { opacity: 0.42; }
 
 .focus { fill: none; stroke: var(--accent); stroke-width: 3; opacity: 0; pointer-events: none; }
 .tappable:focus-visible .focus { opacity: 1; }
@@ -32,30 +32,37 @@
 .labels { pointer-events: none; }
 .label {
   paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 3px;
-  stroke-opacity: 0.6;
+  stroke: var(--bg);
+  stroke-width: 3.5px;
+  stroke-opacity: 0.8;
   stroke-linejoin: round;
   transition: transform 240ms ease-out;
   fill: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
   user-select: none;
 }
+.label:lang(ar) {
+  font-family: var(--font-arabic), sans-serif;
+  letter-spacing: 0;
+}
 
-.walls { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: butt; pointer-events: none; }
+.walls { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linecap: butt; pointer-events: none; }
 
 .openings { pointer-events: none; }
-.swing { fill: none; stroke: var(--muted); stroke-width: 1.5; }
-.window { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-.entrance { fill: var(--ink); }
+.swing { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-opacity: 0.85; }
+.window { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.entrance { fill: var(--amber); }
 
 .pins { pointer-events: none; }
-.pins circle { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
+.pins circle { fill: var(--amber); stroke: var(--bg-deep); stroke-width: 2; }
 
 .marker { pointer-events: none; transition: transform var(--marker-ms, 320ms) linear; }
-.marker circle { fill: var(--accent); stroke: var(--bg); stroke-width: 3; }
+.marker circle { fill: var(--accent); stroke: var(--bg-deep); stroke-width: 3; }
 
 @media (prefers-reduced-motion: reduce) {
   .marker, .glow, .label { transition: none; }
@@ -65,12 +72,12 @@
 
 .resizeHandles { pointer-events: all; }
 .resizeHandle {
-  fill: var(--bg);
-  stroke: var(--accent);
+  fill: var(--bg-deep);
+  stroke: var(--amber);
   stroke-width: 2.5;
   touch-action: none;
 }
-.resizeHandle:hover { fill: var(--accent); }
+.resizeHandle:hover { fill: var(--amber); }
 .cursor_ns { cursor: ns-resize; }
 .cursor_ew { cursor: ew-resize; }
 .cursor_nwse { cursor: nwse-resize; }

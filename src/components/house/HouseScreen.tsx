@@ -38,6 +38,8 @@ export interface HouseContext {
    * visitor was removed, their link switched off) shows why instead.
    */
   reload: () => Promise<void>;
+  /** Switches straight to the Walk tab standing in `roomKey`, e.g. to attach a photo or voice note. */
+  openRoomInWalk: (roomKey: string) => void;
 }
 
 /** A tab a page adds after the built-in ones, such as "Edit" for a house kept in this browser. */
@@ -331,9 +333,15 @@ export function HouseScreen({
     setAttempt((n) => n + 1);
   };
 
+  const openRoomInWalk = useCallback((nextRoomKey: string) => {
+    setRoomKey(nextRoomKey);
+    writeRoomParam(nextRoomKey);
+    setTab("walk");
+  }, []);
+
   const ctx: HouseContext | null =
     load.status === "ready"
-      ? { house: load.house, store: load.store, locale, memberId: load.memberId, reload }
+      ? { house: load.house, store: load.store, locale, memberId: load.memberId, reload, openRoomInWalk }
       : null;
 
   const tabs: { id: string; label: string }[] = [
@@ -380,7 +388,7 @@ export function HouseScreen({
   const header = (
     <header className={styles.header}>
       <div className={styles.bar}>
-        <Link className="text-button" href={backTo?.href ?? "/"}>{backTo?.label ?? t("common.home")}</Link>
+        <Link className="back-chip" href={backTo?.href ?? "/"}>{backTo?.label ?? t("common.home")}</Link>
         <LanguageSwitch />
       </div>
       {(ctx && renderTitle?.(ctx)) ?? (

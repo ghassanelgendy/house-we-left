@@ -1,13 +1,28 @@
 .empty {
-  display: grid; justify-items: center; align-content: center;
-  gap: 24px; block-size: 100%; margin: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 20px;
+  block-size: 100%;
+  margin: 0;
 }
-/* A placeholder, not a house: drawn at a third of its strength. */
-.plan { inline-size: min(60%, 320px); opacity: 0.32; }
+/* A ghost blueprint placeholder */
+.plan { inline-size: min(64%, 340px); opacity: 0.42; }
 .plan svg { display: block; inline-size: 100%; block-size: auto; }
 .caption {
-  color: var(--muted); font-size: var(--step-lead); line-height: 1.25; text-align: center; text-wrap: balance;
-  max-inline-size: 24ch;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-size: var(--step-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  max-inline-size: 32ch;
+  padding: 6px 12px;
+  background: rgba(23, 31, 28, 0.85);
+  border: 1px solid var(--dark-outline);
+  border-radius: var(--radius);
 }
 
 @media (max-width: 799.98px) {

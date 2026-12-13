@@ -71,40 +71,47 @@ export function CodeJoinPage() {
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.bar}>
-        <Link className="text-button" href="/">{t("account.home")}</Link>
-        <LanguageSwitch />
-      </div>
-      <h1 className={styles.title}>{t("share.enterCodeTitle")}</h1>
-      <p className={styles.lead}>{t("share.enterCodeIntro")}</p>
-      <form className={styles.block} onSubmit={submit}>
-        <div className={styles.field}>
-          <label htmlFor={codeId}>{t("share.enterCodeLabel")}</label>
-          <input
-            id={codeId}
-            className={styles.codeInput}
-            dir="ltr"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{5}"
-            aria-describedby={hintId}
-            value={code}
-            onChange={(e) => setCode(normalizeDigits(e.target.value))}
-            placeholder="48291"
-            autoFocus
-            required
-          />
-          <p id={hintId} className={styles.hint}>{t("share.enterCodeHint")}</p>
+    <div className={styles.page}>
+      <header className={styles.pageTop}>
+        <div className="tile-strip" aria-hidden="true" />
+        <div className={styles.bar}>
+          <Link className="back-chip" href="/">{t("account.home")}</Link>
+          <LanguageSwitch />
         </div>
-        <div>
-          <button type="submit" className="action" disabled={busy}>
-            {busy ? t("share.findingHouse") : t("share.findHouse")}
-          </button>
-        </div>
-        {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      </form>
-    </main>
+      </header>
+      <main className={styles.centerWrap}>
+        <section className={styles.joinCard}>
+          <h1 className={styles.title}>{t("share.enterCodeTitle")}</h1>
+          <p className={styles.lead}>{t("share.enterCodeIntro")}</p>
+          <form className={styles.block} onSubmit={submit}>
+            <div className={styles.field}>
+              <label htmlFor={codeId}>{t("share.enterCodeLabel")}</label>
+              <input
+                id={codeId}
+                className={styles.codeInput}
+                dir="ltr"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{5}"
+                aria-describedby={hintId}
+                value={code}
+                onChange={(e) => setCode(normalizeDigits(e.target.value))}
+                placeholder="48291"
+                autoFocus
+                required
+              />
+              <p id={hintId} className={styles.hint}>{t("share.enterCodeHint")}</p>
+            </div>
+            <div>
+              <button type="submit" className="action" disabled={busy}>
+                {busy ? t("share.findingHouse") : t("share.findHouse")}
+              </button>
+            </div>
+            {error ? <p className={styles.error} role="alert">{error}</p> : null}
+          </form>
+        </section>
+      </main>
+    </div>
   );
 }

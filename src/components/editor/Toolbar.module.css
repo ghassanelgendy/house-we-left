@@ -1,19 +1,103 @@
-.toolbar { display: grid; gap: 12px; }
+.toolbar { display: grid; gap: 16px; }
 
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .bar :global(.text-button) { display: inline-flex; align-items: center; }
 
 /* Cannot act right now; still focusable so its reason can be read. */
-.off { opacity: 0.5; cursor: default; text-decoration: none; }
+.off { opacity: 0.45; cursor: default; text-decoration: none; }
 
-.roomTools { display: grid; gap: 4px; }
-.roomName { font-size: var(--step-lead); line-height: 1.15; text-align: start; }
-.hint { color: var(--paper-muted); }
+.roomTools {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-lg);
+}
+.roomName {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 1.15rem + 0.5vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: start;
+  padding-block-end: 8px;
+  border-bottom: 2px dashed var(--paper-outline);
+}
+.hint { color: var(--paper-muted); font-size: var(--step-small); }
 
 .doors { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
-.legend { padding: 0; color: var(--paper-muted); }
-.doorList { display: flex; flex-wrap: wrap; gap: 0 28px; }
-.door { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; cursor: pointer; }
+.legend {
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: var(--step-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--paper-muted);
+  margin-block-end: 4px;
+}
+.doorList { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.door { display: inline-flex; align-items: center; gap: 10px; min-block-size: 42px; cursor: pointer; font-weight: 700; font-size: var(--step-small); }
 
-.furnGrid { display: flex; flex-wrap: wrap; gap: 6px 12px; }
-.furnItem { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid rgba(22, 28, 26, 0.28); font-size: var(--step-small); }
+.furnHint { color: var(--paper-muted); font-size: var(--step-small); margin-block: 4px 10px; }
+.furnCatalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.furnBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow-ink);
+  color: var(--paper-ink);
+  font-size: var(--step-small);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 100ms ease-out, transform 100ms ease-out, box-shadow 100ms ease-out;
+}
+.furnBtn:hover { background: var(--paper-alt); }
+.furnBtn:active { transform: translate(1px, 1px); box-shadow: none; }
+.furnIcon { flex: none; inline-size: 20px; block-size: 20px; }
+.furnIconSmall { flex: none; inline-size: 16px; block-size: 16px; opacity: 0.82; }
+
+.furnPlaced { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+.furnItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  background: var(--paper-alt);
+  font-family: var(--font-mono);
+  font-size: var(--step-mono);
+}
+.furnAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+  border: 1px solid var(--paper-outline);
+  border-radius: var(--radius);
+  background: var(--paper-card);
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+  transition: background-color 100ms ease-out, color 100ms ease-out;
+}
+.furnAction:hover { background: var(--paper-ink); color: var(--paper); }
+
+.memoryJump { margin-block-start: 12px; }
+@media (max-width: 479.98px) {
+  .memoryJump button { width: 100%; }
+}

@@ -227,3 +227,20 @@ test("interpolate moves shared rooms and swaps the rest at the halfway point", (
   assert.deepEqual(half.rooms[1], room("hall", "hall", 2, 1, 2.5, 3));
   assert.deepEqual(half.openings, b.openings);
 });
+
+test("alignPlan, flipPlan and interpolate preserve and transform furniture", () => {
+  const withFurn: Plan = {
+    ...house,
+    furniture: [{ id: "f1", roomKey: "hall", kind: "sofa", u: 0.25, v: 0.4, rot: 90 }],
+  };
+  const aligned = alignPlan(withFurn);
+  assert.equal(aligned.furniture?.length, 1);
+  assert.deepEqual(alignPlan(aligned), aligned);
+  assertValid(aligned);
+
+  const flippedTwice = flipPlan(flipPlan(aligned));
+  assert.deepEqual(flippedTwice.furniture, aligned.furniture);
+
+  const interp = interpolate(aligned, aligned, 0.5);
+  assert.deepEqual(interp.furniture, aligned.furniture);
+});

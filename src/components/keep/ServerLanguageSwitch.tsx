@@ -16,7 +16,7 @@ export function ServerLanguageSwitch() {
   return (
     <button
       type="button"
-      className="text-button"
+      className="lang-toggle"
       lang={next}
       onClick={() => {
         setLocale(next);

@@ -1,34 +1,95 @@
 .column { display: grid; gap: 20px; align-content: start; justify-items: start; }
 .column > * { min-inline-size: 0; }
 
-.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 24px; inline-size: 100%; }
-.bar :global(.text-button) { display: inline-flex; align-items: center; }
-
-.heading { font-size: var(--step-head); text-align: start; text-wrap: balance; }
-.sub { font-size: var(--step-lead); line-height: 1.15; }
-.strong { font-weight: 500; }
-.meta { color: var(--paper-muted); }
-
-.saved { display: grid; gap: 12px; inline-size: 100%; margin-block-start: 28px; }
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-.item { display: grid; justify-items: start; }
-.houseLink {
-  display: inline-flex; align-items: center; min-block-size: 44px;
-  font-size: var(--step-lead); line-height: 1.15; text-underline-offset: 0.2em;
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  inline-size: 100%;
+  padding-block-end: 14px;
+  border-bottom: 2px solid var(--paper-ink);
 }
+.barActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.barActions :global(.action-ghost) { min-height: 40px; padding: 0 12px; font-size: var(--step-small); }
+
+.heading { font-family: var(--font-display); font-size: var(--step-head); text-align: start; text-wrap: balance; }
+.sub {
+  font-family: var(--font-mono);
+  font-size: var(--step-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--paper-muted);
+}
+.strong { font-weight: 700; }
+.meta { color: var(--paper-muted); font-size: var(--step-small); }
+
+.saved { display: grid; gap: 12px; inline-size: 100%; margin-block-start: 20px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.item {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-md);
+}
+.houseLink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 40px;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.4vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-decoration: none;
+}
+.houseLink:hover { color: var(--fern); text-decoration: underline; text-underline-offset: 0.2em; }
 .remove { padding-block: 0; }
 
-.form { display: grid; gap: 24px; inline-size: 100%; justify-items: start; }
+.form {
+  display: grid;
+  gap: 20px;
+  inline-size: 100%;
+  justify-items: start;
+  padding: 20px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-lg);
+}
 .row { display: grid; gap: 8px; inline-size: 100%; }
-.choice { display: grid; gap: 4px; justify-items: start; }
-.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.row label { font-weight: 700; font-size: var(--step-small); }
+.choice {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  inline-size: 100%;
+  padding: 16px 18px;
+  background: var(--paper-card);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+}
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 
-/* On the stage. */
+/* On the blueprint stage. */
 .last { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; block-size: 100%; margin: 0; }
-.caption { color: var(--ink); text-align: center; }
+.caption {
+  font-family: var(--font-mono);
+  font-size: var(--step-mono);
+  color: var(--accent);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 
-.wizardHead { display: grid; gap: 4px; }
-.houseName { font-size: var(--step-lead); line-height: 1.15; text-align: start; }
+.wizardHead { display: grid; gap: 10px; inline-size: 100%; }
+.houseName { font-family: var(--font-display); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.15; text-align: start; }
 
 @media (max-width: 800px) {
   .wizardHead .bar { display: none; }
