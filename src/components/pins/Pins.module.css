@@ -1,6 +1,11 @@
 /* ---------- The list of memories in a room (Stitch journal cards) ---------- */
 
 .pins { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+@keyframes pinSettle {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
 .pin {
   display: grid;
   gap: 10px;
@@ -11,6 +16,14 @@
   border: 2px solid var(--paper-ink);
   border-radius: var(--radius);
   box-shadow: var(--shadow-ink-lg);
+  animation: pinSettle 360ms cubic-bezier(0.2, 0, 0, 1) both;
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.pin:nth-child(2) { animation-delay: 55ms; }
+.pin:nth-child(3) { animation-delay: 110ms; }
+.pin:nth-child(n+4) { animation-delay: 160ms; }
+@media (hover: hover) and (pointer: fine) {
+  .pin:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0px #141917; }
 }
 .pin > * { max-inline-size: 100%; }
 

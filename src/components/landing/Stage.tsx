@@ -122,7 +122,7 @@ export function Stage({ data }: { data: StageData }) {
       data-open={open ? "" : undefined}
     >
       {/* Botanical fern silhouettes along blueprint corners */}
-      <svg className={`${styles.fern} ${styles.fernTL}`} viewBox="0 0 160 160" fill="none" aria-hidden="true">
+      <svg className={`${styles.fern} ${styles.fernTL}`} data-parallax-fern="tl" viewBox="0 0 160 160" fill="none" aria-hidden="true">
         <path d="M0 0 C25 32, 42 58, 72 86" stroke="#4F6B5B" strokeWidth="1.5" />
         <path d="M18 16 C32 10, 44 12, 52 22 C40 24, 28 24, 18 16 Z" fill="#4F6B5B" />
         <path d="M32 34 C48 24, 62 28, 70 38 C56 42, 44 40, 32 34 Z" fill="#4F6B5B" />
@@ -130,7 +130,7 @@ export function Stage({ data }: { data: StageData }) {
         <path d="M14 28 C10 44, 14 58, 24 68 C26 54, 24 40, 14 28 Z" fill="#4F6B5B" />
         <path d="M32 48 C28 64, 34 78, 44 86 C46 72, 42 58, 32 48 Z" fill="#4F6B5B" />
       </svg>
-      <svg className={`${styles.fern} ${styles.fernBR}`} viewBox="0 0 160 160" fill="none" aria-hidden="true">
+      <svg className={`${styles.fern} ${styles.fernBR}`} data-parallax-fern="br" viewBox="0 0 160 160" fill="none" aria-hidden="true">
         <path d="M0 0 C25 32, 42 58, 72 86" stroke="#4F6B5B" strokeWidth="1.5" />
         <path d="M18 16 C32 10, 44 12, 52 22 C40 24, 28 24, 18 16 Z" fill="#4F6B5B" />
         <path d="M32 34 C48 24, 62 28, 70 38 C56 42, 44 40, 32 34 Z" fill="#4F6B5B" />

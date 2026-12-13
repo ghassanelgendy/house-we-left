@@ -15,6 +15,11 @@
   border: 2px solid var(--paper-ink);
   border-radius: var(--radius);
   box-shadow: var(--shadow-ink-lg);
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .block:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0px #141917; }
+  .block:has(.danger):hover { box-shadow: 5px 5px 0px var(--terracotta); }
 }
 .block:has(.danger) {
   border-color: var(--terracotta);

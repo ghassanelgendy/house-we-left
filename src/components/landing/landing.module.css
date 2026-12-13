@@ -44,6 +44,17 @@
   border-bottom: 2px solid var(--paper-ink);
 }
 
+.scrollProgress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--fern) 0%, var(--amber) 100%);
+  transform: scaleX(0);
+  will-change: transform;
+  pointer-events: none;
+}
+
 .mastheadBar {
   display: flex;
   flex-wrap: wrap;
@@ -577,32 +588,32 @@
   .footLine { padding-top: 64px; }
 }
 
-/* ---------- Motion: parts arrive in reading order, once ---------- */
+/* ---------- Motion: CSS fallback before GSAP hydrates; GSAP owns motion once data-gsap is active ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .page[data-js] .line > span {
+  .page[data-js]:not([data-gsap]) .line > span {
     transform: translateY(112%);
     animation: rise 900ms var(--ease-expo) forwards;
     animation-delay: calc(120ms + var(--i) * 90ms);
   }
-  .page[data-js] .load {
+  .page[data-js]:not([data-gsap]) .load {
     opacity: 0;
     transform: translateY(14px);
     animation: arrive 600ms var(--ease-out) forwards;
     animation-delay: calc(200ms + var(--i) * 80ms);
   }
 
-  .page[data-js] [data-reveal] {
+  .page[data-js]:not([data-gsap]) [data-reveal] {
     opacity: 0;
     transform: translateY(22px);
     transition: opacity 700ms var(--ease-out), transform 900ms var(--ease-expo);
     transition-delay: calc(var(--i, 0) * 80ms);
   }
-  .page[data-js] .row[data-reveal] { transform: translateY(10px); transition-duration: 450ms, 550ms; transition-delay: calc(var(--i, 0) * 60ms); }
-  .page[data-js] .drawnPlan[data-reveal],
-  .page[data-js] .kitchens[data-reveal] { transform: scale(0.965); transition-duration: 900ms, 1300ms; }
-  .page[data-js] .card[data-reveal] { transform: translateY(40px); }
-  .page[data-js] [data-reveal][data-in] { opacity: 1; transform: none; }
+  .page[data-js]:not([data-gsap]) .row[data-reveal] { transform: translateY(10px); transition-duration: 450ms, 550ms; transition-delay: calc(var(--i, 0) * 60ms); }
+  .page[data-js]:not([data-gsap]) .drawnPlan[data-reveal],
+  .page[data-js]:not([data-gsap]) .kitchens[data-reveal] { transform: scale(0.965); transition-duration: 900ms, 1300ms; }
+  .page[data-js]:not([data-gsap]) .card[data-reveal] { transform: translateY(40px); }
+  .page[data-js]:not([data-gsap]) [data-reveal][data-in] { opacity: 1; transform: none; }
 }
 
 @keyframes rise { to { transform: none; } }

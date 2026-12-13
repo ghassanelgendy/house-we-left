@@ -44,7 +44,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
   margin: 0;
@@ -117,12 +118,17 @@ button, a, input, select, textarea { touch-action: manipulation; }
     radial-gradient(circle at 10% 90%, rgba(79, 107, 91, 0.06) 0%, transparent 42%);
 }
 
-/* Volumetric dust motes on dark blueprint stages */
+/* Volumetric dust motes & calm surface entrances */
 @keyframes moteDrift {
   0%, 100% { transform: translate3d(0px, 0px, 0px); opacity: 0.25; }
   50% { transform: translate3d(10px, -14px, 0px); opacity: 0.6; }
 }
+@keyframes calmSettle {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
 .dust-mote { animation: moteDrift 9s ease-in-out infinite; }
+#house-panel { animation: calmSettle 340ms cubic-bezier(0.2, 0, 0, 1) both; }
 
 .text-button {
   display: inline-flex;

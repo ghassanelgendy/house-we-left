@@ -92,6 +92,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <LanguageSwitch />
           </div>
         </div>
+        <div className={styles.scrollProgress} data-scroll-progress aria-hidden="true" />
       </header>
 
       <main className={styles.main}>
@@ -102,22 +103,22 @@ export function LandingPage({ locale }: { locale: Locale }) {
           <span className={`${styles.corner} ${styles.cornerBR}`} aria-hidden="true" />
 
           <div className={styles.heroText}>
-            <div className={`stamp-badge ${styles.heroStamp} ${styles.load}`} style={order(0)}>
+            <div className={`stamp-badge ${styles.heroStamp} ${styles.load}`} data-hero-load style={order(0)}>
               <span className={styles.stampDot} aria-hidden="true" />
               <span>{locale === "ar" ? "دفتر ميداني · مخطط عائلي مشترك" : "FIELD JOURNAL · SHARED FLOOR PLAN"}</span>
             </div>
             <h1 id="title" className={styles.h1}>
               <span className={styles.line}>
-                <span style={order(0)}>{t("h1a")}</span>
+                <span data-hero-line style={order(0)}>{t("h1a")}</span>
               </span>{" "}
               <span className={styles.line}>
-                <span style={order(1)}>{t("h1b")}</span>
+                <span data-hero-line style={order(1)}>{t("h1b")}</span>
               </span>
             </h1>
-            <p className={`${styles.lead} ${styles.load}`} style={order(3)}>
+            <p className={`${styles.lead} ${styles.load}`} data-hero-load style={order(3)}>
               {t("lead")}
             </p>
-            <div className={`${styles.heroCtas} ${styles.load}`} style={order(4)}>
+            <div className={`${styles.heroCtas} ${styles.load}`} data-hero-load style={order(4)}>
               <Link className={`action ${styles.ctaPrimary}`} href="/build">
                 {t("ctaCreate")}
               </Link>
@@ -128,13 +129,13 @@ export function LandingPage({ locale }: { locale: Locale }) {
                 {t("ctaLogin")}
               </Link>
             </div>
-            <p className={`${styles.demoRow} ${styles.load}`} style={order(5)}>
+            <p className={`${styles.demoRow} ${styles.load}`} data-hero-load style={order(5)}>
               <Link className={styles.demoLink} href="/demo">
                 {t("action")} →
               </Link>
             </p>
           </div>
-          <div className={`${styles.heroFoot} ${styles.load}`} style={order(6)}>
+          <div className={`${styles.heroFoot} ${styles.load}`} data-hero-load style={order(6)}>
             <div className={styles.heroLegend} aria-hidden="true">
               <span className={styles.legendChip}>
                 <i className={styles.swatchFern} />
@@ -184,7 +185,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
                       <strong className={styles.figure}>{t("agreeFigure", { agree: kitchen.agree, total: kitchen.total })}</strong>{" "}
                       <span>{t("agreeRest")}</span>
                     </p>
-                    <div className={styles.kitchens} data-reveal style={order(1)}>
+                    <div className={styles.kitchens} data-reveal data-reveal-plan style={order(1)}>
                       <div className={styles.kitchenPlan} data-ui style={{ aspectRatio: aspect([...kitchen.plan.rooms, ...kitchen.ghosts.flatMap((g) => g.plan.rooms)]) }}>
                         <PlanView
                           plan={kitchen.plan}
@@ -216,10 +217,11 @@ export function LandingPage({ locale }: { locale: Locale }) {
           </ol>
         </section>
 
-        <section className={styles.show} data-stage-state="3" aria-labelledby="show-title">
+        <section className={styles.show} data-stage-state="3" data-parallax-show aria-labelledby="show-title">
           {/* First in reading order; the grid lays it across both halves. */}
           <h2 id="show-title" className={styles.showTitle}>
-            <span className={styles.showA}>{t("showA")}</span> <span className={styles.showB}>{t("showB")}</span>
+            <span className={styles.showA} data-parallax-split="a">{t("showA")}</span>{" "}
+            <span className={styles.showB} data-parallax-split="b">{t("showB")}</span>
           </h2>
           <figure className={styles.said} aria-label={t("showInputLabel")}>
             <blockquote className={styles.saidAr} lang="ar" dir="rtl" data-reveal style={order(0)}>
@@ -237,6 +239,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
               className={styles.drawnPlan}
               data-ui
               data-reveal
+              data-reveal-plan
               style={{ aspectRatio: aspect(data.drawn.rooms) }}
               role="group"
               aria-label={t("showOutputLabel")}
@@ -250,7 +253,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
         </section>
 
         <section id="keep" className={styles.keep} data-stage-state="3" aria-labelledby="keep-title">
-          <div className={styles.sheet} style={{ clipPath: zigzag(22, 9) }}>
+          <div className={styles.sheet} data-parallax-sheet style={{ clipPath: zigzag(22, 9) }}>
             <h2 id="keep-title" className={styles.h2} data-reveal>
               {t("keepTitle")}
             </h2>
@@ -316,7 +319,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
               </Link>
             </p>
           </div>
-          <div className={styles.card} data-ui data-reveal style={order(2)} aria-label={t("closeCardLabel")} role="group">
+          <div className={styles.card} data-ui data-reveal data-reveal-card style={order(2)} aria-label={t("closeCardLabel")} role="group">
             <p className={styles.cardHead}>
               <strong>{t("closeCardTitle")}</strong>
               <span>{t("closeCardStep", { total: door.total })}</span>
