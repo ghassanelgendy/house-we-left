@@ -106,3 +106,10 @@ and "aha" moments on the day they happen; the article needs them.
     autosave could overwrite newer work, and smaller issues. Details:
     [designs/house-we-left-review.md](designs/house-we-left-review.md) and the
     decisions above.
+
+## 2026-12-13: Stitch symmetry pass
+
+- Arabic: dropped Aref Ruqaa (calligraphic, hard to read); Arabic text is IBM Plex Sans Arabic only, as in the Stitch export.
+- One control height: bar chips 40 px, buttons 48 px; `.btn-pair` / `.btn-stack` make buttons that sit together the same size.
+- /houses follows the Stitch screen: status badge, equal CTA pair, equal 88 px house cards with edge colour, dashed divider, device panel.
+- Houses in this browser are saved to the account automatically on /houses; sign-up signs in directly (falls back to a sign-in if sign-up returns no session) and lands on /houses.

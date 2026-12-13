@@ -74,9 +74,14 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
     setBusy(true);
     setError(null);
     try {
-      const result = mode === "sign-in"
+      let result = mode === "sign-in"
         ? await c.auth.signIn.email({ email: email.trim(), password })
         : await c.auth.signUp.email({ email: email.trim(), password, name: name.trim() });
+      // A new account goes straight in: when sign-up gave no session, sign in with the same details.
+      if (mode === "sign-up" && !result.error && !result.data?.session) {
+        const direct = await c.auth.signIn.email({ email: email.trim(), password });
+        if (!direct.error && direct.data?.session) result = direct;
+      }
       if (result.error) {
         if (result.error.status === 0) setUnavailable(true);
         else setError(t(messageKey(result.error)));
@@ -89,7 +94,9 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
         return;
       }
       // Only paths on this site are followed after sign-in.
-      router.push(safeNext(next, window.location.origin));
+      // The houses page saves this browser's houses to the account, so the build screen hands over to it.
+      const target = safeNext(next, window.location.origin);
+      router.push(target === "/build" ? "/houses" : target);
       router.refresh();
     } catch {
       setError(t("account.errGeneric"));
@@ -113,11 +120,11 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
         <section className={styles.status} aria-labelledby="auth-off">
           <h1 id="auth-off" className={`${styles.title} ${styles.titleSentence}`}>{t("account.unavailableTitle")}</h1>
           <p className={styles.lead}>{t("account.unavailableBody")}</p>
-          <div className={styles.row}>
+          <div className="btn-stack">
             <Link className="action" href="/demo">{t("account.demoLink")}</Link>
-            <Link className="text-button" href="/build">{t("account.buildLink")}</Link>
+            <Link className="action-secondary" href="/build">{t("account.buildLink")}</Link>
             {configured ? (
-              <button type="button" className="text-button" onClick={() => setUnavailable(false)}>{t("account.retry")}</button>
+              <button type="button" className="action-secondary" onClick={() => setUnavailable(false)}>{t("account.retry")}</button>
             ) : null}
           </div>
         </section>
@@ -189,15 +196,15 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
               ) : null}
             </div>
             {error ? <p id={ids.error} className={styles.error} role="alert">{error}</p> : null}
-            <div className={styles.row}>
+            <div className="btn-stack">
               <button type="submit" className="action" disabled={busy || !ready}>
                 {busy ? t("account.working") : t(mode === "sign-in" ? "account.signInButton" : "account.signUpButton")}
               </button>
             </div>
           </form>
-          <div className={styles.row}>
-            <Link className="text-button" href="/build">{t("account.buildLink")}</Link>
-            <Link className="text-button" href="/join">{t("account.joinCodeLink")}</Link>
+          <div className="btn-pair">
+            <Link className="action-secondary" href="/build">{t("account.buildLink")}</Link>
+            <Link className="action-secondary" href="/join">{t("account.joinCodeLink")}</Link>
           </div>
         </section>
       )}

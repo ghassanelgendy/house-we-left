@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Aref_Ruqaa, Cormorant_Garamond, IBM_Plex_Sans_Arabic, PT_Sans, Source_Code_Pro } from "next/font/google";
+import { Cormorant_Garamond, IBM_Plex_Sans_Arabic, PT_Sans, Source_Code_Pro } from "next/font/google";
 import { cookies } from "next/headers";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
@@ -28,11 +28,6 @@ const arabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
 });
-const ruqaa = Aref_Ruqaa({
-  variable: "--font-arabic-display",
-  subsets: ["arabic"],
-  weight: ["400", "700"],
-});
 
 export const metadata: Metadata = {
   title: `${APP_NAME}: ${TAGLINE}`,
@@ -50,7 +45,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     ptSans.variable,
     sourceCode.variable,
     arabic.variable,
-    ruqaa.variable,
   ].join(" ");
   return (
     <html lang={locale} dir={dirOf(locale)} className={fontClasses}>

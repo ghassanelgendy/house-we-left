@@ -52,8 +52,10 @@ export const account: Dict = {
     person: "1 person",
     changed: "Changed {date}",
     bringTitle: "Houses on this device",
+    cloudLabel: "Cloud archive · {n} houses",
+    cloudLabelOne: "Cloud archive · 1 house",
     bringIntro:
-      "These houses live only in this browser. Bring them into your account to keep them safe and share them. Each is removed from this browser once it is saved in your account.",
+      "These houses live only in this browser. They are saved to your account on their own; each is removed from this browser once it is safe in your account.",
     bringButton: "Bring over houses from this device",
     bringNone: "There are no houses in this browser to bring over.",
     moving: "Saving “{title}” to your account…",
@@ -124,8 +126,10 @@ export const account: Dict = {
     person: "شخص واحد",
     changed: "آخر تغيير {date}",
     bringTitle: "بيوت على هذا الجهاز",
+    cloudLabel: "الأرشيف السحابي · {n} بيوت",
+    cloudLabelOne: "الأرشيف السحابي · بيت واحد",
     bringIntro:
-      "هذه البيوت محفوظة في هذا المتصفح فقط. انقلها إلى حسابك لتبقى آمنة ولتشاركها. يُحذف كل بيت من هذا المتصفح بعد أن يُحفظ في حسابك.",
+      "هذه البيوت محفوظة في هذا المتصفح فقط. تُحفظ في حسابك تلقائيًا، ويُحذف كل بيت من هذا المتصفح بعد أن يصبح آمنًا في حسابك.",
     bringButton: "انقل البيوت من هذا الجهاز",
     bringNone: "لا توجد بيوت في هذا المتصفح لنقلها.",
     moving: "جارٍ حفظ «{title}» في حسابك…",

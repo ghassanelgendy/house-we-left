@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import type { HouseSummary } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
@@ -58,6 +58,9 @@ export function HousesPage() {
   const [moving, setMoving] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
+  // Houses already tried this visit, so a house that fails is not retried in a loop: the button tries again.
+  const tried = useRef<Set<string>>(new Set());
+  const busy = useRef(false);
 
   const date = useCallback(
     (iso: string) => new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" }).format(new Date(iso)),
@@ -87,11 +90,14 @@ export function HousesPage() {
     setAttempt((n) => n + 1);
   };
 
-  async function bringOver() {
+  async function bringOver(only?: HouseSummary[]) {
+    if (busy.current) return;
+    busy.current = true;
     setMoving(true);
     const notes: string[] = [];
     const store = getStore("local");
-    for (const summary of local) {
+    for (const summary of only ?? local) {
+      tried.current.add(summary.id);
       setMessages([...notes, t("account.moving", { title: summary.title })]);
       try {
         const house = await store.getHouse(summary.id);
@@ -154,13 +160,23 @@ export function HousesPage() {
     }
     setMessages(notes);
     setMoving(false);
+    busy.current = false;
     reload();
   }
+
+  // Signed in with houses in this browser: save them to the account without being asked.
+  useEffect(() => {
+    if (session.status !== "signed-in" || cloud.status === "loading" || moving) return;
+    const fresh = local.filter((h) => !tried.current.has(h.id));
+    if (fresh.length > 0) void bringOver(fresh);
+    // bringOver only reads state that these dependencies already cover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.status, cloud.status, local, moving]);
 
   const header = (
     <div className={styles.bar}>
       <Link className="back-chip" href="/">{t("account.home")}</Link>
-      <div className={styles.row}>
+      <div className={styles.barActions}>
         {session.status === "signed-in" ? (
           <button type="button" className="action-ghost" onClick={() => void session.signOut()}>{t("account.signOut")}</button>
         ) : null}
@@ -179,9 +195,9 @@ export function HousesPage() {
         {header}
         <h1 className={`${styles.title} ${styles.titleSentence}`}>{t("account.unavailableTitle")}</h1>
         <p className={styles.lead}>{t("account.unavailableBody")}</p>
-        <div className={styles.row}>
+        <div className="btn-pair">
           <Link className="action" href="/demo">{t("account.demoLink")}</Link>
-          <button type="button" className="text-button" onClick={session.refresh}>{t("account.retry")}</button>
+          <button type="button" className="action-secondary" onClick={session.refresh}>{t("account.retry")}</button>
         </div>
       </AuthFrame>
     );
@@ -193,23 +209,29 @@ export function HousesPage() {
         {header}
         <h1 className={styles.title}>{t("account.housesTitle")}</h1>
         <p className={styles.lead}>{t("account.signInToSee")}</p>
-        <div className={styles.row}>
+        <div className="btn-pair">
           <Link className="action" href="/sign-in?next=/houses">{t("account.signInButton")}</Link>
-          <Link className="text-button" href="/sign-in?mode=sign-up&next=/houses">{t("account.toSignUp")}</Link>
+          <Link className="action-secondary" href="/sign-in?mode=sign-up&next=/houses">{t("account.toSignUp")}</Link>
         </div>
       </AuthFrame>
     );
   }
 
   const who = session.user?.name || session.user?.email || "";
+  const count = cloud.status === "ready" ? cloud.houses.length : 0;
 
   return (
     <AuthFrame>
       {header}
+      {who ? (
+        <p className={styles.badge} role="status">
+          <span className={styles.badgeDot} aria-hidden="true" />
+          <bdi>{t("account.signedInAs", { name: who })}</bdi>
+        </p>
+      ) : null}
       <h1 className={styles.title}>{t("account.housesTitle")}</h1>
       <p className={styles.lead}>{t("account.housesIntro")}</p>
-      {who ? <p className={styles.notice}>{t("account.signedInAs", { name: who })}</p> : null}
-      <div className={styles.row}>
+      <div className={`btn-pair ${styles.cta}`}>
         <Link className="action" href="/build">{t("landing.ctaCreate")}</Link>
         <Link className="action-secondary" href="/join">{t("landing.ctaJoin")}</Link>
       </div>
@@ -218,52 +240,65 @@ export function HousesPage() {
       {cloud.status === "error" ? (
         <div role="alert" className={styles.status}>
           <p>{t("account.housesError")}</p>
-          <div className={styles.row}>
+          <div className="btn-pair">
             <button type="button" className="action" onClick={reload}>{t("account.retry")}</button>
-            <Link className="text-button" href="/demo">{t("account.demoLink")}</Link>
+            <Link className="action-secondary" href="/demo">{t("account.demoLink")}</Link>
           </div>
         </div>
       ) : null}
       {cloud.status === "ready" ? (
-        cloud.houses.length === 0 ? (
-          <p>{t("account.housesEmpty")}</p>
-        ) : (
-          <ul className={styles.list}>
-            {cloud.houses.map((h) => (
-              <li key={h.id} className={styles.item}>
-                <Link href={`/h/${h.id}`}>
-                  <span className={styles.itemTitle} dir="auto">{h.title}</span>
-                  <span className={styles.meta}>
-                    {h.roomCount === 1 ? t("account.room") : t("account.rooms", { n: h.roomCount })}
-                    {" · "}
-                    {h.memberCount === 1 ? t("account.person") : t("account.people", { n: h.memberCount })}
-                    {" · "}
-                    {t("account.changed", { date: date(h.updatedAt) })}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )
-      ) : null}
-
-      <section className={styles.section} aria-labelledby="bring-title">
-        <h2 id="bring-title">{t("account.bringTitle")}</h2>
-        {local.length === 0 ? (
-          <p>{t("account.bringNone")}</p>
-        ) : (
-          <>
-            <p>{t("account.bringIntro")}</p>
+        <section className={styles.group} aria-labelledby="cloud-houses">
+          <h2 id="cloud-houses" className={styles.label2}>
+            {count === 1 ? t("account.cloudLabelOne") : t("account.cloudLabel", { n: count })}
+          </h2>
+          {count === 0 ? (
+            <p>{t("account.housesEmpty")}</p>
+          ) : (
             <ul className={styles.list}>
-              {local.map((h) => (
-                <li key={h.id} className={styles.meta} dir="auto">{h.title}</li>
+              {cloud.houses.map((h, i) => (
+                <li key={h.id} className={styles.item}>
+                  <Link href={`/h/${h.id}`} data-edge={i % 2 === 0 ? "lichen" : "amber"}>
+                    <span className={styles.itemBody}>
+                      <span className={styles.itemTitle} dir="auto">{h.title}</span>
+                      <span className={styles.meta}>
+                        {h.roomCount === 1 ? t("account.room") : t("account.rooms", { n: h.roomCount })}
+                        {" · "}
+                        {h.memberCount === 1 ? t("account.person") : t("account.people", { n: h.memberCount })}
+                        {" · "}
+                        {t("account.changed", { date: date(h.updatedAt) })}
+                      </span>
+                    </span>
+                    <span className={styles.arrow} aria-hidden="true" />
+                  </Link>
+                </li>
               ))}
             </ul>
-            <div className={styles.row}>
-              <button type="button" className="action" onClick={() => void bringOver()} disabled={moving}>
-                {moving ? t("account.working") : t("account.bringButton")}
-              </button>
-            </div>
+          )}
+        </section>
+      ) : null}
+
+      <hr className={styles.divider} />
+
+      <section className={styles.device} aria-labelledby="bring-title">
+        <h2 id="bring-title" className={styles.deviceTitle}>{t("account.bringTitle")}</h2>
+        {local.length === 0 ? (
+          <p className={styles.deviceCopy}>{t("account.bringNone")}</p>
+        ) : (
+          <>
+            <p className={styles.deviceCopy}>{t("account.bringIntro")}</p>
+            <ul className={styles.deviceList}>
+              {local.map((h) => (
+                <li key={h.id} dir="auto">{h.title}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="action-secondary btn-block"
+              onClick={() => { tried.current.clear(); void bringOver(); }}
+              disabled={moving}
+            >
+              {moving ? t("account.working") : t("account.retry")}
+            </button>
           </>
         )}
         {messages.length > 0 ? (

@@ -184,7 +184,7 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
     <div className={styles.stack}>
       <button
         type="button"
-        className="action"
+        className="action btn-block"
         onClick={() => void run()}
         aria-disabled={working || undefined}
       >

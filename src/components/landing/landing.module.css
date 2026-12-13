@@ -353,7 +353,7 @@
   background-size: 100% 100%, 24px 24px, 24px 24px;
   color: var(--ink);
 }
-.saidAr { margin: 0; max-width: 34ch; font-family: var(--font-arabic-display), var(--font-arabic), serif; font-size: var(--step-lead); line-height: 1.95; }
+.saidAr { margin: 0; max-width: 34ch; font-family: var(--font-arabic), sans-serif; font-size: var(--step-lead); line-height: 1.95; }
 .saidEn { margin-top: 24px; max-width: 46ch; color: var(--muted); }
 .saidBy { margin-top: 16px; max-width: 46ch; font-family: var(--font-mono); font-size: var(--step-mono); color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
 

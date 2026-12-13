@@ -51,8 +51,10 @@ export function ShareTab({ house, store, locale, memberId, reload, header, panel
             <section className={styles.problem} aria-labelledby="share-local">
               <h2 id="share-local" className={styles.subheading}>{t("build.shareLocal")}</h2>
               <p>{t("build.shareLocalBody")}</p>
-              <LayeredDiagramButton house={house} variant="text" />
-              <Link className="action" href="/sign-in?next=/houses">{t("build.shareLocalLink")}</Link>
+              <div className="btn-stack">
+                <LayeredDiagramButton house={house} variant="secondary" />
+                <Link className="action" href="/sign-in?next=/houses">{t("build.shareLocalLink")}</Link>
+              </div>
             </section>
           )}
         </div>

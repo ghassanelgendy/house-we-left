@@ -29,7 +29,7 @@ export function LayeredDiagramButton({
   variant = "text",
 }: {
   house: House;
-  variant?: "action" | "text";
+  variant?: "action" | "secondary" | "text";
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -80,10 +80,10 @@ export function LayeredDiagramButton({
   };
 
   return (
-    <div className={styles.block}>
+    <div className={styles.stack}>
       <button
         type="button"
-        className={variant === "action" ? "action" : "text-button"}
+        className={variant === "action" ? "action btn-block" : variant === "secondary" ? "action-secondary btn-block" : "text-button"}
         onClick={() => void exportDiagram()}
         disabled={busy}
       >

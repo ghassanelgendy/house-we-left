@@ -40,6 +40,9 @@
   --shadow-ink-lg: 4px 4px 0px #141917;
   --shadow-fern: 3px 3px 0px #4f6b5b;
   --margin: clamp(16px, 3vw, 32px);
+  /* One height for every button of a kind, so rows of them line up. */
+  --control-bar: 40px;
+  --control: 48px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -73,7 +76,8 @@ h1, h2, h3 {
 }
 [dir="rtl"] body { font-family: var(--font-arabic), var(--font-pt-sans), sans-serif; }
 [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 {
-  font-family: var(--font-arabic), var(--font-arabic-display), serif;
+  font-family: var(--font-arabic), sans-serif;
+  font-weight: 600;
   line-height: 1.38;
   letter-spacing: 0;
 }
@@ -153,7 +157,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: var(--control-bar);
   padding: 0 12px;
   background: var(--paper-alt);
   color: var(--paper-ink);
@@ -180,8 +184,9 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .back-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: var(--control-bar);
   padding: 0 12px;
   background: var(--paper-card);
   color: var(--paper-ink);
@@ -202,7 +207,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
+  min-height: var(--control);
   padding: 0 22px;
   border: 2px solid var(--paper-ink);
   border-radius: var(--radius);
@@ -233,8 +238,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
-  padding: 0 20px;
+  min-height: var(--control);
+  padding: 0 22px;
   border: 2px solid var(--paper-ink);
   border-radius: var(--radius);
   box-shadow: var(--shadow-ink-md);
@@ -262,8 +267,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: var(--control-bar);
+  padding: 0 14px;
   border: 2px solid var(--paper-ink);
   border-radius: var(--radius);
   box-shadow: var(--shadow-ink);
@@ -436,3 +441,11 @@ button, a, input, select, textarea { touch-action: manipulation; }
   position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
+
+/* Buttons that sit together are one size: a pair shares the row, a stack shares the width. */
+.btn-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; inline-size: 100%; }
+.btn-stack { display: grid; gap: 12px; inline-size: 100%; }
+.btn-pair > :is(.action, .action-secondary, .action-ghost, .text-button),
+.btn-stack > :is(.action, .action-secondary, .action-ghost, .text-button),
+.btn-block { inline-size: 100%; min-block-size: var(--control); justify-content: center; text-align: center; }
+@media (max-width: 479.98px) { .btn-pair { grid-template-columns: minmax(0, 1fr); } }

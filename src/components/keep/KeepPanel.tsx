@@ -99,7 +99,7 @@ export function KeepPanel({ house, store, locale, memberId, localize, header, pa
               </div>
             ) : null}
             {/* A plain link: "Download everything" is the tab's one filled action. */}
-            <Link className="text-button" href={printHref(house, store.mode, version?.memberId, goodShare ?? undefined)}>
+            <Link className="action-secondary btn-block" href={printHref(house, store.mode, version?.memberId, goodShare ?? undefined)}>
               {t("keep.printLink")}
             </Link>
           </section>
@@ -107,7 +107,7 @@ export function KeepPanel({ house, store, locale, memberId, localize, header, pa
           <section className={styles.block} aria-labelledby="keep-layered">
             <h2 id="keep-layered" className={styles.heading}>{t("keep.layeredTitle")}</h2>
             <p>{t("keep.layeredBody")}</p>
-            <LayeredDiagramButton house={house} variant="text" />
+            <LayeredDiagramButton house={house} variant="secondary" />
           </section>
 
           <section className={styles.block} aria-labelledby="keep-download">
