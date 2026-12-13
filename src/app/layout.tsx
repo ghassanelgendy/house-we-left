@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, IBM_Plex_Sans_Arabic, PT_Sans, Source_Code_Pro } from "next/font/google";
+import { Cormorant_Garamond, Noto_Naskh_Arabic, Noto_Sans_Arabic, PT_Sans, Source_Code_Pro } from "next/font/google";
 import { cookies } from "next/headers";
+import { Splash } from "@/components/splash/Splash";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
 import { LOCALE_COOKIE, dirOf } from "@/lib/i18n";
@@ -23,10 +24,16 @@ const sourceCode = Source_Code_Pro({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
 });
-const arabic = IBM_Plex_Sans_Arabic({
+// Arabic: Noto Naskh for headings (a book hand that sits beside Cormorant), Noto Sans for reading text.
+const arabic = Noto_Sans_Arabic({
   variable: "--font-arabic",
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
+});
+const arabicDisplay = Noto_Naskh_Arabic({
+  variable: "--font-arabic-display",
+  subsets: ["arabic"],
+  weight: ["500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -45,10 +52,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     ptSans.variable,
     sourceCode.variable,
     arabic.variable,
+    arabicDisplay.variable,
   ].join(" ");
   return (
     <html lang={locale} dir={dirOf(locale)} className={fontClasses}>
       <body>
+        <Splash />
         <LocaleProvider initial={locale}>{children}</LocaleProvider>
       </body>
     </html>

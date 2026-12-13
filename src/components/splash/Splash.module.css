@@ -1,0 +1,44 @@
+/* The first-load house: 0.9 s of drawing, then a short fade. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(200, 155, 84, 0.14) 0%, rgba(141, 181, 159, 0.07) 28%, rgba(15, 20, 18, 0.85) 75%),
+    linear-gradient(to right, rgba(141, 181, 159, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(141, 181, 159, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
+  animation: fade 260ms ease-out 900ms forwards;
+}
+.house { inline-size: min(52vw, 240px); block-size: auto; overflow: visible; }
+
+.line {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 260ms cubic-bezier(0.45, 0, 0.2, 1) forwards;
+}
+.ground { stroke: var(--accent); stroke-width: 1.5; animation-delay: 0ms; animation-duration: 200ms; }
+.walls { animation-delay: 120ms; animation-duration: 340ms; }
+.roof { animation-delay: 400ms; animation-duration: 260ms; }
+.chimney { animation-delay: 560ms; animation-duration: 140ms; }
+.door { stroke: var(--accent); animation-delay: 620ms; animation-duration: 160ms; }
+.window { stroke: var(--accent); stroke-width: 2; animation-delay: 680ms; animation-duration: 160ms; }
+.window2 { stroke: var(--accent); stroke-width: 2; animation-delay: 720ms; animation-duration: 160ms; }
+
+.glow { fill: var(--amber); opacity: 0; animation: glow 200ms ease-out 800ms forwards; }
+.pin { fill: var(--amber); opacity: 0; transform-origin: 80px 94px; animation: pin 200ms cubic-bezier(0.2, 0, 0, 1) 840ms forwards; }
+
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes glow { to { opacity: 0.55; } }
+@keyframes pin { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes fade { to { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash { display: none; }
+}

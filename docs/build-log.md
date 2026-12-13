@@ -113,3 +113,8 @@ and "aha" moments on the day they happen; the article needs them.
 - One control height: bar chips 40 px, buttons 48 px; `.btn-pair` / `.btn-stack` make buttons that sit together the same size.
 - /houses follows the Stitch screen: status badge, equal CTA pair, equal 88 px house cards with edge colour, dashed divider, device panel.
 - Houses in this browser are saved to the account automatically on /houses; sign-up signs in directly (falls back to a sign-in if sign-up returns no session) and lands on /houses.
+
+## 2026-12-13: Splash and Arabic faces
+
+- First-load splash: a house drawn line by line on the blueprint stage (0.9 s, then a 0.26 s fade). Pure CSS, no clicks taken, skipped under reduced motion.
+- Arabic: Noto Naskh Arabic for headings, Noto Sans Arabic for text. The language button's "العربية" no longer falls back from the mono face (which has no Arabic letters).

@@ -29,7 +29,7 @@
   --step-head: clamp(2rem, 1.45rem + 2.4vw, 3.25rem);
 
   /* Typography */
-  --font-display: var(--font-cormorant), var(--font-arabic), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-cormorant), var(--font-arabic-display), Georgia, "Times New Roman", serif;
   --font-body: var(--font-pt-sans), var(--font-arabic), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-source-code), ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-text: var(--font-body);
@@ -74,10 +74,10 @@ h1, h2, h3 {
   line-height: 1.08;
   margin: 0;
 }
-[dir="rtl"] body { font-family: var(--font-arabic), var(--font-pt-sans), sans-serif; }
+[dir="rtl"] body { font-family: var(--font-arabic), var(--font-pt-sans), sans-serif; line-height: 1.7; }
 [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 {
-  font-family: var(--font-arabic), sans-serif;
-  font-weight: 600;
+  font-family: var(--font-arabic-display), var(--font-arabic), serif;
+  font-weight: 700;
   line-height: 1.38;
   letter-spacing: 0;
 }
@@ -449,3 +449,13 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .btn-stack > :is(.action, .action-secondary, .action-ghost, .text-button),
 .btn-block { inline-size: 100%; min-block-size: var(--control); justify-content: center; text-align: center; }
 @media (max-width: 479.98px) { .btn-pair { grid-template-columns: minmax(0, 1fr); } }
+
+/* The Arabic label on the language button: the mono face has no Arabic letters, so use the Arabic text face. */
+.lang-toggle[lang="ar"] {
+  font-family: var(--font-arabic), sans-serif;
+  font-size: var(--step-small);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+  padding-block-end: 2px;
+}

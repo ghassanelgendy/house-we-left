@@ -18,7 +18,7 @@ const BG = "#161c1a";
 const GRID = "rgba(159, 199, 184, 0.06)";
 const INK = "#e3e2da";
 const MUTED = "#8e948d";
-const FONT = "Boska, 'IBM Plex Sans Arabic', Georgia, serif";
+const FONT = "Boska, 'Noto Naskh Arabic', Georgia, serif";
 
 function allBounds(house: House): Rect {
   const rects = house.versions.flatMap((v) => v.plan.rooms);
