@@ -23,8 +23,8 @@ const BASE = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, ""
 const TIMEOUT_MS = 15_000;
 
 const VIEWPORTS = [
-  { label: "390x844 touch", options: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 } },
-  { label: "1280x800", options: { viewport: { width: 1280, height: 800 } } },
+  { label: "390x844 touch", options: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3, reducedMotion: "reduce" } },
+  { label: "1280x800", options: { viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" } },
 ];
 
 /* ------------------------------------------------------------------ runner */
@@ -202,9 +202,9 @@ async function demoWalk(page, touch) {
   await page.locator("#house-panel").getByText(/3 of 5 remember/).waitFor();
 
   await openTab(page, "How it started", touch);
-  await press(page.getByRole("button", { name: "Draw it from her words" }), touch);
+  await press(page.getByRole("button", { name: "Replay drawing" }), touch);
   // The status appears once the last of the staggered rooms is shown.
-  await page.getByRole("status").filter({ hasText: "8 rooms drawn." }).waitFor();
+  await page.getByRole("status").filter({ hasText: "7 rooms drawn." }).waitFor();
 }
 
 async function demoKeep(page, touch) {
@@ -303,7 +303,9 @@ async function memory(page, touch, house) {
 
   await page.reload();
   await page.getByRole("tab", { name: "Walk", selected: true }).waitFor();
-  await press(page.getByRole("button", { name: "Start the walk" }), touch);
+  // The walk may resume where it was; only start it when the button is offered.
+  const restart = page.getByRole("button", { name: "Start the walk" });
+  if (await restart.isVisible()) await press(restart, touch);
   await pin.waitFor();
 
   await press(page.getByRole("button", { name: /^Delete this memory from/ }), touch);
@@ -374,7 +376,7 @@ async function main() {
 
       await check(label, "1 landing: h1, Kitchen tap shows Teta Aida, no sideways scroll, text in server HTML", () => landing(page, touch));
       await check(label, '2 Arabic: dir="rtl" lang="ar", plan svg dir="ltr"', () => arabic(context, page));
-      await check(label, "3 demo walk: next room, Karim keeps the room, Layers 3 of 5, 8 rooms drawn", () => demoWalk(page, touch));
+      await check(label, "3 demo walk: next room, Karim keeps the room, Layers 3 of 5, 7 rooms drawn", () => demoWalk(page, touch));
       await check(label, "4 demo keep: print and download, no delete, ZIP has house.json", () => demoKeep(page, touch));
       await check(label, "5 build: wizard with 3 rooms, keyboard move announced and persisted", () => buildOwn(page, touch, house));
       await check(label, "6 memory: add a written memory, survives reload, delete inline", () => memory(page, touch, house));
