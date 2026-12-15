@@ -79,8 +79,11 @@ example house needs no account.
 and a QR code to an invite link. "Download everything" builds a ZIP in the
 browser. Deleting a house needs its title typed out.
 
-Two rules hold everywhere. Every voice, including in the demo, is a real
-recording by a person who agreed to it; nothing is synthesised. And anything
+Two rules hold everywhere. Every voice recorded in a house is a real
+recording by a person who agreed to it; nothing recorded in a house is
+synthesised. The demo family's recordings are still marked "to be added"
+rather than filled with synthetic voices, and the demo video's narration
+is synthetic and disclosed as such in its description. And anything
 a model draws is labelled as a first guess.
 
 ## How it is built
