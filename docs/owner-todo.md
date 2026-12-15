@@ -5,7 +5,9 @@ submission does. Newest status at the top of each item.
 
 Rows are in the order they must happen. The `#` is a fixed id that other
 documents use (for example "owner-todo 2" in [deploy-day.md](deploy-day.md)),
-so it is not renumbered. Last reviewed 2026-12-11.
+so it is not renumbered. Last reviewed 2026-12-15. Items 2, 6 and 7 are
+partly done in practice: the app is live and the repo is public. What
+remains open in each row is the account and entrant question in item 1.
 
 ## Open, in order
 
@@ -32,6 +34,8 @@ so it is not renumbered. Last reviewed 2026-12-11.
 | # | What | Date |
 |---|---|---|
 | 2 (part) | Quota increase requested on `hackathon` (…2543): Amplify Gen 3 apps → 25 | 2026-12-11 |
+| 2, 6, 7 (in practice) | App deployed and live at https://house-we-left.amplify.app, public repo at https://github.com/ghassanelgendy/house-we-left, live URL in README. Homepage, /demo and /api/health checked 2026-12-15 | 2026-12-15 |
+| 3 (part) | Bedrock Nova Lite answered in eu-north-1: recorded Arabic room graph saved as the demo output and golden file, auto toolChoice fallback added. Whether DESCRIBE_ENABLED is on in production still needs confirming on the live account | 2026-12-12 |
 | 4 (prerequisite) | `docs/demo-recordings.md` written (the item used to say "once it exists") | 2026-12-11 |
 | 8 (prerequisite) | `docs/video-script.md` written (the item used to say "once it exists") | 2026-12-11 |
 | 9 (prerequisite) | `docs/article-draft.md` written (the item used to say "once it exists") | 2026-12-11 |

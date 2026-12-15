@@ -15,7 +15,7 @@ Summary of the competition rules and overview (kept in the team repo, not publis
 | Gate 3: 10 winners | Week of Feb 8 |
 | Winners announced | Week of Feb 22 |
 
-Status as of 2026-12-11. A tick means it is done in the repo and can be
+Status as of 2026-12-15. A tick means it is done in the repo and can be
 checked there. For the video and the article, a tick means the script or
 draft covers the item; the recording and publishing are separate open items.
 Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
@@ -23,35 +23,37 @@ Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
 ## Eligibility
 
 - [ ] 18 or older, with a builder.aws.com profile
-- [ ] Country of residence is not on the excluded list (see rules)
+- [x] Country of residence is not on the excluded list (Egypt is not on the
+  excluded list in the rules updated 2026-12-09)
 - [ ] Not an Amazon employee, family member of one, or in their household
 - [ ] One entry per person or team; team of five at most
 
-**Status:** all open, all for the owner. Missed Sales is already one entry,
-so this app needs its own entrant and profile (owner-todo 1).
+**Status:** entrant still open, for the owner. Missed Sales is already one
+entry, so this app needs its own entrant and profile unless the organisers
+confirm otherwise in writing (owner-todo 1).
 
 ## App
 
 - [ ] Original, not published before (true so far: nothing is public yet; the owner confirms at submission)
 - [x] Built using the Amplify skill from the AWS Agent Toolkit, with proof ([build-log.md](build-log.md), "Amplify skill usage": 24 dated entries with the reference files read)
-- [ ] Front end deployed on AWS Amplify, on the free tier
-- [ ] Public URL reachable by judges and the AI scoring system
+- [x] Front end deployed on AWS Amplify, on the free tier
+- [x] Public URL reachable by judges and the AI scoring system:
+  https://house-we-left.amplify.app (homepage, /demo and /api/health
+  checked 2026-12-15; health returned ok with db true on recheck)
 
-**Status:** the app is built and passes `npm run check` (371 unit tests),
-the smoke test (16 of 16) and the policy test on the local stack (191 of
-191). The platform's build command passes on the build VM. Not deployed: the
-account's Amplify quotas are 0. Owner raises the quotas and runs
-`aws login` (owner-todo 2), then follows [deploy-day.md](deploy-day.md);
-production needs the owner's yes (owner-todo 7).
+**Status:** live. 388 unit tests pass (2026-12-15). On 2026-12-11
+`npm run check` passed, the smoke test passed 16 of 16, and the policy
+test passed 191 of 191 on the local stack. Keep a daily /api/health ping
+running through judging so the free-plan backend never pauses unnoticed
+(owner-todo 12).
 
 ## Repository
 
-- [ ] Public GitHub repo with the app code
+- [x] Public GitHub repo with the app code: https://github.com/ghassanelgendy/house-we-left
 - [x] README (`README.md`: who it is for, what you can do, architecture, how Amplify is used, run, tests)
 - [x] OSI-approved open source license (MIT, `LICENSE`)
 
-**Status:** the owner creates the public repo and pushes (owner-todo 6); the
-build VM has no git credentials.
+**Status:** done. Repo is public, MIT licensed, README links the live app.
 
 ## Demo video
 
@@ -78,11 +80,11 @@ Dec 28). The owner records, uploads and checks the final cut (owner-todo 8).
 - [ ] Links to the live app, repo and video (placeholders)
 - [ ] Published on AWS Builder Center
 
-**Status:** draft in [article-draft.md](article-draft.md). Open
-placeholders: live URL, repo URL, video URL, costs, the real family session,
-what happened on deploy day, sign-in and invites confirmed on the live app.
-The owner fills them after the deploy and the family session (by Jan 8) and
-publishes (owner-todo 9).
+**Status:** draft in [article-draft.md](article-draft.md), updated
+2026-12-15: Bedrock verified for English and Arabic with recorded demo
+output, live and repo links filled in. Open placeholders: video URL, costs
+from the billing console, and the real family session (by Jan 8). Then
+publish (owner-todo 9).
 
 ## Category
 
