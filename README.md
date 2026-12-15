@@ -110,9 +110,9 @@ npm run smoke      # browser journeys against `next start`, no backend
 node e2e/policies.mjs   # row level security, with the local Amplify stack running
 ```
 
-Last run 2026-12-11: `npm run check` passes with 371 unit tests; the smoke
-test passes 16 of 16 checks (8 journeys at 390x844 and at 1280x800); the
-policy test passes 191 of 191 checks on the local Amplify stack (another
+Unit tests last run 2026-12-15: 388 pass. On 2026-12-11 `npm run check`
+passed, the smoke test passed 16 of 16 checks (8 journeys at 390x844 and at
+1280x800), and the policy test passed 191 of 191 checks on the local Amplify stack (another
 family and a signed-out caller read nothing, no client writes, guests limited
 to their own pins and version, revoked links lock guests out, mistyped or
 XML uploads refused, every media answer sandboxed).

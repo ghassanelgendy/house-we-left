@@ -1,7 +1,7 @@
 # Article draft: The House We Left
 
-For AWS Builder Center. Draft written 2026-12-11, brought up to date the
-same day with what is built and tested. Everything in square brackets is a
+For AWS Builder Center. Draft written 2026-12-11, updated 2026-12-15 to match the live app:
+Bedrock verified, live and repo links filled in. Everything in square brackets is a
 placeholder the owner must fill or confirm before publishing. Delete this
 header block and two of the three titles before publishing.
 
@@ -72,7 +72,8 @@ no account.
 **Share.** To bring relatives in, you sign in and open the Share tab: an
 invite link with a QR code, a switch to turn a link off, and a way to remove
 a relative. A relative types their name, with no account, and taps "Start my
-version". [AFTER DEPLOY: CONFIRM SIGN-IN AND INVITES WORK ON THE LIVE APP]
+version". The live app is at https://house-we-left.amplify.app and the
+example house needs no account.
 
 **Keep.** Print gives one A4 page: the plan, the rooms, who remembered what,
 and a QR code to an invite link. "Download everything" builds a ZIP in the
@@ -102,15 +103,17 @@ An upload typed as XML, or whose first bytes do not match its type, is
 refused. Photos and voice notes, at most 4 MB each, go through the app into
 a database table, because Gen 3 has no storage feature.
 
-To describe a house in words, the app asks Amazon Bedrock, Nova Lite,
-through Converse with a forced tool, for a room graph: rooms, and how they
-relate. My code places the rooms, so the model never draws a wall. This
-feature is built but has never run: the AWS account refuses Bedrock,
-so it stays switched off. The example's room list was written by hand in
-the model's format, and the page says so.
+To describe a house in words, the app asks Amazon Bedrock, Nova Lite
+(amazon.nova-lite-v1:0), through Converse, for a room graph: rooms, and how
+they relate. My code places the rooms, so the model never draws a wall.
+This is verified for English and Arabic. Arabic needed a fallback: when a
+forced tool choice produced an invalid ToolUse sequence, the app retries
+with automatic tool choice and extracts the room graph cleanly. The example
+house replays a recorded Nova Lite response for Teta Aida's Arabic
+description, so the demo makes no model call and costs nothing to run.
 
-Also: 371 unit tests, and a browser test of 16 journeys at phone and desktop
-sizes.
+Also: 388 unit tests (15 Dec), and a browser test of 16 journeys at phone
+and desktop sizes (11 Dec).
 
 ## How I used the AWS Amplify skill
 
@@ -121,8 +124,9 @@ backend I used it again: migrations, cookie sessions with
 `createServerAuth`, the Bedrock integration commands, and resuming a paused
 backend. Before deploying,
 I ran the platform's own build, `npx @aws-amplifygen3/adapter-nextjs`, and
-checked the production server against the local stack. [DEPLOY: ADD WHAT HAPPENED
-ON DEPLOY DAY, WITH THE COMMANDS USED]
+checked the production server against the local stack. The app is now live
+on Amplify at https://house-we-left.amplify.app, with a health route that
+checks the database so a paused free-plan backend is noticed quickly.
 
 ## The "aha" moment
 
@@ -173,13 +177,13 @@ Everything runs on the AWS free plan.
 | Hosting and routes | Amplify Gen 3 hosting | [FROM BILLING CONSOLE] |
 | Database | Postgres in the Amplify backend | [FROM BILLING CONSOLE] |
 | Media | The same database, 4 MB per file, 200 MB per house | [FROM BILLING CONSOLE] |
-| Describe a house | Nova Lite, 150 calls a day at most; switched off | 0 while off |
+| Describe a house | Nova Lite, capped at 10 calls per person and 150 a day; demo replays recorded output | [FROM BILLING CONSOLE] |
 | Demo house | Bundled, no backend or model call | 0 |
 
 Total for [PERIOD]: [MONTHLY COST FROM BILLING CONSOLE].
 
 ## Links
 
-*   Live app: [LIVE URL]
-*   Code (MIT licence): [REPO URL]
+*   Live app: https://house-we-left.amplify.app
+*   Code (MIT licence): https://github.com/ghassanelgendy/house-we-left
 *   Demo video: [VIDEO URL]

@@ -111,9 +111,10 @@ server has `DESCRIBE_ENABLED=1`; while it is off, no model is called.
 *   `src/components/describe/DescribeForm.tsx` is the form. The result is
     always shown as a first guess.
 
-The three files in `src/lib/describe/golden/` were written by hand in the
-model's output shape. No model call produced them. They are tests of the
-parser and the placer, not evidence of what the model does.
+Of the three files in `src/lib/describe/golden/`, `teta-aida-ar.json` is
+recorded `amazon.nova-lite-v1:0` output from `eu-north-1`. The other two
+were written by hand in the model's output shape; no model call produced
+them. Each file's `_provenance` field says which it is.
 
 To turn it on: enable Amazon Nova Lite in Bedrock in `eu-north-1`, connect
 the Bedrock integration

@@ -1,7 +1,9 @@
 # Video script: The House We Left
 
-Draft written 2026-12-11, updated the same day: Share, Print and Download
-are built, and the policy test passes 191 of 191 checks on the local stack.
+Draft written 2026-12-11, updated 2026-12-15: the app is live, Bedrock
+Nova Lite output for the demo is recorded and verified for Arabic, and
+388 unit tests pass. The policy test passed 191 of 191 checks on the local
+stack on 2026-12-11; say the real count from the run you record.
 Target length 2:45. Hard limit: under 3:00.
 
 Record after the deploy (shots 11 and 13 need the live app) and after
@@ -40,12 +42,12 @@ stops and the app's own sound, if any, plays.
 | 5 | 0:54 to 1:04 | Still in the walk, kitchen open, recording still playing if it is long enough. Use the person switch to pick Karim. The walls glide: the kitchen and the salon trade sides of the hall. | Now switch to Karim's memory. The walls move. In his version, the kitchen is on the other side of the hall. |
 | 6 | 1:04 to 1:18 | Open the Layers tab. Five coloured outlines over the plan. Tap the kitchen: "3 of 5 remember the kitchen here", with the names under "Here" and "Somewhere else". Tap the pantry: "Only Teta Aida remembers this room". | Layers lines up all five versions on the front door. Three of five remember the kitchen here. Teta's pantry is in nobody else's plan, and it stays. Nobody is corrected. |
 | 7 | 1:18 to 1:24 | Scroll to "What the family still disagrees on". Hold on the kitchen question. Tap "Show it on the plan". | The differences turn into questions, for the next family phone call. |
-| 8 | 1:24 to 1:38 | Switch the page to Arabic: text flips right to left, the plan does not mirror. Open "How it started". Teta Aida's description in Arabic. Tap the draw button; the rooms appear one by one. Hold on the label that says the room list was written by hand in the model's format. (Only if owner-todo 3 has replaced it with a real Nova Lite response, the label reads "recorded model output"; then change the first spoken sentence to "Amazon Nova Lite turned it into a list of rooms.") | Teta described her house from the front door, in Egyptian Arabic. This room list was written by hand, in the exact form the model returns. Our code places the rooms, so a model never draws a wall. |
+| 8 | 1:24 to 1:38 | Switch the page to Arabic: text flips right to left, the plan does not mirror. Open "How it started". Teta Aida's description in Arabic. Tap the draw button; the rooms appear one by one. Hold on the label that says this is recorded Amazon Nova Lite output and no model is called on this page. | Teta described her house from the front door, in Egyptian Arabic. Amazon Nova Lite turned it into a list of rooms. Our code places them, so a model never draws a wall. |
 | 9 | 1:38 to 1:52 | Back to English. Home page, "Rebuild your own house". Name the house, answer the wizard for four rooms ("What is the first room when you come in from the front door?", "To the left"). The plan draws with each answer. Then in the editor, drag one wall and rename a room. | To build your own, answer a few questions. The plan draws as you go. Then drag the walls until it feels right. It stays in your browser. No account needed. |
 | 10 | 1:52 to 2:02 | Open a room, "Add a memory", choose voice, record a short clip (the owner's own voice, a real memory or a neutral sentence), type a caption, tick the consent box, save. The pin appears in the room. | Any room can hold a memory. A voice note needs this tick: the person speaking agreed. Nothing here is ever synthesised. |
 | 11 | 2:02 to 2:22 | On the live app, signed in with the test account, in a house saved to the account. (a) Share tab: tap "Make an invite link"; the link and its QR code appear; copy it. (b) Keep tab: paste the link into the print field, tap "Open the page to print": the A4 page with the plan, the rooms, who remembered what, and the QR code. (c) Back, tap "Download everything"; the "Ready" line appears. | To share it, sign in and make an invite link. A relative types their name, nothing else. Print one page for the wall, with a code that brings the family in. Or download everything. The house belongs to the family. |
 | 12 | 2:22 to 2:38 | Three quick terminal cuts, large font, neutral prompt: (a) the Amplify skill being used in the coding agent [REAL SESSION FROM THE BUILD]; (b) the migration file scrolled to `enable row level security` and `private.my_house_ids()`; (c) `node e2e/policies.mjs` scrolling its PASS lines and ending on "191 passed, 0 failed" [REAL RUN, NOT EDITED]. Crop or blur the throwaway test e-mail addresses it prints. If a later run prints a different count, say that number. | It runs on AWS Amplify Gen 3, built with the Amplify skill. Row-level security lets each family read only its own houses. This test makes 191 checks, from a stranger to a relative whose link was switched off. All pass. |
-| 13 | 2:38 to 2:47 | Home page, closing section: "Start at the front door." End card: app name and [LIVE URL]. | It is for families who can't visit the house any more, but can still walk through it together. |
+| 13 | 2:38 to 2:47 | Home page, closing section: "Start at the front door." End card: app name and house-we-left.amplify.app. | It is for families who can't visit the house any more, but can still walk through it together. |
 
 Spoken words: about 350. At 140 words per minute that is about 2:30 of
 speech; speak a little faster in shots 11 and 12, which carry the most words. With about 6 seconds of the demo recording in shot 4 and a beat of
@@ -58,8 +60,8 @@ first (two wizard answers instead of four), then shot 3; never go past 2:55.
 #AWSAmplifyCompetition
 The House We Left lets a family rebuild a home that no longer exists, with each relative's version of the floor plan kept as a layer and the voices of the people who lived there, recorded in each room. The example family in this video is invented, and every voice in it is a real recording; nothing is synthesised.
 
-Live app: [LIVE URL]
-Code (MIT licence): [REPO URL]
+Live app: https://house-we-left.amplify.app
+Code (MIT licence): https://github.com/ghassanelgendy/house-we-left
 Article: [ARTICLE URL]
 
 Category: #personal-expression
