@@ -2,11 +2,10 @@
  * Golden tests: saved responses in the exact Bedrock Converse output shape,
  * run through the real parser and placer.
  *
- * HONESTY NOTE: every file in ./golden was written by hand in the model's
- * output shape. No model call produced any of them (Bedrock Converse is not
- * yet allowed on the project's account). Each file says so in its
- * `_provenance` field. When Bedrock answers, replace them with real Nova Lite
- * responses for the same `_input` and update `_provenance`.
+ * HONESTY NOTE: teta-aida-ar.json is recorded amazon.nova-lite-v1:0 output
+ * from eu-north-1. The other two files were written by hand in the model's
+ * output shape; no model call produced them. Each file says which it is in
+ * its `_provenance` field.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";

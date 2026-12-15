@@ -58,7 +58,7 @@ export const landing: Dict = {
     showInputLabel: "Teta Aida's description",
     showCaption: "Teta Aida, of the invented example family, describing her house from the front door.",
     showOutputLabel: "The first plan drawn from Teta Aida's description",
-    showNote: "A worked example: the room list was written by hand in the format the model returns, and no model was called. The model only lists rooms and how they relate; our code places them, so rooms can never overlap.",
+    showNote: "A worked example: this room list is recorded Amazon Nova Lite output for her description, replayed here with no model called on this page. The model only lists rooms and how they relate; our code places them, so rooms can never overlap.",
 
     keepTitle: "What it does",
     g1: "The house",
@@ -174,7 +174,7 @@ export const landing: Dict = {
     showInputLabel: "وصف تيتا عايدة",
     showCaption: "تيتا عايدة، من العائلة النموذجية المتخيَّلة، تصف بيتها من عند الباب.",
     showOutputLabel: "أول مخطط رُسم من وصف تيتا عايدة",
-    showNote: "مثال توضيحي: قائمة الغرف مكتوبة يدويًا بالشكل الذي يرجعه النموذج، ولم يُستدعَ أي نموذج. النموذج يسرد الغرف وعلاقتها ببعضها فقط، وكودنا هو الذي يضعها في أماكنها، فلا تتداخل غرفتان أبدًا.",
+    showNote: "مثال توضيحي: قائمة الغرف هذه مخرج مسجّل من Amazon Nova Lite لوصفها، يُعاد عرضه هنا دون استدعاء أي نموذج في هذه الصفحة. النموذج يسرد الغرف وعلاقتها ببعضها فقط، وكودنا هو الذي يضعها في أماكنها، فلا تتداخل غرفتان أبدًا.",
 
     keepTitle: "ماذا يفعل",
     g1: "البيت",
