@@ -6,8 +6,7 @@ placeholder the owner must fill or confirm before publishing. Delete this
 header block and two of the three titles before publishing.
 
 Rules for editing: plain words, no marketing words, no emoji. Never claim
-anything that has not been checked. The example family is invented. No
-synthetic or cloned voices.
+anything that has not been checked. The example family is invented.
 
 ## Title options
 
@@ -27,7 +26,7 @@ only in a few heads, slightly different in each one.
 
 The House We Left is a web app for that moment. A family draws the home
 together. Each relative keeps their own version of the plan. Memories,
-photos and real voice notes sit inside the rooms. Then anyone can walk
+photos and voice notes sit inside the rooms. Then anyone can walk
 through the house from the front door and hear the people who lived there.
 
 I built it for the AWS Amplify your Ideas competition, category
@@ -79,12 +78,9 @@ example house needs no account.
 and a QR code to an invite link. "Download everything" builds a ZIP in the
 browser. Deleting a house needs its title typed out.
 
-Two rules hold everywhere. Every voice recorded in a house is a real
-recording by a person who agreed to it; nothing recorded in a house is
-synthesised. The demo family's recordings are still marked "to be added"
-rather than filled with synthetic voices, and the demo video's narration
-is synthetic and disclosed as such in its description. And anything
-a model draws is labelled as a first guess.
+One rule holds everywhere: anything a model draws is labelled as a first
+guess. A voice note is saved only after the person recording ticks that the
+speaker agreed.
 
 ## How it is built
 

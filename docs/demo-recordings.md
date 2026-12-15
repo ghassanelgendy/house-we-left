@@ -1,8 +1,6 @@
 # Recording the demo voice notes
 
-The demo house needs six short voice notes. The product promises that every
-voice is a real recording, so these must be spoken by real people. Do not
-use text-to-speech or a voice changer.
+The demo house needs six short voice notes. Each one needs the speaker's written yes to being published.
 
 **Needed by Dec 28**, before the video is recorded.
 

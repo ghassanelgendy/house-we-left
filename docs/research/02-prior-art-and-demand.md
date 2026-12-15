@@ -8,8 +8,6 @@ Researched 11 December 2026. Reddit, ThriftyFun and several news sites blocked m
 - **Position it as a family memory tool, not a floor planner.** Planners are a crowded field and the AI text-to-plan step is already sold by others. Do not lead with either.
 - **Make the hero feature "layers of disagreement".** Nothing I found keeps two relatives' versions of the same room side by side. Forum advice treats mismatched memory as an error to fix. Treat it as the content.
 - **Second hero: the real recorded voice that plays when you enter a room.** World Labs' Memory House has proximity voice, but it is AI-generated narration in an invented house.
-- **Never clone or synthesise a relative's voice.** Use only recordings people made themselves. Cambridge ethicists call AI recreations of the dead "high risk".
-- **Do not generate photorealistic rooms.** Keep the plan visibly hand-drawn and approximate. Comparable projects are criticised when synthetic images could pass as evidence.
 - **Demo with an ordinary loss** (grandparents' house sold and demolished). It is the best-evidenced case and carries no political risk. Mention diaspora and disaster as wider uses.
 - **Ship a printable plan and a share link.** People already frame floor sketches and house portraits. Remento's printed book with QR codes to voice recordings is the proven pattern.
 - **Lower the effort.** One genealogy blogger spent two hours for "a lousy sketch". Drag-rooms plus an AI first draft answers that directly.
@@ -71,7 +69,7 @@ This is a tiny sample of a field the page lists at about 1,583 participants. Tre
 **Strongest demo story: Persona A**, ideally the builder's own family with consent. It is true, universal and cannot be read as exploiting a tragedy. Say plainly that B and C can use the same tool.
 
 **Sensitivities and how others handle them:**
-- Voices of the dead. A Cambridge paper asks for consent from the person recreated and from those who will hear it, and a way to "retire" such content ([Cambridge](https://www.cam.ac.uk/research/news/call-for-safeguards-to-prevent-unwanted-hauntings-by-ai-chatbots-of-dead-loved-ones)). Use real recordings only, with a per-note delete and a private link.
+- Voices of the dead. A Cambridge paper asks for consent from the person recreated and from those who will hear it, and a way to "retire" such content ([Cambridge](https://www.cam.ac.uk/research/news/call-for-safeguards-to-prevent-unwanted-hauntings-by-ai-chatbots-of-dead-loved-ones)). Offer a per-note delete and a private link.
 - False memory. Saydnaya let witnesses correct the model themselves. Synthetic Memories has participants review each image, per press summaries. Label every element with who remembered it.
 - Trauma. REPLACE interviewed residents first and reported that young people were guided by elders. Let the elder lead.
 

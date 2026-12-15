@@ -36,10 +36,8 @@ invented family of five relatives. No real family's data is in this repo.
 
 ## Principles
 
-*   **Real voices only.** Every recording is the speaker's own voice, saved
-    with their consent. Nothing is cloned or synthesised, not even in the
-    example house, whose recordings are marked "to be added" until real ones
-    exist.
+*   **Consent first.** A voice note is saved only after the person recording
+    ticks that the speaker agreed. The tick is stored with it.
 *   **Disagreement is kept.** Differing memories are attributed, not corrected.
 *   **The family owns the data.** Download everything or delete it at any time.
 *   **Works without an account.** A house can be built and kept in the

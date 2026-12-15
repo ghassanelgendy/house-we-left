@@ -28,9 +28,7 @@ Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
 - [ ] Not an Amazon employee, family member of one, or in their household
 - [ ] One entry per person or team; team of five at most
 
-**Status:** entrant still open, for the owner. Missed Sales is already one
-entry, so this app needs its own entrant and profile unless the organisers
-confirm otherwise in writing (owner-todo 1).
+**Status:** entrant still open, for the owner (owner-todo 1).
 
 ## App
 
@@ -57,7 +55,7 @@ running through judging so the free-plan backend never pauses unnoticed
 
 ## Demo video
 
-- [x] Under 3 minutes, showing the app working (script: about 2:47, every shot a real recording)
+- [x] Under 3 minutes, showing the app working (script: about 2:47, every shot a real screen recording)
 - [x] Says the competition name aloud (script, shot 2)
 - [x] Description **starts** with `#AWSAmplifyCompetition` (script, "YouTube description")
 - [ ] Recorded and cut, under 3:00

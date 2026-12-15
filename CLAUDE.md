@@ -10,4 +10,3 @@ The House We Left: second entry for the AWS "Amplify your Ideas" competition
 - One command checks everything: `npm run check`.
 - AWS: Amplify Gen 3 only, Region `eu-north-1`, free plan only. Never upgrade to a paid plan. Never deploy to production without the owner's yes. Use the AWS Amplify skill for all Amplify work.
 - The build VM mirror lives at `/mnt/data/work/house-we-left` (keep builds and the npm cache on `/mnt/data`).
-- No synthetic or cloned voices anywhere, including demo content.

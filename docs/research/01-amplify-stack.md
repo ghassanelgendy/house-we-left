@@ -1,21 +1,21 @@
-# 01 — Amplify Gen 3 stack: what Missed Sales and the skill tell us
+# 01 — Amplify Gen 3 stack: what the skill tells us
 
-Researched 2026-12-11, read-only, on the VM. Sources: `/mnt/data/work/missed-sales`, the skill at `~/.claude/skills/aws-amplify/` (98 reference files), and read-only AWS CLI calls on both profiles. No models were invoked and nothing was created.
+Researched 2026-12-11, read-only, on the VM. Sources: the skill at `~/.claude/skills/aws-amplify/` (98 reference files), and read-only AWS CLI calls on both profiles. No models were invoked and nothing was created.
 
 ## What this means for The House We Left
 
 - **There is no Storage feature in Gen 3.** Photos and voice notes need our own S3 bucket, created outside Amplify and attached with `aws amplifygen3 integration connect s3`. Access control is ours to write in server routes.
 - **Uploads over about 5 MB cannot pass through the app.** The request body cap is 6 MB. Photos and audio should go browser → S3 with a presigned URL from a server route. The bucket then needs a CORS rule we add ourselves.
-- **Database, sign-in, RLS and the Data API are all there** and proven by Missed Sales. The demo house, sign-up, and invite links can copy its patterns almost directly.
+- **Database, sign-in, RLS and the Data API are all there** and documented in the skill. The demo house, sign-up, and invite links can follow its patterns.
 - **Sharing by family is supported in plain SQL**: a membership table plus a `SECURITY DEFINER` helper in a `private` schema (documented pattern). Invite links are not a feature; we build them with a random code and a service-role server route.
 - **No realtime, WebSockets, cron or serverless functions.** Relatives see each other's additions by polling. Server work lives in Next.js route handlers, capped at 60 seconds.
 - **Bedrock has a first-party integration** with automatic least-privilege IAM. Transcribe does not: it needs a `custom` integration and `full` role-permissions mode, which the skill treats as a step needing the owner's yes.
 - **The `hackathon` account is still blocked**: Gen 3 quotas for apps, backends, branches, build minutes and concurrent deployments are 0. Transcribe is explicitly denied there by a service control policy.
 - **The `default` account can deploy** (5 apps, 1 backend) and Transcribe answers, but it is not on the free-plan experience, so usage there may cost real money.
 - **Free-plan risk for judging:** a backend unused for 7 days is paused until someone runs `backend resume`.
-- **Speech-to-text fallback already exists**: Missed Sales uses the browser's speech recognition (`src/components/counter/useSpeech.ts`), which needs no AWS service.
+- **Speech-to-text fallback**: the browser's own speech recognition needs no AWS service.
 
-## 1. Patterns to copy from Missed Sales
+## 1. Patterns to follow
 
 | Concern | How it is done | Example file |
 |---|---|---|
@@ -34,7 +34,7 @@ Other facts recorded in `docs/build-log.md`: the Data API path is `/rest/<table>
 
 ## 2. The skill and its reference files
 
-Location: `/home/ubuntu/.claude/skills/aws-amplify/` (`SKILL.md`, version 3, plus `references/`). Nothing relevant was found in `node_modules` docs, `/mnt/data/work/scaffold` (bare Next.js scaffold) or `/mnt/data/work/build-check` (a copy of Missed Sales). `/mnt/data/work/house-we-left` exists with only an empty `docs/research/`.
+Location: `/home/ubuntu/.claude/skills/aws-amplify/` (`SKILL.md`, version 3, plus `references/`). Nothing relevant was found in `node_modules` docs, `/mnt/data/work/scaffold` (bare Next.js scaffold) or `/mnt/data/work/build-check`. `/mnt/data/work/house-we-left` exists with only an empty `docs/research/`.
 
 | Group | Files | Covers |
 |---|---|---|
@@ -55,7 +55,7 @@ Location: `/home/ubuntu/.claude/skills/aws-amplify/` (`SKILL.md`, version 3, plu
 Key findings by topic:
 
 - **Sharing rows** (`backend-auth-policies.md`): a policy on `members` that reads `members` fails with `42P17` infinite recursion. Use `private.my_house_ids()` as `security definer`, grant execute to `authenticated`, and write policies as `house_id in (select private.my_house_ids())`. Roles come from a table, never from token claims.
-- **Who is calling a server route** (`backend-sdk-auth.md`): deployed apps use token mode, so the server sees no session unless the browser client is created with `{ auth: { sessionStore: 'cookie' } }`. Then `createServerAuth({ baseUrl, publishableKey, cookies })` gives `getUser()`. Missed Sales did not need this; we will, for upload and AI routes.
+- **Who is calling a server route** (`backend-sdk-auth.md`): deployed apps use token mode, so the server sees no session unless the browser client is created with `{ auth: { sessionStore: 'cookie' } }`. Then `createServerAuth({ baseUrl, publishableKey, cookies })` gives `getUser()`. We need this for upload and AI routes.
 - **Realtime, jobs, functions** (`backend-available.md`, "Not available"): no cron, no edge or serverless functions, no managed realtime, no WebSockets (handshake gets `400`). Offered instead: client polling, or an outside scheduler calling the Data API. `pg_cron` is not on the extension allowlist.
 - **Other AWS services and IAM** (`integration-overview.md`, `integration-custom.md`, `what-not-to-do.md`): in the default `scoped` mode each deployment's session policy allows only its `s3`, `dsql`, `bedrock` integrations plus `amplifygen3:Connect`. Any other service is a `custom` integration and requires `env edit --role-permissions-mode full`. The CLI-made role has `PowerUserAccess`; the safer route is to write a least-privilege role first and attach it with `env edit --role-arn`.
 - **Bedrock** (`integration-aws.md`): `aws amplifygen3 integration connect bedrock --name <n> --app <app> --env preview`. With `--arn` it pins one model and injects `BEDROCK_MODEL_ID`. Preview URLs are public, so AI routes must check the user or be rate-limited.
@@ -121,7 +121,7 @@ Project rules: resources stay in eu-north-1, and the plan stays FREE, never upgr
 ## 5. Local loop and the deploy blocker
 
 - **Start**: `aws amplifygen3 local run` in the project folder. Needs Docker. It starts the backend container and Mailpit, applies `migrations/`, then starts `next dev` with both `AMPLIFY_BACKEND_*` variables set.
-- **Ports in use now by Missed Sales** (`amplify.local.json`): 3000 frontend, 3001 backend, 5432 Postgres, 54323 console, 8025 Mailpit. Containers `amplify_missed-sales-2d980d` and `..._mailpit` are running. A second app must use other ports or wait.
+- **Default local ports** (`amplify.local.json`): 3000 frontend, 3001 backend, 5432 Postgres, 54323 console, 8025 Mailpit. This app uses other ports.
 - **Checks** (`package.json`): `npm test` (`node --test src/lib/*.test.ts`), `npm run typecheck`, `npm run lint`, `npm run build`.
 - **Local AI**: export `AWS_REGION=eu-north-1` and `AI_MODEL_ID`; without them the code falls back.
 - **Policy tests** must go through the Data API as two users and signed out; `local db query` bypasses RLS.
@@ -137,5 +137,5 @@ Project rules: resources stay in eu-north-1, and the plan stays FREE, never upgr
 - Whether Transcribe can be used at all under the rules: it is denied on `hackathon`, and elsewhere needs `full` mode. Nova Sonic for transcription from a 60-second route handler with no WebSockets is untested.
 - Free-plan numbers (database storage, BCU-hours, hosting allowances). The skill points to the Amplify pricing page and gives none.
 - How to run two local stacks side by side (port flags for `local init` / `local run` not read).
-- The exact screenshot command used for Missed Sales.
+- The exact screenshot command.
 - Whether a quota-increase request for the `hackathon` account has been filed.

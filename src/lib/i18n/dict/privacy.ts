@@ -11,7 +11,7 @@ export const privacy: Dict = {
       "What The House We Left stores, where it is kept, who can see a house, and how to download or delete everything.",
     title: "What is stored, and who sees it",
     lead:
-      "A house here holds a family's memories and real voices. This page says plainly what is stored, where it lives, and how to take it away or remove it.",
+      "A house here holds a family's memories and voices. This page says plainly what is stored, where it lives, and how to take it away or remove it.",
     updated: "Last changed 11 December 2026.",
 
     s1Title: "Where your house is kept",
@@ -26,10 +26,10 @@ export const privacy: Dict = {
     s2p2:
       "The owner can switch off an invite link at any time. A link also stops working after 30 days or 12 people, whichever comes first. The example house is invented and visible to everyone.",
 
-    s3Title: "Voices are real",
+    s3Title: "Voice notes",
     s3p1:
-      "Every recording is the speaker's own voice. Before a recording is saved, the person recording ticks a box to confirm the speaker agreed, and that tick is stored with it.",
-    s3p2: "No voice is ever synthesised or cloned, in the app or in the example house.",
+      "Before a voice note is saved, the person recording ticks a box to confirm the speaker agreed, and that tick is stored with it.",
+    s3p2: "A voice note is removed when its pin or its house is deleted.",
 
     s4Title: "Describing your house with AI",
     s4p1:
@@ -77,10 +77,10 @@ export const privacy: Dict = {
     s2p2:
       "يستطيع صاحب البيت إيقاف أي رابط دعوة في أي وقت. ويتوقف الرابط أيضًا بعد 30 يومًا أو بعد انضمام 12 شخصًا، أيهما أسبق. أما البيت النموذجي فمن الخيال ويراه الجميع.",
 
-    s3Title: "الأصوات حقيقية",
+    s3Title: "الملاحظات الصوتية",
     s3p1:
-      "كل تسجيل هو صوت صاحبه الحقيقي. قبل حفظ أي تسجيل، يؤكد من يسجّل بعلامة أن المتحدث وافق، وتُحفظ هذه الموافقة معه.",
-    s3p2: "لا يُصنع أي صوت آليًا ولا يُستنسخ، لا في التطبيق ولا في البيت النموذجي.",
+      "قبل حفظ أي ملاحظة صوتية، يؤكد من يسجّل بعلامة أن المتحدث وافق، وتُحفظ هذه الموافقة معه.",
+    s3p2: "تُحذف الملاحظة الصوتية عند حذف دبوسها أو بيتها.",
 
     s4Title: "وصف البيت بالذكاء الاصطناعي",
     s4p1:

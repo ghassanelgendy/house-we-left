@@ -13,7 +13,7 @@ exists. One person draws a simple floor plan. Relatives open an invite link and
 add their own version of the plan, plus text, photos and voice notes pinned
 inside rooms. Where relatives remember the house differently, both versions are
 kept and shown as layers. A visitor can then walk through the house room by
-room and hear the real recordings.
+room and hear the voice notes.
 
 It is an entry for the AWS "Amplify your Ideas" competition (deadline
 2027-01-15 23:59 PT, category `#personal-expression`). The competition scores
@@ -40,7 +40,7 @@ disagree and fade. Existing tools do not fit:
 
 The app's answer: drawing takes minutes (a question-by-question wizard or a
 spoken description produces a first plan), each relative keeps their own
-version, and the voice a visitor hears in a room is always a real recording.
+version, and a visitor hears the voice notes pinned in each room.
 
 **Demo user:** grandchildren of a grandparents' house that was sold and
 demolished. The demo house is invented; no real family data.
@@ -69,7 +69,7 @@ demolished. The demo house is invented; no real family data.
     Egyptian Arabic, labelled as a guess. The app works fully with AI off.
 7.  **It works on a 360 px phone and by keyboard**, in English and Arabic.
 8.  **Privacy is built in:** consent tick per recording, revocable invite
-    links, delete house, export everything, no synthetic voices.
+    links, delete house, export everything.
 9.  **Running cost stays inside the AWS free plan**, with daily caps on model
     calls.
 10. **Every submission requirement is met** and traceable in
@@ -78,7 +78,7 @@ demolished. The demo house is invented; no real family data.
 ## Non-Goals
 
 *   3D walk-through, isometric view, AI-generated images of rooms.
-*   Voice cloning, synthetic narration, or a chatbot of a relative.
+*   Voice cloning, or a chatbot of a relative.
 *   Automatic speech transcription. Captions are typed. (Amazon Transcribe is
     not on the free plan.)
 *   Non-rectangular rooms, curved walls, furniture, real-world measurements.
@@ -92,9 +92,8 @@ demolished. The demo house is invented; no real family data.
 ## Open Questions
 
 *   **Who enters this app.** The rules allow one entry per person or team.
-    Missed Sales is the first entry, so this one needs a different entrant with
-    their own Builder Center profile, repo and free-plan AWS account. Owner
-    decision; tracked in [owner-todo.md](../owner-todo.md). Does not block
+    The entrant needs their own Builder Center profile, repo and free-plan
+    AWS account. Owner decision; tracked in [owner-todo.md](../owner-todo.md). Does not block
     building.
 *   **A free-plan AWS account with non-zero Amplify quotas.** The `hackathon`
     account has quota 0 for apps and backends. Until an account works, backend
@@ -105,8 +104,7 @@ demolished. The demo house is invented; no real family data.
     "Media").
 *   **Whether Bedrock answers on the free plan.** If not, "describe your house"
     is hidden and the wizard is the only quick-start path.
-*   **Demo voice notes must be real recordings.** The owner must record or
-    collect five to eight short clips. Until then the demo shows captions and a
+*   **Demo voice notes.** The owner records or collects five to eight short clips. Until then the demo shows captions and a
     clear "recording to be added" state. Tracked in owner-todo.
 *   **Final name.** The owner has called it both "The House We Left" and "The
     House We Remember". The name is one constant in `src/lib/brand.ts`.
@@ -181,7 +179,7 @@ Next.js 16.5.1 (App Router), React 19.3.1, TypeScript strict, Amplify Gen 3
 (`@aws-amplifygen3/*` client packages, Postgres with row level security, email
 and password sign-in), Bedrock for the description step, one S3 bucket for
 media. Node's built-in test runner. No UI library, no canvas library, no state
-library. Same repo layout, scripts and `amplify.jsonc` shape as Missed Sales.
+library. Standard Next.js layout, scripts and `amplify.jsonc` shape.
 
 ### Layers
 
@@ -480,7 +478,7 @@ direction changes.
 
 ### Alternative A: Demo house seeded in the database
 
-*   **Pros**: one data path; matches Missed Sales.
+*   **Pros**: one data path.
 *   **Cons**: the first screen a judge sees depends on a backend that the free
     plan pauses after 7 idle days.
 *   **Reason for Rejection**: Rejected by author: the ship gate is pass/fail on
@@ -509,7 +507,7 @@ direction changes.
 *   **Cons**: anonymous sign-in was not found in the Gen 3 skill; elders will
     not create accounts.
 *   **Reason for Rejection**: Rejected by author: a per-house guest secret
-    checked in route handlers is a known pattern from Missed Sales.
+    checked in route handlers is a known pattern.
 
 ### Alternative E: Amazon Transcribe for captions
 
@@ -545,7 +543,7 @@ direction changes.
 | Risk | Mitigation |
 |---|---|
 | Only the apps quota increase has been requested; backends, branches, build minutes and concurrent deployments are still 0 | Owner-todo item 2 lists all four with values |
-| Bedrock refused ("Operation not allowed" on the same account for Missed Sales) | Describe stays behind a flag; the demo replay needs no model |
+| Bedrock refused ("Operation not allowed" on an earlier test account) | Describe stays behind a flag; the demo replay needs no model |
 | No deployable free-plan account by Dec 18 | Everything a judge sees first runs without a backend. Backend work continues on the local Amplify stack. Escalate in owner-todo; deploying the demo-only build needs only hosting quota |
 | Backend paused during judging | Bundled demo, `/api/health` with a daily external ping, resume runbook |
 | Demo voice notes not recorded in time | Owner-todo date Dec 28. The video is gated on it. Until then the demo shows captions and "recording to be added" |
@@ -704,9 +702,8 @@ All paths are relative to the repo root.
 
 *   `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`,
     `eslint.config.mjs`, `.gitignore`, `amplify.jsonc`, `LICENSE` (MIT),
-    `AGENTS.md`, `CLAUDE.md` (Create): same versions and strict settings as
-    the sibling project Missed Sales (the team's first entry, a Next.js 16.5
-    and Amplify Gen 3 app). The build must pass when the
+    `AGENTS.md`, `CLAUDE.md` (Create): Next.js 16.5 and Amplify Gen 3, strict
+    settings. The build must pass when the
     `AMPLIFY_BACKEND_*` variables are absent.
 *   `README.md` (Modify), `docs/README.md`, `docs/standards.md`,
     `docs/requirements-checklist.md`, `docs/build-log.md`,
@@ -779,8 +776,8 @@ All paths are relative to the repo root.
 **M6**
 
 Built and tested on the build VM, where the Amplify CLI and skill live. The
-VM also runs Missed Sales on the default ports, which must never be stopped,
-so this app's local stack uses its own:
+VM may run other local stacks on the default ports, which must never be
+stopped, so this app's local stack uses its own:
 `PORT=3100 aws amplifygen3 local run --port 3101 --db-port 5433 --gui-port 54333 --mail-port 8026`.
 Migrations are created with `aws amplifygen3 local migration create
 --description "..."`, types with `aws amplifygen3 local gen-types

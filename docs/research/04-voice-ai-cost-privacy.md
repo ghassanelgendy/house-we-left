@@ -11,7 +11,7 @@ All sources accessed 2026-12-11. Numbers in brackets like [S3] point to the Sour
 - **Floor-plan model: Claude Haiku 5.5 via `eu.anthropic.claude-haiku-5-5`** (structured outputs, image input, EU-only routing) [M3]. **Fallback: Amazon Nova Lite in-Region** with a forced tool call [M2][M7].
 - **Pre-compute every AI result for the public demo house.** Live generation on the demo gets a per-IP and a global daily cap.
 - **Expected cost: about $1–15 for the judging period and about $10–50 a month for 100 families.** Check the free plan's 6-month expiry date now [C1].
-- **Never synthesise or clone a voice.** Play only real recordings. Label AI layouts and AI transcripts as guesses.
+- **Label AI layouts and AI transcripts as guesses.**
 - **Invite links are secrets**: 128-bit random tokens, revocable, with owner / contributor / viewer roles [P12].
 
 ## 1. Recording voice in the browser
@@ -155,10 +155,10 @@ Prompt injection: put user text in a clearly marked data block, give the model n
 
 **Privacy notice outline**: who runs it; what we store; why; where (AWS, EU); which AI services see your text; who can see a house; how long we keep it; how to delete or export; contact.
 
-**Voices of the dead.** Research on "deadbots" calls for consent, transparency and a dignified way to retire the data [P7]. EU AI Act Article 50 requires marking synthetic content and has applied since 2026-08-02 [P8][P9]. Clear lines:
+**Consent and labelling.** Research on "deadbots" calls for consent, transparency and a dignified way to retire the data [P7]. Clear lines:
 
-- Never clone, synthesise or "continue" a voice. No chatbot of a relative.
-- Play only the original recording, with name and date.
+- No chatbot of a relative.
+- Show name and date with each recording.
 - Label AI layouts "a first guess — please correct it".
 - Label AI transcripts "draft, may be wrong".
 - Let the owner mark a person as deceased and decide who may still listen.

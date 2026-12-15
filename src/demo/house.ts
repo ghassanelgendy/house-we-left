@@ -279,7 +279,7 @@ export const demoHouse: House = {
 
 /**
  * Every media file the demo refers to. Audio stays "pending" until the owner
- * supplies real recordings under public/demo/audio; it is never generated.
+ * supplies recordings under public/demo/audio.
  */
 export const demoMedia: Record<string, { status: "ready" | "pending" }> = {
   "audio/aida-kitchen.m4a": { status: "pending" },

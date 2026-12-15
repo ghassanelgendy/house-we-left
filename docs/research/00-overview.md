@@ -4,32 +4,32 @@ Compiled 2026-12-11 from four research files. Nothing is built yet and there is 
 
 | File | Covers |
 |---|---|
-| [01-amplify-stack.md](01-amplify-stack.md) | What Amplify Gen 3 gives us, patterns to copy from Missed Sales, state of both AWS accounts |
+| [01-amplify-stack.md](01-amplify-stack.md) | What Amplify Gen 3 gives us, Amplify patterns to follow, state of both AWS accounts |
 | [02-prior-art-and-demand.md](02-prior-art-and-demand.md) | Who already does something similar, who the user is, evidence people want this |
 | [03-floor-plan-and-ai-layout.md](03-floor-plan-and-ai-layout.md) | Editor, data model, description-to-plan, walk-through, export, tests |
 | [04-voice-ai-cost-privacy.md](04-voice-ai-cost-privacy.md) | Voice recording, transcription, models and prices, running cost, privacy rules |
 
 ## The idea in one line
 
-A family rebuilds a lost home from everyone's memories: one floor plan, each relative's version kept as a layer, and real voice notes that play as you walk through the rooms.
+A family rebuilds a lost home from everyone's memories: one floor plan, each relative's version kept as a layer, and voice notes that play as you walk through the rooms.
 
 - **User for the demo:** grandchildren of a grandparents' house that was sold or demolished. Best evidenced, lowest risk. Diaspora and disaster families are mentioned as wider uses, not demoed.
 - **Category:** personal expression.
 - **Originality:** about 7/10. No product found that combines the parts. Closest: Forensic Architecture's Saydnaya (method) and World Labs' Memory House (feel).
-- **What makes it different:** disagreeing memories are kept and attributed, not corrected. The voice is always a real recording.
+- **What makes it different:** disagreeing memories are kept and attributed, not corrected.
 
 ## Blockers to clear before building
 
-1. **Who enters it.** One entry per person or team. This app needs a different entrant from Missed Sales.
+1. **Who enters it.** One entry per person or team. The entrant needs their own profile and free-plan account.
 2. **An AWS account that can deploy on the free plan.** The `hackathon` account (…2543) is on the free plan but its Amplify quotas are 0 and a Bedrock call was refused. The `default` account (…9658) can deploy but is not a free-plan account, and the rules require the free tier. The second entrant most likely needs their own free-plan account with working quotas, or AWS Support must fix the first.
 3. **Bedrock must actually answer.** Only listing models was tested. Make one real call on day one.
-4. **Local ports.** Missed Sales holds 3000, 3001, 5432, 54323 and 8025 on the VM. A second local stack needs other ports, or the two take turns. How to set ports was not found.
+4. **Local ports.** Other local stacks on the VM hold 3000, 3001, 5432, 54323 and 8025. This app's local stack needs other ports. How to set ports was not found.
 
 ## What we need to build
 
 | Part | Decision | Why |
 |---|---|---|
-| App shell | Next.js 16, React 19, TypeScript strict, same layout and checks as Missed Sales | Proven on this stack |
+| App shell | Next.js 16, React 19, TypeScript strict, standard layout and checks | Proven on this stack |
 | Sign-in | Email and password for the owner. Relatives join by invite link and type their name | Elders will not make accounts |
 | Database | Amplify Gen 3 Postgres with migrations and row level security. Tables: houses, members, plan versions, pins, invites | Membership checks need a helper function in a `private` schema, or policies recurse |
 | Demo house | Seeded by a migration, readable signed out, with stored AI results | Judges try it with no sign-up and no model call |
@@ -42,7 +42,7 @@ A family rebuilds a lost home from everyone's memories: one floor plan, each rel
 | Walk-through | A dot moves room to room in 2D, one tap per room | A tap lets the voice note play on every phone. 3D is a stretch goal |
 | Voice | Record in the browser, keep the original file, typed caption | Amazon Transcribe is not on the free plan and is denied on our account. Arabic dialect transcripts are wrong for about every second word anyway |
 | Sharing | Printable plan and a share link that asks "what do you remember?" | Matches what people already do with such plans |
-| Privacy | Consent tick per recording, invite links that can be revoked, delete and export for the whole house, no cloned voices, AI output labelled as a guess | See file 04, section 7 |
+| Privacy | Consent tick per recording, invite links that can be revoked, delete and export for the whole house, AI output labelled as a guess | See file 04, section 7 |
 | Languages | English and Arabic. Text flips direction; the plan itself never mirrors | Mirroring the plan would be a bug |
 
 ## Where the research files disagreed
@@ -50,7 +50,7 @@ A family rebuilds a lost home from everyone's memories: one floor plan, each rel
 | Question | Decision |
 |---|---|
 | **Which model?** File 03 and 04 prefer a Claude Haiku model through an EU profile (it supports strict JSON output). File 01 notes the project chose Nova Lite inside Stockholm because the rules were read as excluding cross-Region profiles. | Start with **Nova Lite in Stockholm**, using a forced tool call plus our own validation and one retry. Our design does not need a strong model, because code does the layout. Try Haiku through the EU profile on day one; switch only if it works on the free plan and reads Egyptian Arabic directions better. |
-| **Which test tools?** File 03 suggests Vitest and fast-check. Missed Sales uses Node's built-in test runner with no extra packages. | Use the **built-in runner** like Missed Sales. Add fast-check as a dev-only package only if random-layout tests prove worth it. |
+| **Which test tools?** File 03 suggests Vitest and fast-check. Node's built-in test runner needs no extra packages. | Use the **built-in runner** as the default. Add fast-check as a dev-only package only if random-layout tests prove worth it. |
 | **Database cost.** File 04 first priced DynamoDB. | Corrected: the database is the Postgres inside the Amplify backend. Free-plan allowances were not found. |
 
 ## Risks
