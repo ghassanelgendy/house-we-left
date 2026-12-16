@@ -475,3 +475,33 @@ test("furniture survives room move, resize, rename, door toggle and addRoom, and
   assert.equal(s4.plan.furniture?.length, 1);
   assertValid(s4.plan);
 });
+
+test("duplicate copies a room as it is, with its furniture, at the place asked", () => {
+  const plan: Plan = {
+    rooms: [room("a", 0, 0), room("b", 4, 0, 3, 2)],
+    openings: [ENTRANCE, door("d1", "a", "b", "e", 0.5)],
+    furniture: [{ id: "f-1", roomKey: "b", kind: "bed", u: 0.3, v: 0.5, rot: 90 }],
+  };
+  const start = initialEditorState(plan);
+  const next = editorReducer(start, { type: "duplicate", key: "b", x: 4, y: 2 }, mulberry32(1));
+  assert.notEqual(next, start);
+  assert.equal(next.plan.rooms.length, 3);
+  const copy = next.plan.rooms.find((r) => r.key !== "a" && r.key !== "b")!;
+  assert.deepEqual([copy.x, copy.y, copy.w, copy.h, copy.name, copy.kind], [4, 2, 3, 2, "b", "other"]);
+  assert.equal(next.selectedKey, copy.key);
+  const moved = next.plan.furniture!.filter((f) => f.roomKey === copy.key);
+  assert.equal(moved.length, 1);
+  assert.notEqual(moved[0]!.id, "f-1");
+  assert.equal(moved[0]!.rot, 90);
+  assert.ok(validatePlan(next.plan).ok);
+  assert.equal(editorReducer(next, { type: "undo" }).plan, plan);
+});
+
+test("duplicate at a taken place changes nothing; without a place it finds free ground", () => {
+  const plan: Plan = { rooms: [room("a", 0, 0), room("b", 4, 0)], openings: [ENTRANCE, door("d1", "a", "b", "e", 0.5)] };
+  const start = initialEditorState(plan);
+  assert.equal(editorReducer(start, { type: "duplicate", key: "b", x: 2, y: 0 }), start);
+  const free = editorReducer(start, { type: "duplicate", key: "b" }, mulberry32(2));
+  assert.equal(free.plan.rooms.length, 3);
+  assert.ok(validatePlan(free.plan).ok);
+});

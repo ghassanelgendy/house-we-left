@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import type { Names, PanelProps } from "@/components/house/names";
 import { useT } from "@/components/i18n/LocaleProvider";
@@ -226,7 +227,7 @@ export function OthersView({ house, memberId, plan, locale, names, header, panel
         </section>
       </div>
 
-      {menu ? (
+      {menu ? createPortal(
         <div className={styles.menu} data-others-menu role="menu" aria-label={t("build.othersTitle")} style={place}>
           {menu.entries.length === 0 ? (
             <p className={styles.menuEmpty}>{menu.rooms.length === 0 ? t("build.othersMenuNoRoom") : t("build.othersMenuEmpty")}</p>
@@ -250,7 +251,8 @@ export function OthersView({ house, memberId, plan, locale, names, header, panel
               ))}
             </ul>
           ) : null}
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );

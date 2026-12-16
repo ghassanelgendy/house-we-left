@@ -89,7 +89,7 @@
 @media (prefers-reduced-motion: reduce) { .zoom { will-change: auto; } }
 
 .roomMenu {
-  position: fixed; z-index: 70; inline-size: 260px; padding: 6px; display: grid;
+  position: fixed; z-index: 1000; inline-size: 260px; padding: 6px; display: grid;
   background: var(--paper-card); color: var(--paper-ink);
   border: 2px solid var(--paper-ink); border-radius: var(--radius); box-shadow: var(--shadow-ink-md);
 }

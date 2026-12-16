@@ -1,5 +1,5 @@
 .menu {
-  position: fixed; z-index: 70; inline-size: 260px; padding: 6px; display: grid;
+  position: fixed; z-index: 1000; inline-size: 260px; padding: 6px; display: grid;
   max-block-size: calc(100svh - 16px); overflow-y: auto;
   background: var(--paper-card); color: var(--paper-ink);
   border: 2px solid var(--paper-ink); border-radius: var(--radius); box-shadow: var(--shadow-ink-md);

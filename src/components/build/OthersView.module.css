@@ -13,7 +13,7 @@
 
 .menu {
   position: fixed;
-  z-index: 70;
+  z-index: 1000;
   inline-size: 280px;
   padding: 6px;
   background: var(--paper-card);

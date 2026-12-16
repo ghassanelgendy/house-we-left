@@ -25,6 +25,8 @@ export type EditorAction =
   | { type: "add"; kind: RoomKind; name: string }
   /** A new room inside the selected one (a pantry in a kitchen, a wardrobe in a bedroom). */
   | { type: "addInside"; kind: RoomKind; name: string }
+  /** A copy of a room (name, kind, size, furniture) with a new key; at x,y when given, else in the nearest free ground. */
+  | { type: "duplicate"; key: string; x?: Unit; y?: Unit }
   | { type: "remove"; key: string }
   | { type: "rename"; key: string; name: string }
   | { type: "setKind"; key: string; kind: RoomKind }
@@ -249,6 +251,54 @@ function pieces(rooms: Room[]): number {
   return count;
 }
 
+/**
+ * The room copied as it is. With `at` the copy goes exactly there or nowhere
+ * (the state itself comes back); without it, the nearest free ground. Doors
+ * are not copied, but one is made to each neighbour the copy touches.
+ */
+function duplicateRoom(state: EditorState, key: string, at: { x: Unit; y: Unit } | undefined, random: () => number): EditorState {
+  const { rooms, openings } = state.plan;
+  const source = rooms.find((r) => r.key === key);
+  if (!source || rooms.length >= MAX_ROOMS) return state;
+  const newKey = newRoomKey(source.kind, rooms.map((r) => r.key), random);
+  const furniture = state.plan.furniture ?? [];
+  const copies = furniture
+    .filter((f) => f.roomKey === key)
+    .map((f, i) => ({ ...f, id: `f-${Math.floor(random() * 1e9).toString(36)}${i}`, roomKey: newKey }));
+  if (furniture.length + copies.length > 60) return state;
+
+  const attempt = (x: Unit, y: Unit): EditorState | null => {
+    const room: Room = { ...source, key: newKey, x, y };
+    if (rooms.some((o) => clash(room, o))) return null;
+    const next = [...rooms, room];
+    const withDoors = [...openings];
+    for (const o of rooms) {
+      if (contains(room, o) || contains(o, room)) continue;
+      const d = doorBetween(room, o, withDoors);
+      if (d) withDoors.push(d);
+    }
+    const plan: Plan = {
+      rooms: next,
+      openings: withDoors,
+      ...(furniture.length + copies.length > 0 ? { furniture: [...furniture, ...copies] } : {}),
+    };
+    return validatePlan(plan).ok ? commit(state, plan, { selectedKey: newKey }) : null;
+  };
+
+  if (at) return attempt(at.x, at.y) ?? state;
+  // Ring by ring around the original, right and below first.
+  for (let ring = 1; ring <= 40; ring++) {
+    for (let dy = -ring; dy <= ring; dy++) {
+      for (let dx = ring; dx >= -ring; dx--) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+        const got = attempt(source.x + dx, source.y + dy);
+        if (got) return got;
+      }
+    }
+  }
+  return state;
+}
+
 function removeRoom(state: EditorState, key: string): EditorState {
   const { rooms, openings } = state.plan;
   if (!rooms.some((r) => r.key === key)) return state;
@@ -384,6 +434,8 @@ export function editorReducer(
       return addRoom(state, action.kind, action.name, random);
     case "addInside":
       return addInside(state, action.kind, action.name, random);
+    case "duplicate":
+      return duplicateRoom(state, action.key, action.x === undefined || action.y === undefined ? undefined : { x: action.x, y: action.y }, random);
     case "remove":
       return removeRoom(state, action.key);
     case "rename":

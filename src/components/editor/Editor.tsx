@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CHAT_HOUSE } from "@/lib/plan/types";
 import type { KeyboardEvent, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { PLAN_SCALE, PlanView, bigFirst, planViewBox } from "@/components/plan/PlanView";
 import { bounds, clash, sharedWall } from "@/lib/geometry/rect";
@@ -51,6 +52,8 @@ interface Drag {
   start: EditorState;
   key: string;
   mode: "move" | Wall | "furniture";
+  /** Alt was held when the press began: the room stays and a copy is dragged to the drop place. */
+  copy?: boolean;
   /** The room when the drag began; pointer distances are measured from it. */
   origin: Rect;
   /** Furniture id & starting normalized spot when `mode === "furniture"`. */
@@ -77,6 +80,7 @@ type UiAction =
   | { type: "add"; name: string }
   | { type: "addInside"; name: string }
   | { type: "remove"; key: string }
+  | { type: "duplicate"; key: string }
   | { type: "toggleDoor"; a: string; b: string }
   | { type: "addFurniture"; roomKey: string; kind: FurnitureKind; label?: string; itemLabel: string }
   | { type: "rotateFurniture"; id: string; itemLabel: string }
@@ -86,7 +90,7 @@ type UiAction =
   | { type: "saveRoom"; key: string; name: string; kind: RoomKind }
   | { type: "sheet"; open: boolean }
   | { type: "say"; text: string }
-  | { type: "dragStart"; key: string; mode: "move" | Wall }
+  | { type: "dragStart"; key: string; mode: "move" | Wall; copy?: boolean }
   | { type: "dragFurnitureStart"; roomKey: string; id: string }
   /** Pointer distance from where the drag began, in grid units (not rounded). */
   | { type: "dragTo"; dx: number; dy: number }
@@ -152,6 +156,26 @@ function dragTo(state: UiState, drag: Drag, dx: number, dy: number): UiState {
     const next = base(editor, { type: "moveFurniture", id: drag.furnitureId, u, v, coalesce: true });
     if (next === before) return state;
     return { ...state, editor: next };
+  }
+
+  if (drag.mode === "move" && drag.copy) {
+    // The original stays where it was; every move builds the copy afresh from the start of the drag.
+    const x = drag.origin.x + Math.round(dx);
+    const y = drag.origin.y + Math.round(dy);
+    if (x === drag.origin.x && y === drag.origin.y) {
+      if (editor === drag.start && drag.refusal === null) return state;
+      return { ...state, editor: drag.start, drag: { ...drag, refusal: null } };
+    }
+    const next = base(drag.start, { type: "duplicate", key: drag.key, x, y });
+    if (next !== drag.start) {
+      if (next.plan === before.plan && drag.refusal === null) return state;
+      return { ...state, editor: next, drag: { ...drag, refusal: null } };
+    }
+    const spot = { ...room, x, y };
+    const other = drag.start.plan.rooms.find((o) => clash(spot, o));
+    const refusal: Words = other ? { text: "cantMoveOverlap", vars: { other } } : { text: "cantDuplicate", vars: {} };
+    if (refusal.text === drag.refusal?.text && refusal.vars.other === drag.refusal?.vars.other) return state;
+    return { ...state, drag: { ...drag, refusal } };
   }
 
   if (drag.mode === "move") {
@@ -293,6 +317,13 @@ function step(state: UiState, action: UiAction): UiState {
       if (next === state.editor) return state;
       return say(state, next, { text: "furnitureRemoved", vars: { item: action.itemLabel } });
     }
+    case "duplicate": {
+      const source = roomOf(ed, action.key);
+      const next = base(ed, { type: "duplicate", key: action.key });
+      const copy = roomOf(next, next.selectedKey);
+      if (!source || next === ed || !copy) return say(state, ed, { text: "cantDuplicate", vars: {} });
+      return say(state, next, { text: "duplicated", vars: { name: copy } });
+    }
     case "toggleDoor": {
       const a = roomOf(ed, action.a);
       const b = roomOf(ed, action.b);
@@ -328,6 +359,7 @@ function step(state: UiState, action: UiAction): UiState {
       const origin = { x: room.x, y: room.y, w: room.w, h: room.h };
       const drag: Drag = {
         start: editor, key: room.key, mode: action.mode, origin, box: bounds(editor.plan.rooms), refusal: null,
+        ...(action.copy && action.mode === "move" ? { copy: true } : {}),
       };
       return { ...calm(state), editor, drag };
     }
@@ -359,6 +391,7 @@ function step(state: UiState, action: UiAction): UiState {
       const room = roomOf(ed, drag.key);
       if (!room || ed.plan === drag.start.plan) return settled;
       if (drag.mode === "furniture") return settled;
+      if (drag.copy) return say(settled, ed, { text: "duplicated", vars: { name: roomOf(ed, ed.selectedKey) ?? room } });
       return say(settled, ed, { text: drag.mode === "move" ? "moved" : "resized", vars: { name: room } });
     }
     case "dragCancel": {
@@ -512,6 +545,9 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
 
   const label = (room: Room) => room.name || t(`editor.kind_${room.kind}`);
 
+  /** Whether Alt was held when the current press began; read when the drag starts. */
+  const altHeld = useRef(false);
+
   const bind = usePointerDrag<Target>({
     onTap(target, at) {
       if (target.kind === "room") return dispatch({ type: "select", key: target.key });
@@ -536,7 +572,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
       if (target.kind === "furniture") {
         dispatch({ type: "dragFurnitureStart", roomKey: target.roomKey, id: target.id });
       } else {
-        dispatch({ type: "dragStart", key: target.key, mode: target.kind === "room" ? "move" : target.wall });
+        dispatch({ type: "dragStart", key: target.key, mode: target.kind === "room" ? "move" : target.wall, copy: target.kind === "room" && altHeld.current });
       }
     },
     onMove(target, from, to) {
@@ -576,6 +612,11 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
   const onUndoKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || typingIn(e.target)) return;
     const key = e.key.toLowerCase();
+    if (key === "d") {
+      e.preventDefault();
+      if (editor.selectedKey) dispatch({ type: "duplicate", key: editor.selectedKey });
+      return;
+    }
     if (key !== "z" && key !== "y") return;
     e.preventDefault();
     dispatch({ type: key === "y" || e.shiftKey ? "redo" : "undo" });
@@ -658,6 +699,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
           <svg
             ref={svg}
             className={styles.surface}
+            onPointerDownCapture={(e) => { altHeld.current = e.altKey; }}
             viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
             preserveAspectRatio="xMidYMid meet"
             {...{ dir: "ltr" }}
@@ -747,7 +789,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
           </svg>
         </div>
         </div>
-        {menu ? (
+        {menu ? createPortal(
           <div
             className={styles.roomMenu}
             data-room-menu
@@ -774,6 +816,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
                     {t("editor.addMemoryInRoom", { name: roomLabel(menuRoom) })}
                   </button>
                 ) : null}
+                <button type="button" role="menuitem" onClick={() => { closeMenu(); dispatch({ type: "duplicate", key: menuRoom.key }); }}>{t("editor.menuDuplicate")}</button>
                 <button type="button" role="menuitem" onClick={() => { closeMenu(); dispatch({ type: "addInside", name: t("editor.newRoomName") }); }}>{t("editor.addInside")}</button>
                 {onSeeOthers ? (
                   <button type="button" role="menuitem" onClick={() => { closeMenu(); onSeeOthers(); }}>{t("editor.menuOthers")}</button>
@@ -794,7 +837,8 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
                 ) : null}
               </>
             )}
-          </div>
+          </div>,
+          document.body,
         ) : null}
         <div className={styles.zoomBar} role="group" aria-label={t("editor.zoomLabel")}>
           <button type="button" onClick={() => zoomBy(1 / 1.25)} aria-label={t("editor.zoomOut")}>−</button>

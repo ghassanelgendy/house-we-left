@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { requestChat } from "@/components/build/chatBus";
 import { useNames } from "@/components/house/names";
@@ -53,7 +54,7 @@ export function PlanContextMenu({ house, store, locale, memberId, canEdit, onOpe
   if (!menu || key === null) return null;
   const name = names.roomByKey(key);
   const chatOk = typeof store.listChat === "function" && house.members.length > 1;
-  return (
+  return createPortal(
     <div
       className={styles.menu}
       data-room-menu
@@ -93,6 +94,7 @@ export function PlanContextMenu({ house, store, locale, memberId, canEdit, onOpe
       {canEdit ? (
         <button type="button" role="menuitem" onClick={() => { close(); onEdit(); }}>{t("build.othersEdit", { room: name })}</button>
       ) : null}
-    </div>
+    </div>,
+    document.body,
   );
 }
