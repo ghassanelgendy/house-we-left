@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ListDelete } from "@/components/keep/ListDelete";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import type { HouseSummary } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
@@ -270,6 +271,15 @@ export function HousesPage() {
                     </span>
                     <span className={styles.arrow} aria-hidden="true" />
                   </Link>
+                  <div className={styles.itemActions}>
+                    <ListDelete
+                      title={h.title}
+                      onDelete={async () => {
+                        await getStore("cloud").deleteHouse(h.id);
+                        reload();
+                      }}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>

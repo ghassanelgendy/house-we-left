@@ -270,3 +270,5 @@
   font-family: var(--font-mono);
   font-size: var(--step-mono);
 }
+
+.itemActions { padding: 6px 4px 0; }

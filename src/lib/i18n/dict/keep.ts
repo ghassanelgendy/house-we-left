@@ -45,6 +45,8 @@ export const keep: Dict = {
     deleteError: "The house was not deleted: {reason} Try again.",
     deleteOffline: "we could not reach the server.",
     deleteForbidden: "only the person who made the house can delete it.",
+    listDelete: "Delete",
+    listAsk: "Delete “{title}” for good? Every version, memory, photo and recording goes with it. There is no undo.",
 
     privacyLink: "What is stored and who sees it",
 
@@ -122,6 +124,8 @@ export const keep: Dict = {
     deleteError: "لم يُحذف البيت: {reason} حاول مرة أخرى.",
     deleteOffline: "تعذّر الوصول إلى الخادم.",
     deleteForbidden: "وحده مَن أنشأ البيت يمكنه حذفه.",
+    listDelete: "احذف",
+    listAsk: "هل تحذف «{title}» نهائيًا؟ ستُحذف معه كل نسخة وذكرى وصورة وتسجيل. لا يمكن التراجع.",
 
     privacyLink: "ما الذي يُحفظ ومن يراه",
 

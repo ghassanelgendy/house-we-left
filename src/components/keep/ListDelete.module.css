@@ -1,0 +1,6 @@
+.start { padding-block: 0; color: var(--terracotta); }
+.ask { display: grid; gap: 10px; inline-size: 100%; margin-block-start: 8px; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.danger { background: var(--terracotta); color: #fff; }
+.danger:hover:not(:disabled) { background: #8e4c36; border-color: var(--paper-ink); }
+.error { color: var(--terracotta); font-weight: 700; }

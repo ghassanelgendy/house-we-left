@@ -14,6 +14,7 @@ import { getStore } from "@/lib/store";
 import { MAX_TITLE, listUnreadable } from "@/lib/store/localStore";
 import { useSession } from "@/lib/useSession";
 import { keepHints } from "./EditTab";
+import { ListDelete } from "@/components/keep/ListDelete";
 import { StageEmpty } from "./StageEmpty";
 import styles from "./BuildStart.module.css";
 
@@ -245,6 +246,13 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
                         {", "}
                         {t("build.changed", { date: dates.format(new Date(h.updatedAt)) })}
                       </span>
+                      <ListDelete
+                        title={h.title}
+                        onDelete={async () => {
+                          await getStore("local").deleteHouse(h.id);
+                          setSaved(await readSaved());
+                        }}
+                      />
                     </li>
                   ))}
                   {saved.unreadable.map((id) => (
