@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { PLAN_SCALE, PlanView, planViewBox } from "@/components/plan/PlanView";
@@ -15,6 +15,7 @@ import { RoomSheet } from "./RoomSheet";
 import { Toolbar } from "./Toolbar";
 import { usePointerDrag } from "./usePointerDrag";
 import { useCanvasView } from "./useCanvasView";
+import { useRoomMenu } from "./useRoomMenu";
 import styles from "./Editor.module.css";
 
 export interface EditorProps {
@@ -27,6 +28,10 @@ export interface EditorProps {
   onOpenRoomMemories?: (roomKey: string) => void;
   /** Open the room's chat; absent where the house has no chat. */
   onChatRoom?: (roomKey: string) => void;
+  /** Why there is no chat (shown instead of a working button); ignored when `onChatRoom` is given. */
+  chatWhy?: string;
+  /** Switch to the view that shows the other relatives' rooms. */
+  onSeeOthers?: () => void;
   /** Shown at the top of the paper column (on a phone: under the tools). */
   children?: ReactNode;
 }
@@ -398,7 +403,7 @@ function typingIn(target: EventTarget | null): boolean {
  * Every change goes through the plan reducer, so drags snap as they go and
  * each gesture is one step of undo.
  */
-export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom, children }: EditorProps) {
+export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom, chatWhy, onSeeOthers, children }: EditorProps) {
   const t = useT();
   const [ui, dispatch] = useReducer(uiReducer, plan, initialUi);
   const { editor, drag, note, sheetKey } = ui;
@@ -422,7 +427,26 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
   /** Screen to drawing units, measured when a drag begins; the view does not change until it ends. */
   const toDrawing = useRef<DOMMatrix | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const roomAt = useCallback((clientX: number, clientY: number): string | null => {
+    const m = svg.current?.getScreenCTM()?.inverse();
+    if (!m) return null;
+    const p = new DOMPoint(clientX, clientY).matrixTransform(m);
+    const x = p.x / S;
+    const y = p.y / S;
+    // The smallest room under the point, so a room inside a bigger one stays reachable.
+    const hit = rooms.filter((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
+      .sort((a, b) => a.w * a.h - b.w * b.h)[0];
+    return hit?.key ?? null;
+  }, [rooms]);
   const { viewport: canvasBox, view: canvasView, grab: canvasGrab, bind: canvasBind, zoomBy, reset: resetZoom } = useCanvasView(() => dispatch({ type: "dragCancel" }));
+
+  const pickRoom = useCallback((key: string | null) => {
+    if (key) dispatch({ type: "select", key });
+    dispatch({ type: "dragCancel" });
+  }, []);
+  const { menu, close: closeMenu } = useRoomMenu(canvasBox, roomAt, pickRoom);
+  const menuRoom = menu?.roomKey ? rooms.find((r) => r.key === menu.roomKey) ?? null : null;
+  const roomLabel = (r: Room) => r.name || t(`editor.kind_${r.kind}`);
 
   /* Tell the owner about every new plan. */
   const sent = useRef(editor.plan);
@@ -714,6 +738,54 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
           </svg>
         </div>
         </div>
+        {menu ? (
+          <div
+            className={styles.roomMenu}
+            data-room-menu
+            role="menu"
+            aria-label={menuRoom ? roomLabel(menuRoom) : t("editor.menuCanvas")}
+            style={{
+              left: Math.max(8, Math.min(menu.x, (typeof window === "undefined" ? 360 : window.innerWidth) - 268)),
+              top: Math.max(8, Math.min(menu.y, (typeof window === "undefined" ? 600 : window.innerHeight) - 280)),
+            }}
+          >
+            {menuRoom ? (
+              <>
+                <p className={styles.menuTitle}><bdi>{roomLabel(menuRoom)}</bdi></p>
+                {onChatRoom ? (
+                  <button type="button" role="menuitem" onClick={() => { closeMenu(); onChatRoom(menuRoom.key); }}>{t("chat.open")}</button>
+                ) : (
+                  <>
+                    <button type="button" role="menuitem" aria-disabled="true" onClick={() => undefined}>{t("chat.open")}</button>
+                    {chatWhy ? <p className={styles.menuWhy}>{chatWhy}</p> : null}
+                  </>
+                )}
+                {onOpenRoomMemories ? (
+                  <button type="button" role="menuitem" onClick={() => { closeMenu(); onOpenRoomMemories(menuRoom.key); }}>
+                    {t("editor.addMemoryInRoom", { name: roomLabel(menuRoom) })}
+                  </button>
+                ) : null}
+                {onSeeOthers ? (
+                  <button type="button" role="menuitem" onClick={() => { closeMenu(); onSeeOthers(); }}>{t("editor.menuOthers")}</button>
+                ) : null}
+                <button
+                  type="button" role="menuitem" className={styles.menuDanger}
+                  onClick={() => { closeMenu(); dispatch({ type: "remove", key: menuRoom.key }); }}
+                >
+                  {t("editor.menuRemove")}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className={styles.menuTitle}>{t("editor.menuCanvas")}</p>
+                <button type="button" role="menuitem" onClick={() => { closeMenu(); dispatch({ type: "add", name: t("editor.newRoomName") }); }}>{t("editor.menuAddRoom")}</button>
+                {onSeeOthers ? (
+                  <button type="button" role="menuitem" onClick={() => { closeMenu(); onSeeOthers(); }}>{t("editor.menuOthers")}</button>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : null}
         <div className={styles.zoomBar} role="group" aria-label={t("editor.zoomLabel")}>
           <button type="button" onClick={() => zoomBy(1 / 1.25)} aria-label={t("editor.zoomOut")}>−</button>
           <button type="button" onClick={resetZoom} aria-label={t("editor.zoomReset")}>{Math.round(canvasView.k * 100)}%</button>
@@ -749,6 +821,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
             }}
             onOpenRoomMemories={selected && onOpenRoomMemories ? () => onOpenRoomMemories(selected.key) : undefined}
             onChatRoom={selected && onChatRoom ? () => onChatRoom(selected.key) : undefined}
+            chatWhy={selected && !onChatRoom ? chatWhy : undefined}
             onBlocked={(why) => dispatch({ type: "say", text: why })}
           />
           <p className={styles.status} role="status" aria-live="polite">{message}</p>

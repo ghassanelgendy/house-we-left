@@ -126,6 +126,7 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
   }, []);
   const canChat = typeof store.listChat === "function" && house.members.length > 1;
   const openChat = canChat ? setChatRoom : undefined;
+  const chatWhy = canChat ? undefined : t(typeof store.listChat === "function" ? "chat.whyAlone" : "chat.whyLocal");
   const guess = mine?.source === "ai" && !changed;
   const { change, flush, status, reason } = saver;
   const hasOthers = house.versions.length > 1;
@@ -215,7 +216,7 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
   return (
     <div {...panel}>
       {chat}
-      <Editor key={editorRev} plan={latestPlan} onChange={edited} locale={locale} onOpenRoomMemories={openRoomInWalk} onChatRoom={openChat}>
+      <Editor key={editorRev} plan={latestPlan} onChange={edited} locale={locale} onOpenRoomMemories={openRoomInWalk} onChatRoom={openChat} chatWhy={chatWhy} onSeeOthers={hasOthers ? () => setShowOthersShaded(true) : undefined}>
         {header}
         {modeControls}
         {guess ? <p className={styles.guess}>{t("build.guessNote")}</p> : null}

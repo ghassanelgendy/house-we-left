@@ -87,3 +87,18 @@
 }
 .zoomBar button:hover, .zoomBar button:focus-visible { background: var(--paper-alt); }
 @media (prefers-reduced-motion: reduce) { .zoom { will-change: auto; } }
+
+.roomMenu {
+  position: fixed; z-index: 70; inline-size: 260px; padding: 6px; display: grid;
+  background: var(--paper-card); color: var(--paper-ink);
+  border: 2px solid var(--paper-ink); border-radius: var(--radius); box-shadow: var(--shadow-ink-md);
+}
+.roomMenu button {
+  min-block-size: 48px; padding: 6px 10px; text-align: start; background: transparent; border: 0;
+  font: inherit; font-weight: 700; color: inherit; cursor: pointer;
+}
+.roomMenu button:hover, .roomMenu button:focus-visible { background: var(--paper-alt); }
+.roomMenu button[aria-disabled="true"] { color: var(--paper-muted); }
+.menuTitle { padding: 6px 10px; font-family: var(--font-display); font-size: var(--step-lead); }
+.menuWhy { padding: 0 10px 8px; font-size: var(--step-small); color: var(--paper-muted); }
+.menuDanger { color: var(--ember, #a33) !important; }
