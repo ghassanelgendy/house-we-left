@@ -128,12 +128,16 @@ button, a, input, select, textarea { touch-action: manipulation; }
   50% { transform: translate3d(10px, -14px, 0px); opacity: 0.6; }
 }
 @keyframes calmSettle {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  from { opacity: 0; transform: none; }
   to { opacity: 1; transform: none; }
 }
+/* Switching tabs: the plan and the tab bar stay where they are, the rest cross-fades. */
+.split-stage { view-transition-name: stage; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+::view-transition-group(stage) { animation-duration: 180ms; }
 .dust-mote { animation: moteDrift 9s ease-in-out infinite; }
 /* "backwards", not "both": a transform left on the panel would trap the phone's fixed tab bar and save message inside it. */
-#house-panel { animation: calmSettle 340ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+#house-panel { animation: calmSettle 180ms cubic-bezier(0.2, 0, 0, 1) backwards; }
 
 .text-button {
   display: inline-flex;

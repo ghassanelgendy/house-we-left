@@ -101,3 +101,24 @@
 @media (max-width: 479.98px) {
   .memoryJump button { width: 100%; }
 }
+
+/* Doors and furniture stay folded until asked for, so the first thing on the screen is only the room's name and what to do with it. */
+.more { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.summary {
+  cursor: pointer;
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: var(--step-small);
+  text-decoration: underline;
+  text-decoration-color: var(--fern);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.custom { display: grid; gap: 6px; margin-block: 12px 4px; }
+.customLabel { font-weight: 700; font-size: var(--step-small); }
+.customRow { display: flex; gap: 8px; align-items: stretch; }
+.customRow > input { flex: 1 1 auto; min-inline-size: 0; }
+.customRow > button { flex: none; }
+.more[open] > .summary { margin-block-end: 6px; }

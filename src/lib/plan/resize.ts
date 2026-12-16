@@ -1,6 +1,5 @@
 import { rectsOverlap } from "../geometry/rect.ts";
-import { MIN_ROOM_SIDE, repairOpenings, validatePlan } from "./graph.ts";
-import type { Plan, Rect, Room } from "./types.ts";
+import type { Rect, Room } from "./types.ts";
 
 export type ResizeHandle = "n" | "s" | "e" | "w" | "nw" | "ne" | "sw" | "se";
 
@@ -76,28 +75,4 @@ export function resizeRoom(
   const next = resizeRoomRect(room, handle, dx, dy, options);
   const overlaps = others.some((o) => o.key !== room.key && rectsOverlap(next, o));
   return overlaps ? null : { ...room, ...next };
-}
-/**
- * The plan after a free-shape pull on one room, or null when nothing changes.
- * The pull is in half units, but a saved plan is whole units of at least
- * MIN_ROOM_SIDE, so the rectangle is rounded to that first (a half-unit room
- * made every save fail). Doors and the entrance follow the room, and a result
- * that is not a valid plan is refused.
- */
-export function resizeInPlan(plan: Plan, key: string, pulled: Rect): Plan | null {
-  const target = plan.rooms.find((r) => r.key === key);
-  if (!target) return null;
-  const rect: Rect = {
-    x: Math.round(pulled.x),
-    y: Math.round(pulled.y),
-    w: Math.max(MIN_ROOM_SIDE, Math.round(pulled.w)),
-    h: Math.max(MIN_ROOM_SIDE, Math.round(pulled.h)),
-  };
-  if (rect.x === target.x && rect.y === target.y && rect.w === target.w && rect.h === target.h) return null;
-  if (plan.rooms.some((r) => r.key !== key && rectsOverlap(rect, r))) return null;
-  const next = repairOpenings({
-    ...plan,
-    rooms: plan.rooms.map((r) => (r.key === key ? { ...r, ...rect } : r)),
-  });
-  return validatePlan(next).ok ? next : null;
 }

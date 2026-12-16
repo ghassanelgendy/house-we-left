@@ -439,7 +439,7 @@ export function PlanView({
               key={item.id}
               transform={`translate(${fx}, ${fy}) rotate(${item.rot})`}
               style={fade(item.roomKey)}
-              dangerouslySetInnerHTML={{ __html: furniturePaths(item.kind) }}
+              dangerouslySetInnerHTML={{ __html: furniturePaths(item.kind, item.label, item.rot) }}
             />
           );
         })}

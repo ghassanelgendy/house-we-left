@@ -102,7 +102,7 @@ export function houseToLayeredSvg(house: House, locale: Locale = house.locale): 
           if (!room) return "";
           const fx = Math.round(((room.x + f.u * room.w) * S + ox) * 10) / 10;
           const fy = Math.round(((room.y + f.v * room.h) * S + oy) * 10) / 10;
-          return `<g transform="translate(${fx},${fy}) rotate(${f.rot})" color="${color}" opacity="0.55">${furniturePaths(f.kind)}</g>`;
+          return `<g transform="translate(${fx},${fy}) rotate(${f.rot})" color="${color}" opacity="0.55">${furniturePaths(f.kind, f.label, f.rot)}</g>`;
         })
         .join("");
       return `<g data-member="${escapeXml(name)}">${rooms}${furn}${pins}</g>`;

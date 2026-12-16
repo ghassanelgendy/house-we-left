@@ -5,8 +5,25 @@
  */
 import type { FurnitureKind } from "./types.ts";
 
-export function furniturePaths(kind: FurnitureKind): string {
+function escapeText(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+/** A custom item: a box with its name inside, kept upright whatever the piece's turn. */
+function customPaths(label: string | undefined, rot: number): string {
+  const chars = [...(label ?? "")];
+  const shown = chars.length > 12 ? `${chars.slice(0, 11).join("")}…` : chars.join("");
+  return [
+    `<rect x="-17" y="-10" width="34" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 2"/>`,
+    `<g transform="rotate(${-rot})"><text x="0" y="2.6" text-anchor="middle" font-size="7.5" fill="currentColor" stroke="none">${escapeText(shown || "?")}</text></g>`,
+  ].join("");
+}
+
+/** The drawing of one piece; `label` and `rot` matter only for a custom item. */
+export function furniturePaths(kind: FurnitureKind, label?: string, rot: number = 0): string {
   switch (kind) {
+    case "custom":
+      return customPaths(label, rot);
     case "sofa":
       return [
         `<rect x="-15" y="-8" width="30" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>`,

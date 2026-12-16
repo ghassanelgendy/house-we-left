@@ -41,12 +41,14 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
 
   useEffect(() => {
     // Known only in the browser, after the page is on the screen.
-    const frame = requestAnimationFrame(() => {
+    // The screen may need a room chosen before it can show the parts the tour talks about; it hears this and does it.
+    window.dispatchEvent(new Event("hwl:tour-start"));
+    const timer = window.setTimeout(() => {
       const found = steps.filter((s) => visibleBox(s.target));
       if (found.length === 0) onClose();
       else setStops(found);
-    });
-    return () => cancelAnimationFrame(frame);
+    }, 150);
+    return () => window.clearTimeout(timer);
   }, [steps, onClose]);
 
   const stop = stops?.[at] ?? null;

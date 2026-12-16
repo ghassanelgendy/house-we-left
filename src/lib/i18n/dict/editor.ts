@@ -90,6 +90,10 @@ export const editor: Dict = {
     furn_tree: "Tree",
     furn_bookshelf: "Shelf",
     furn_armchair: "Chair",
+    furn_custom: "Custom",
+    customLabel: "Something else? Add your own",
+    customPlaceholder: "Piano, fridge, prayer rug…",
+    customAdd: "Add",
 
   },
   ar: {
@@ -181,6 +185,10 @@ export const editor: Dict = {
     furn_tree: "شجرة",
     furn_bookshelf: "مكتبة",
     furn_armchair: "كرسي",
+    furn_custom: "مخصّص",
+    customLabel: "شيء آخر؟ أضفه بنفسك",
+    customPlaceholder: "بيانو، ثلاجة، سجادة صلاة…",
+    customAdd: "أضف",
 
   },
 };

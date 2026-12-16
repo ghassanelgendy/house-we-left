@@ -25,6 +25,7 @@
 
 /* Stitch rugged boxed tab bar */
 .tabs {
+  view-transition-name: tabs;
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: stretch;

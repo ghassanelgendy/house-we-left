@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Tour } from "@/components/tour/Tour";
 import type { TourStep } from "@/components/tour/Tour";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -164,7 +165,9 @@ const TOURS: Record<string, TourStep[]> = {
     { target: '[data-tour="plan"]', title: "tour.editPlanTitle", body: "tour.editPlanBody" },
     { target: '[data-tour="add"]', title: "tour.editAddTitle", body: "tour.editAddBody" },
     { target: '[data-tour="room"]', title: "tour.editRoomTitle", body: "tour.editRoomBody" },
+    { target: '[data-tour="doors"]', title: "tour.editDoorsTitle", body: "tour.editDoorsBody" },
     { target: '[data-tour="furniture"]', title: "tour.editFurnitureTitle", body: "tour.editFurnitureBody" },
+    { target: '[data-tour="memory"]', title: "tour.editMemoryTitle", body: "tour.editMemoryBody" },
     { target: '[data-tour="tabs"]', title: "tour.editTabsTitle", body: "tour.editTabsBody" },
   ],
   walk: [
@@ -399,7 +402,13 @@ export function HouseScreen({
   const choose = (id: string) => {
     if (id === current) return;
     refocus.current = true;
-    setTab(id);
+    // Where the browser can, the two views cross-fade while the plan and the tab bar hold still.
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+    if (doc.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      doc.startViewTransition(() => flushSync(() => setTab(id)));
+    } else {
+      setTab(id);
+    }
     // A house in an account may have changed meanwhile; the next view reads it fresh.
     // Not while a save is on its way, nor when leaving the editor: its own
     // unmount writes what is pending and then reads again (flush().then(reload)).

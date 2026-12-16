@@ -1,9 +1,9 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { furniturePaths } from "@/lib/plan/furnitureSvg";
-import { FURNITURE_KINDS } from "@/lib/plan/types";
+import { MAX_FURNITURE_LABEL, READY_FURNITURE } from "@/lib/plan/types";
 import type { FurnitureItem, FurnitureKind, Room } from "@/lib/plan/types";
 import styles from "./Toolbar.module.css";
 
@@ -31,7 +31,7 @@ export interface ToolbarProps {
   onRename: () => void;
   onRemove: () => void;
   onToggleDoor: (otherKey: string) => void;
-  onAddFurniture?: (kind: FurnitureKind) => void;
+  onAddFurniture?: (kind: FurnitureKind, label?: string) => void;
   onRotateFurniture?: (id: string) => void;
   onRemoveFurniture?: (id: string) => void;
   onOpenRoomMemories?: () => void;
@@ -71,6 +71,45 @@ function Tool(
       </button>
       {why ? <span id={id} hidden>{why}</span> : null}
     </>
+  );
+}
+
+/** "Add your own": type what it is, press Add, and it appears in the room as a labelled box. */
+function CustomItem({ onAdd }: { onAdd: (label: string) => void }) {
+  const t = useT();
+  const id = useId();
+  const [text, setText] = useState("");
+  const submit = () => {
+    const label = text.trim();
+    if (!label) return;
+    onAdd(label);
+    setText("");
+  };
+  return (
+    <div className={styles.custom}>
+      <label htmlFor={id} className={styles.customLabel}>{t("editor.customLabel")}</label>
+      <div className={styles.customRow}>
+        <input
+          id={id}
+          className="field"
+          type="text"
+          dir="auto"
+          autoComplete="off"
+          maxLength={MAX_FURNITURE_LABEL}
+          placeholder={t("editor.customPlaceholder")}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            submit();
+          }}
+        />
+        <button type="button" className="action" disabled={text.trim() === ""} onClick={submit}>
+          {t("editor.customAdd")}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -114,8 +153,8 @@ export function Toolbar({
           />
         </div>
         {selected ? (
-          <fieldset className={styles.doors}>
-            <legend className={styles.legend}>{t("editor.doorsLegend", { name: selected.label })}</legend>
+          <details className={styles.more} data-tour="doors">
+            <summary className={styles.summary}>{t("editor.doorsLegend", { name: selected.label })}</summary>
             {selected.neighbours.length === 0 ? (
               <p className={styles.hint}>{t("editor.noNeighbours")}</p>
             ) : (
@@ -133,26 +172,27 @@ export function Toolbar({
                 ))}
               </div>
             )}
-          </fieldset>
+          </details>
         ) : null}
         {selected && onAddFurniture ? (
-          <fieldset className={styles.doors} data-tour="furniture">
-            <legend className={styles.legend}>{t("editor.furnitureLegend", { name: selected.label })}</legend>
+          <details className={styles.more} data-tour="furniture">
+            <summary className={styles.summary}>{t("editor.furnitureLegend", { name: selected.label })}</summary>
             <p className={styles.furnHint}>{t("editor.furnitureHint")}</p>
             <div className={styles.furnCatalog}>
-              {FURNITURE_KINDS.map((kind) => (
+              {READY_FURNITURE.map((kind) => (
                 <button key={kind} type="button" className={styles.furnBtn} onClick={() => onAddFurniture(kind)}>
                   <svg className={styles.furnIcon} viewBox="-20 -20 40 40" aria-hidden="true" dangerouslySetInnerHTML={{ __html: furniturePaths(kind) }} />
                   <span>{t(`editor.furn_${kind}`)}</span>
                 </button>
               ))}
             </div>
+            <CustomItem onAdd={(label) => onAddFurniture("custom", label)} />
             {selected.furniture.length > 0 ? (
               <div className={styles.furnPlaced}>
                 {selected.furniture.map((f) => (
                   <span key={f.id} className={styles.furnItem}>
-                    <svg className={styles.furnIconSmall} viewBox="-20 -20 40 40" aria-hidden="true" dangerouslySetInnerHTML={{ __html: furniturePaths(f.kind) }} />
-                    <span>{t(`editor.furn_${f.kind}`)}</span>
+                    <svg className={styles.furnIconSmall} viewBox="-20 -20 40 40" aria-hidden="true" dangerouslySetInnerHTML={{ __html: furniturePaths(f.kind, f.label) }} />
+                    <span dir="auto">{f.label ?? t(`editor.furn_${f.kind}`)}</span>
                     {onRotateFurniture ? (
                       <button type="button" className={styles.furnAction} aria-label={t("editor.furnitureRotate")} title={t("editor.furnitureRotate")} onClick={() => onRotateFurniture(f.id)}>↻</button>
                     ) : null}
@@ -163,7 +203,7 @@ export function Toolbar({
                 ))}
               </div>
             ) : null}
-          </fieldset>
+          </details>
         ) : null}
         {selected && onOpenRoomMemories ? (
           <div className={styles.memoryJump} data-tour="memory">

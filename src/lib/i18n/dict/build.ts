@@ -76,11 +76,7 @@ export const build: Dict = {
     shareLocalBody: "Right now this house lives on this device. You can download a layered color diagram image right away without an account—or sign in to save it in the cloud and get a 5-digit party code & QR code so family can join from their phones without accounts.",
     shareLocalLink: "Sign in or make an account",
     showOthersShaded: "Show others shaded",
-    freeShapeResize: "Free-shape resize",
     backToEditor: "Back to standard editor",
-    freeShapeHint: "Drag any edge or corner handle on the selected room to pull thin hallways or wide shapes (min 0.5).",
-    roomDimensions: "{name}: {w} × {h}",
-    pickRoomToResize: "Tap a room on the plan to drag its edges or corners.",
   },
   ar: {
     heading: "أعد بناء بيت",
@@ -154,10 +150,6 @@ export const build: Dict = {
     shareLocalBody: "هذا البيت محفوظ حالياً على هذا الجهاز. يمكنك تنزيل صورة المخطط الملوّن فوراً بلا حساب—أو تسجيل الدخول لحفظه في السحابة والحصول على رمز من 5 أرقام ورمز QR لينضم أهلك من هواتفهم بلا حسابات.",
     shareLocalLink: "سجّل الدخول أو أنشئ حسابًا",
     showOthersShaded: "إظهار الآخرين مظللين",
-    freeShapeResize: "تغيير الحجم الحر",
     backToEditor: "العودة للمحرر القياسي",
-    freeShapeHint: "اسحب أي حافة أو زاوية في الغرفة المحددة لتشكيل ممرات رفيعة أو غرف واسعة (الحد الأدنى 0.5).",
-    roomDimensions: "{name}: {w} × {h}",
-    pickRoomToResize: "اضغط على غرفة في المخطط لسحب حوافها أو زواياها.",
   },
 };

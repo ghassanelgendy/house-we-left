@@ -224,7 +224,7 @@ export function planToSvg(plan: Plan, opts: PlanSvgOptions = {}): string {
       if (!room) continue;
       const fx = n2((room.x + item.u * room.w) * S);
       const fy = n2((room.y + item.v * room.h) * S);
-      out.push(`<g transform="translate(${fx}, ${fy}) rotate(${item.rot})">${furniturePaths(item.kind)}</g>`);
+      out.push(`<g transform="translate(${fx}, ${fy}) rotate(${item.rot})">${furniturePaths(item.kind, item.label, item.rot)}</g>`);
     }
     out.push(`</g>`);
   }

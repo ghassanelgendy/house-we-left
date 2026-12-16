@@ -1,6 +1,6 @@
 import { rectsOverlap, segmentOffset, sharedWall, wallPoint } from "../geometry/rect.ts";
 import type { WallSegment } from "../geometry/rect.ts";
-import { FURNITURE_KINDS, MAX_QUICK_ROOMS, MAX_ROOMS, ROOM_KINDS } from "./types.ts";
+import { FURNITURE_KINDS, MAX_FURNITURE_LABEL, MAX_QUICK_ROOMS, MAX_ROOMS, ROOM_KINDS } from "./types.ts";
 import type {
   Connection, Direction, FurnitureItem, FurnitureKind, GraphRoom, Opening, Plan, Relation, Room, RoomGraph,
   Rect, ShapeClass, SizeClass, Wall,
@@ -249,7 +249,7 @@ export function validatePlan(
       for (let i = 0; i < p.furniture.length; i++) {
         const f = p.furniture[i];
         if (!isObj(f)) { errors.push(`Furniture ${i + 1} must be an object.`); continue; }
-        const { id, roomKey, kind, u, v, rot } = f;
+        const { id, roomKey, kind, u, v, rot, label } = f;
         if (!isText(id) || !isText(roomKey) || !keys.has(roomKey)) {
           errors.push(`Furniture ${i + 1} needs an id and a valid roomKey.`);
           continue;
@@ -266,7 +266,11 @@ export function validatePlan(
           errors.push(`Furniture ${i + 1} needs rot of 0, 90, 180, or 270.`);
           continue;
         }
-        furniture.push({ id, roomKey, kind: kind as FurnitureKind, u, v, rot });
+        if (label !== undefined && (typeof label !== "string" || label.length < 1 || label.length > MAX_FURNITURE_LABEL || /[\u0000-\u001f]/.test(label))) {
+          errors.push(`Furniture ${i + 1} has a name that is empty, too long (over ${MAX_FURNITURE_LABEL}) or has control characters.`);
+          continue;
+        }
+        furniture.push({ id, roomKey, kind: kind as FurnitureKind, u, v, rot, ...(label !== undefined && kind === "custom" ? { label } : {}) });
       }
     }
   }

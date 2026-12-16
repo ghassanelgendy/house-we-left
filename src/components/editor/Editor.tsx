@@ -68,7 +68,7 @@ type UiAction =
   | { type: "add"; name: string }
   | { type: "remove"; key: string }
   | { type: "toggleDoor"; a: string; b: string }
-  | { type: "addFurniture"; roomKey: string; kind: FurnitureKind; itemLabel: string }
+  | { type: "addFurniture"; roomKey: string; kind: FurnitureKind; label?: string; itemLabel: string }
   | { type: "rotateFurniture"; id: string; itemLabel: string }
   | { type: "removeFurniture"; id: string; itemLabel: string }
   | { type: "undo" }
@@ -262,7 +262,7 @@ function step(state: UiState, action: UiAction): UiState {
       return say(state, chosen, { text: entrance ? "whyEntrance" : "whySplit", vars: {} }, room.key);
     }
     case "addFurniture": {
-      const next = base(state.editor, { type: "addFurniture", roomKey: action.roomKey, kind: action.kind });
+      const next = base(state.editor, { type: "addFurniture", roomKey: action.roomKey, kind: action.kind, ...(action.label ? { label: action.label } : {}) });
       const room = roomOf(next, action.roomKey);
       if (next === state.editor || !room) return state;
       return say(state, next, { text: "furnitureAdded", vars: { item: action.itemLabel, name: room } });
@@ -401,6 +401,16 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
   const { editor, drag, note, sheetKey } = ui;
   const rooms = editor.plan.rooms;
   const selected = roomOf(editor, editor.selectedKey) ?? null;
+
+  /* The guided tour needs a room chosen to show the room tools; it asks, and the first room is chosen. */
+  const noneChosen = selected === null;
+  const firstRoomKey = editor.plan.rooms[0]?.key ?? null;
+  useEffect(() => {
+    if (!noneChosen || firstRoomKey === null) return;
+    const choose = () => dispatch({ type: "select", key: firstRoomKey });
+    window.addEventListener("hwl:tour-start", choose);
+    return () => window.removeEventListener("hwl:tour-start", choose);
+  }, [noneChosen, firstRoomKey]);
   const helpId = useId();
   const sheetId = useId();
 
@@ -707,14 +717,14 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
             onRename={() => dispatch({ type: "sheet", open: sheetKey === null })}
             onRemove={() => selected && dispatch({ type: "remove", key: selected.key })}
             onToggleDoor={(other) => selected && dispatch({ type: "toggleDoor", a: selected.key, b: other })}
-            onAddFurniture={(kind) => selected && dispatch({ type: "addFurniture", roomKey: selected.key, kind, itemLabel: t(`editor.furn_${kind}`) })}
+            onAddFurniture={(kind, label) => selected && dispatch({ type: "addFurniture", roomKey: selected.key, kind, ...(label ? { label } : {}), itemLabel: label ?? t(`editor.furn_${kind}`) })}
             onRotateFurniture={(id) => {
               const f = (editor.plan.furniture ?? []).find((item) => item.id === id);
-              dispatch({ type: "rotateFurniture", id, itemLabel: f ? t(`editor.furn_${f.kind}`) : "" });
+              dispatch({ type: "rotateFurniture", id, itemLabel: f ? (f.label ?? t(`editor.furn_${f.kind}`)) : "" });
             }}
             onRemoveFurniture={(id) => {
               const f = (editor.plan.furniture ?? []).find((item) => item.id === id);
-              dispatch({ type: "removeFurniture", id, itemLabel: f ? t(`editor.furn_${f.kind}`) : "" });
+              dispatch({ type: "removeFurniture", id, itemLabel: f ? (f.label ?? t(`editor.furn_${f.kind}`)) : "" });
             }}
             onOpenRoomMemories={selected && onOpenRoomMemories ? () => onOpenRoomMemories(selected.key) : undefined}
             onBlocked={(why) => dispatch({ type: "say", text: why })}

@@ -45,16 +45,24 @@ export interface Opening {
 }
 
 export type FurnitureKind =
-  | "sofa" | "table" | "bed" | "rug" | "stove" | "tree" | "bookshelf" | "armchair";
+  | "sofa" | "table" | "bed" | "rug" | "stove" | "tree" | "bookshelf" | "armchair" | "custom";
 
 export const FURNITURE_KINDS: readonly FurnitureKind[] = [
-  "sofa", "table", "bed", "rug", "stove", "tree", "bookshelf", "armchair",
+  "sofa", "table", "bed", "rug", "stove", "tree", "bookshelf", "armchair", "custom",
 ];
+
+/** The ready-made pieces, in the order the catalogue shows them; "custom" is the one the person names. */
+export const READY_FURNITURE: readonly FurnitureKind[] = FURNITURE_KINDS.filter((k) => k !== "custom");
+
+/** The longest name of a custom item. */
+export const MAX_FURNITURE_LABEL = 30;
 
 export interface FurnitureItem {
   id: string;
   roomKey: string;
   kind: FurnitureKind;
+  /** What a custom item is called, in the person's own words; only for kind "custom". */
+  label?: string;
   /** Position inside the room, 0..1 from its left and top. */
   u: number;
   v: number;

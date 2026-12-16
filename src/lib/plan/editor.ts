@@ -2,7 +2,7 @@ import { centre, rectsOverlap, segmentOffset, sharedWall } from "../geometry/rec
 import { snapMove, snapResize } from "../geometry/snap.ts";
 import { repairOpenings, validatePlan } from "./graph.ts";
 import { newRoomKey } from "./keys.ts";
-import { MAX_ROOMS } from "./types.ts";
+import { MAX_FURNITURE_LABEL, MAX_ROOMS } from "./types.ts";
 import type { FurnitureItem, FurnitureKind, Opening, Plan, Rect, Room, RoomKind, Unit, Wall } from "./types.ts";
 
 export type EditorState = {
@@ -27,7 +27,7 @@ export type EditorAction =
   | { type: "rename"; key: string; name: string }
   | { type: "setKind"; key: string; kind: RoomKind }
   | { type: "toggleDoor"; a: string; b: string }
-  | { type: "addFurniture"; roomKey: string; kind: FurnitureKind }
+  | { type: "addFurniture"; roomKey: string; kind: FurnitureKind; label?: string }
   | { type: "moveFurniture"; id: string; u: number; v: number; coalesce?: boolean }
   | { type: "rotateFurniture"; id: string }
   | { type: "removeFurniture"; id: string }
@@ -266,15 +266,27 @@ const FURNITURE_SPOTS: readonly [number, number][] = [
   [0.5, 0.5], [0.28, 0.35], [0.72, 0.35], [0.28, 0.68], [0.72, 0.68], [0.5, 0.25], [0.5, 0.75],
 ];
 
-function addFurniture(state: EditorState, roomKey: string, kind: FurnitureKind, random: () => number): EditorState {
+function addFurniture(state: EditorState, roomKey: string, kind: FurnitureKind, label: string | undefined, random: () => number): EditorState {
   if (!state.plan.rooms.some((r) => r.key === roomKey)) return state;
   const existing = state.plan.furniture ?? [];
   if (existing.length >= 60) return state;
   const inRoom = existing.filter((f) => f.roomKey === roomKey);
   const [u, v] = FURNITURE_SPOTS[inRoom.length % FURNITURE_SPOTS.length]!;
   const id = `f-${Math.floor(random() * 1e9).toString(36)}`;
-  const item: FurnitureItem = { id, roomKey, kind, u, v, rot: 0 };
+  const name = kind === "custom" ? cleanLabel(label) : null;
+  if (kind === "custom" && !name) return state;
+  const item: FurnitureItem = { id, roomKey, kind, u, v, rot: 0, ...(name ? { label: name } : {}) };
   return commit(state, { ...state.plan, furniture: [...existing, item] });
+}
+
+/** A custom item's name: trimmed, spaces made one, cut to the limit without splitting a character; null when empty. */
+function cleanLabel(label: string | undefined): string | null {
+  let out = "";
+  for (const ch of (label ?? "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim()) {
+    if (out.length + ch.length > MAX_FURNITURE_LABEL) break;
+    out += ch;
+  }
+  return out.trimEnd() || null;
 }
 
 function clampUnit(n: number): number {
@@ -350,7 +362,7 @@ export function editorReducer(
     case "toggleDoor":
       return toggleDoor(state, action.a, action.b);
     case "addFurniture":
-      return addFurniture(state, action.roomKey, action.kind, random);
+      return addFurniture(state, action.roomKey, action.kind, action.label, random);
     case "moveFurniture":
       return moveFurniture(state, action.id, action.u, action.v, action.coalesce);
     case "rotateFurniture":

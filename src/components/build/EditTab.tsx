@@ -15,9 +15,8 @@ import { errorText } from "@/lib/i18n";
 import { memberColor } from "@/lib/plan/colors";
 import { alignedVersions } from "@/lib/plan/diff";
 import { planFromGraph, takenKeys } from "@/lib/plan/fromGraph";
-import { resizeInPlan } from "@/lib/plan/resize";
 import type { UnplacedHint } from "@/lib/plan/fromGraph";
-import type { Direction, Plan, PlanVersion, Rect, RoomGraph } from "@/lib/plan/types";
+import type { Direction, Plan, PlanVersion, RoomGraph } from "@/lib/plan/types";
 import { errorReason } from "@/lib/store/cloudStore";
 import type { Autosave } from "./useAutosave";
 import styles from "./LocalHouse.module.css";
@@ -110,8 +109,6 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
   const [latestPlan, setLatestPlan] = useState<Plan>(plan);
   const [editorRev, setEditorRev] = useState(0);
   const [showOthersShaded, setShowOthersShaded] = useState(false);
-  const [freeShape, setFreeShape] = useState(false);
-  const [selectedKey, setSelectedKey] = useState<string | null>(() => plan.rooms[0]?.key ?? null);
   const guess = mine?.source === "ai" && !changed;
   const { change, flush, status, reason } = saver;
   const hasOthers = house.versions.length > 1;
@@ -149,17 +146,6 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
     change(store, house.id, next);
   }, [house.id, change, store]);
 
-  const handleRoomResize = useCallback((key: string, nextRect: Rect) => {
-    setLatestPlan((cur) => {
-      const nextPlan = resizeInPlan(cur, key, nextRect);
-      if (!nextPlan) return cur;
-      setChanged(true);
-      forgetHints(house.id);
-      change(store, house.id, nextPlan);
-      return nextPlan;
-    });
-  }, [house.id, change, store]);
-
   const dismissHints = () => {
     forgetHints(house.id);
     setHints([]);
@@ -175,7 +161,7 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
           onClick={() => {
             setShowOthersShaded((v) => {
               const next = !v;
-              if (!next && !freeShape) setEditorRev((n) => n + 1);
+              if (!next) setEditorRev((n) => n + 1);
               return next;
             });
           }}
@@ -183,35 +169,17 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
           {t("build.showOthersShaded")}
         </button>
       ) : null}
-      <button
-        type="button"
-        className="text-button"
-        aria-pressed={freeShape}
-        onClick={() => {
-          setFreeShape((v) => {
-            const next = !v;
-            if (!next && !showOthersShaded) setEditorRev((n) => n + 1);
-            return next;
-          });
-        }}
-      >
-        {t(freeShape || showOthersShaded ? "build.backToEditor" : "build.freeShapeResize")}
-      </button>
     </div>
   );
 
-  if (showOthersShaded || freeShape) {
-    const activeRoom = latestPlan.rooms.find((r) => r.key === selectedKey) ?? null;
+  if (showOthersShaded) {
     return (
       <div {...panel} className="split">
         <div className="split-stage">
           <PlanView
             plan={latestPlan}
-            ghost={showOthersShaded ? otherGhosts : undefined}
+            ghost={otherGhosts}
             ghostAbove
-            selectedKey={selectedKey}
-            onRoomTap={setSelectedKey}
-            onRoomResize={handleRoomResize}
             locale={locale}
             roomLabel={names.room}
           />
@@ -219,14 +187,6 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
         <div className="split-column">
           {header}
           {modeControls}
-          <p className={styles.note}>{t("build.freeShapeHint")}</p>
-          {activeRoom ? (
-            <p className={styles.saveState}>
-              {t("build.roomDimensions", { name: names.room(activeRoom), w: activeRoom.w, h: activeRoom.h })}
-            </p>
-          ) : (
-            <p className={styles.note}>{t("build.pickRoomToResize")}</p>
-          )}
         </div>
       </div>
     );
