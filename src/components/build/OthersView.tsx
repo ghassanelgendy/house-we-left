@@ -1,0 +1,218 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import type { Names, PanelProps } from "@/components/house/names";
+import { useT } from "@/components/i18n/LocaleProvider";
+import { PLAN_SCALE, PlanView } from "@/components/plan/PlanView";
+import { adoptRoom } from "@/lib/plan/adopt";
+import type { Adoption } from "@/lib/plan/adopt";
+import { alignPlan, bestFlip } from "@/lib/plan/align";
+import { memberColor } from "@/lib/plan/colors";
+import type { House, Locale, Plan, Room } from "@/lib/plan/types";
+import styles from "./OthersView.module.css";
+
+/** Press and hold this long on a phone to open the menu. */
+const HOLD_MS = 500;
+/** A finger that moves further than this while pressing is scrolling, not holding. */
+const HOLD_SLOP = 10;
+
+interface Entry {
+  /** Everyone who put this room in this very place; the first one is whose colour it wears. */
+  memberIds: string[];
+  memberId: string;
+  /** Their room, in the frame both plans are drawn in here. */
+  room: Room;
+  /** Whether it would be new to my plan or would move a room I already have. */
+  add: boolean;
+  result: Adoption;
+}
+
+interface Menu { x: number; y: number; entries: Entry[] }
+
+/**
+ * "See others": my plan with the other relatives' rooms drawn over it. A
+ * right-click (or a press and hold on a phone) on a room somebody else
+ * remembers offers to take it into MY version: a room I lack is added, a
+ * room I place differently moves to where they put it. The same choices are
+ * listed under the plan, for keyboard and for anyone who does not find the
+ * gesture. Nothing changes until a choice is made.
+ */
+export function OthersView({ house, memberId, plan, locale, names, header, panel, controls, onAdopt }: {
+  house: House;
+  memberId: string;
+  plan: Plan;
+  locale: Locale;
+  names: Names;
+  header: ReactNode;
+  panel: PanelProps;
+  controls: ReactNode;
+  onAdopt: (next: Plan) => void;
+}) {
+  const t = useT();
+  const stage = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const [said, setSaid] = useState("");
+  const hold = useRef<{ timer: number; x: number; y: number; id: number } | null>(null);
+
+  const mine = useMemo(() => alignPlan(plan), [plan]);
+  const others = useMemo(
+    () => house.versions
+      .filter((v) => v.memberId !== memberId)
+      .map((v) => ({ memberId: v.memberId, plan: bestFlip(alignPlan(v.plan), mine), source: v.plan })),
+    [house.versions, memberId, mine],
+  );
+  const ghosts = useMemo(
+    () => others.map((o) => ({
+      plan: o.plan, color: memberColor(house, o.memberId), label: names.member(o.memberId), visibility: "ghost" as const,
+    })),
+    [others, house, names],
+  );
+
+  /** Every room of everyone else that differs from mine, with what taking it would do. */
+  const entries = useMemo<Entry[]>(() => {
+    const out: Entry[] = [];
+    for (const o of others) {
+      for (const room of o.plan.rooms) {
+        const result = adoptRoom(plan, o.source, room.key);
+        if (!result.ok && (result.why === "same" || result.why === "missing")) continue;
+        const add = !plan.rooms.some((r) => r.key === room.key);
+        // Relatives who drew the room in the same place are one choice, not one each.
+        const twin = out.find((e) => e.room.key === room.key && e.room.x === room.x && e.room.y === room.y
+          && e.room.w === room.w && e.room.h === room.h);
+        if (twin) twin.memberIds.push(o.memberId);
+        else out.push({ memberId: o.memberId, memberIds: [o.memberId], room, add, result });
+      }
+    }
+    return out;
+  }, [others, plan]);
+
+  const closeMenu = () => setMenu(null);
+
+  // Escape, a press elsewhere or a scroll puts the menu away.
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(null);
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.("[data-others-menu]")) setMenu(null);
+    };
+    const away = () => setMenu(null);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("scroll", away, true);
+    window.addEventListener("resize", away);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("scroll", away, true);
+      window.removeEventListener("resize", away);
+    };
+  }, [menu]);
+
+  const openAt = (clientX: number, clientY: number) => {
+    const svg = stage.current?.querySelector("svg");
+    const m = svg?.getScreenCTM()?.inverse();
+    if (!m) return;
+    const p = new DOMPoint(clientX, clientY).matrixTransform(m);
+    const x = p.x / PLAN_SCALE;
+    const y = p.y / PLAN_SCALE;
+    const here = entries.filter((e) => x >= e.room.x && x <= e.room.x + e.room.w && y >= e.room.y && y <= e.room.y + e.room.h);
+    setMenu({ x: clientX, y: clientY, entries: here });
+  };
+
+  const cancelHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  };
+
+  const choose = (e: Entry) => {
+    closeMenu();
+    if (!e.result.ok) return;
+    onAdopt(e.result.plan);
+    const name = names.room(e.room);
+    setSaid(t(e.add ? "build.othersAdded" : "build.othersMoved", { room: name, name: e.memberIds.map((id) => names.member(id)).join(", ") }));
+  };
+
+  const label = (e: Entry) => t(e.add ? "build.othersAddItem" : "build.othersUseItem", {
+    room: names.room(e.room), name: e.memberIds.map((id) => names.member(id)).join(locale === "ar" ? "، " : ", "),
+  });
+  const why = (e: Entry) => (e.result.ok ? null : t(`build.othersWhy_${e.result.why}`));
+
+  const item = (e: Entry, i: number) => {
+    const blocked = why(e);
+    return (
+      <li key={`${e.memberId}-${e.room.key}-${i}`}>
+        <button
+          type="button"
+          role={menu ? "menuitem" : undefined}
+          className={menu ? styles.menuItem : "text-button"}
+          aria-disabled={blocked ? true : undefined}
+          onClick={() => (blocked ? setSaid(blocked) : choose(e))}
+        >
+          <i className={styles.dot} style={{ background: memberColor(house, e.memberId) }} aria-hidden="true" />
+          <bdi>{label(e)}</bdi>
+        </button>
+        {blocked ? <span className={styles.why}>{blocked}</span> : null}
+      </li>
+    );
+  };
+
+  const place = menu ? {
+    left: Math.max(8, Math.min(menu.x, (typeof window === "undefined" ? 360 : window.innerWidth) - 288)),
+    top: Math.max(8, Math.min(menu.y, (typeof window === "undefined" ? 600 : window.innerHeight) - 56 - menu.entries.length * 52)),
+  } : undefined;
+
+  return (
+    <div {...panel} className="split">
+      <div
+        ref={stage}
+        className={`split-stage ${styles.stage}`}
+        data-tour="plan"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          cancelHold();
+          openAt(e.clientX, e.clientY);
+        }}
+        onPointerDown={(e: ReactPointerEvent) => {
+          if (e.pointerType === "mouse" || !e.isPrimary) return;
+          cancelHold();
+          const { clientX: x, clientY: y, pointerId: id } = e;
+          hold.current = { x, y, id, timer: window.setTimeout(() => { hold.current = null; openAt(x, y); }, HOLD_MS) };
+        }}
+        onPointerMove={(e: ReactPointerEvent) => {
+          const h = hold.current;
+          if (h && h.id === e.pointerId && Math.hypot(e.clientX - h.x, e.clientY - h.y) > HOLD_SLOP) cancelHold();
+        }}
+        onPointerUp={cancelHold}
+        onPointerCancel={cancelHold}
+      >
+        <PlanView plan={mine} ghost={ghosts} ghostAbove locale={locale} roomLabel={names.room} />
+      </div>
+
+      <div className="split-column">
+        {header}
+        {controls}
+        <section className={styles.panel} aria-labelledby="others-h">
+          <h2 id="others-h" className={styles.heading}>{t("build.othersTitle")}</h2>
+          <p className={styles.hint}>{t("build.othersHint")}</p>
+          <p className={styles.said} role="status">{said}</p>
+          {entries.length === 0 ? (
+            <p>{t("build.othersNothing")}</p>
+          ) : (
+            <ul className={styles.list}>{entries.map(item)}</ul>
+          )}
+        </section>
+      </div>
+
+      {menu ? (
+        <div className={styles.menu} data-others-menu role="menu" aria-label={t("build.othersTitle")} style={place}>
+          {menu.entries.length === 0 ? (
+            <p className={styles.menuEmpty}>{t("build.othersMenuEmpty")}</p>
+          ) : (
+            <ul className={styles.menuList}>{menu.entries.map(item)}</ul>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}

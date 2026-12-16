@@ -14,6 +14,7 @@ import type { FurnitureKind, Locale, Plan, Rect, Room, RoomKind, Wall } from "@/
 import { RoomSheet } from "./RoomSheet";
 import { Toolbar } from "./Toolbar";
 import { usePointerDrag } from "./usePointerDrag";
+import { useCanvasView } from "./useCanvasView";
 import styles from "./Editor.module.css";
 
 export interface EditorProps {
@@ -419,6 +420,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
   /** Screen to drawing units, measured when a drag begins; the view does not change until it ends. */
   const toDrawing = useRef<DOMMatrix | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const { viewport: canvasBox, view: canvasView, grab: canvasGrab, bind: canvasBind, zoomBy, reset: resetZoom } = useCanvasView(() => dispatch({ type: "dragCancel" }));
 
   /* Tell the owner about every new plan. */
   const sent = useRef(editor.plan);
@@ -442,7 +444,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
     () => planViewBox({ x: box.x, y: box.y, w: box.w, h: box.h }),
     [box.x, box.y, box.w, box.h],
   );
-  const scale = size && size.w > 0 && size.h > 0 ? Math.min(size.w / vb.w, size.h / vb.h) : 1;
+  const scale = (size && size.w > 0 && size.h > 0 ? Math.min(size.w / vb.w, size.h / vb.h) : 1) * canvasView.k;
 
   /* When the view refits, glide from the old framing to the new one instead of jumping. */
   const shown = useRef(vb);
@@ -604,6 +606,16 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
   return (
     <div className={`split ${styles.editor}`} onKeyDown={onUndoKey}>
       <div className={`split-stage ${styles.stage}`} data-tour="plan">
+        <div
+          className={styles.viewport}
+          ref={canvasBox}
+          data-grab={canvasGrab === "idle" ? undefined : canvasGrab}
+          {...canvasBind}
+        >
+        <div
+          className={styles.zoom}
+          style={{ transform: `translate(${canvasView.x}px, ${canvasView.y}px) scale(${canvasView.k})` }}
+        >
         <div className={styles.fit} ref={wrap}>
           <div className={styles.under} aria-hidden="true">
             <PlanView plan={editor.plan} selectedKey={editor.selectedKey} locale={locale} fit={box} />
@@ -698,6 +710,13 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
               </g>
             ) : null}
           </svg>
+        </div>
+        </div>
+        <div className={styles.zoomBar} role="group" aria-label={t("editor.zoomLabel")}>
+          <button type="button" onClick={() => zoomBy(1 / 1.25)} aria-label={t("editor.zoomOut")}>−</button>
+          <button type="button" onClick={resetZoom} aria-label={t("editor.zoomReset")}>{Math.round(canvasView.k * 100)}%</button>
+          <button type="button" onClick={() => zoomBy(1.25)} aria-label={t("editor.zoomIn")}>+</button>
+        </div>
         </div>
       </div>
 

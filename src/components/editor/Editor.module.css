@@ -71,3 +71,19 @@
   .fit { transition: none; }
   .shake { animation: none; }
 }
+
+/* Zoom and pan: the viewport clips, the zoom layer moves, the plan inside keeps its own fit. */
+.viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; overscroll-behavior: contain; }
+.viewport[data-grab="ready"] { cursor: grab; }
+.viewport[data-grab="moving"] { cursor: grabbing; }
+.zoom { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.zoomBar {
+  position: absolute; inset-block-end: 8px; inset-inline-end: 8px; z-index: 2;
+  display: flex; background: var(--paper-card); border: 2px solid var(--paper-ink); border-radius: var(--radius);
+}
+.zoomBar button {
+  min-inline-size: 44px; min-block-size: 44px; background: transparent; border: 0;
+  font: inherit; font-weight: 700; color: var(--paper-ink); cursor: pointer;
+}
+.zoomBar button:hover, .zoomBar button:focus-visible { background: var(--paper-alt); }
+@media (prefers-reduced-motion: reduce) { .zoom { will-change: auto; } }

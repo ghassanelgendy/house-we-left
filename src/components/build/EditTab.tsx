@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { DescribeForm } from "@/components/describe/DescribeForm";
 import { Editor } from "@/components/editor/Editor";
+import { OthersView } from "./OthersView";
 import type { HouseContext } from "@/components/house/HouseScreen";
 import { useNames } from "@/components/house/names";
 import type { PanelProps } from "@/components/house/names";
@@ -12,8 +13,6 @@ import { PlanView } from "@/components/plan/PlanView";
 import { Wizard } from "@/components/wizard/Wizard";
 import type { ErrorCode } from "@/lib/errorCodes";
 import { errorText } from "@/lib/i18n";
-import { memberColor } from "@/lib/plan/colors";
-import { alignedVersions } from "@/lib/plan/diff";
 import { planFromGraph, takenKeys } from "@/lib/plan/fromGraph";
 import type { UnplacedHint } from "@/lib/plan/fromGraph";
 import type { Direction, Plan, PlanVersion, RoomGraph } from "@/lib/plan/types";
@@ -112,18 +111,6 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
   const guess = mine?.source === "ai" && !changed;
   const { change, flush, status, reason } = saver;
   const hasOthers = house.versions.length > 1;
-  const otherGhosts = useMemo(() => {
-    if (!hasOthers) return [];
-    const activeId = mine?.memberId ?? memberId;
-    return alignedVersions(house)
-      .filter((v) => v.memberId !== activeId)
-      .map((v) => ({
-        plan: v.plan,
-        color: memberColor(house, v.memberId),
-        label: names.member(v.memberId),
-        visibility: "ghost" as const,
-      }));
-  }, [hasOthers, house, memberId, mine?.memberId, names]);
 
   const leave = useRef({ flush, reload });
   useEffect(() => {
@@ -166,29 +153,25 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
             });
           }}
         >
-          {t("build.showOthersShaded")}
+          {t(showOthersShaded ? "build.backToEditor" : "build.showOthersShaded")}
         </button>
       ) : null}
     </div>
   );
 
-  if (showOthersShaded) {
+  if (showOthersShaded && mine) {
     return (
-      <div {...panel} className="split">
-        <div className="split-stage">
-          <PlanView
-            plan={latestPlan}
-            ghost={otherGhosts}
-            ghostAbove
-            locale={locale}
-            roomLabel={names.room}
-          />
-        </div>
-        <div className="split-column">
-          {header}
-          {modeControls}
-        </div>
-      </div>
+      <OthersView
+        house={house}
+        memberId={mine.memberId}
+        plan={latestPlan}
+        locale={locale}
+        names={names}
+        header={header}
+        panel={panel}
+        controls={modeControls}
+        onAdopt={edited}
+      />
     );
   }
 

@@ -185,3 +185,31 @@ export function interpolate(a: Plan, b: Plan, t: number): Plan {
     ...(lead.furniture !== undefined ? { furniture: lead.furniture.map((f) => ({ ...f })) } : {}),
   };
 }
+
+/** How `alignPlan` moved a plan: quarter turns clockwise, then a shift by whole units. */
+export interface AlignTransform { turns: number; dx: number; dy: number }
+
+/** The turns and shift `alignPlan(p)` applies, so a rectangle in the aligned frame can be brought back. */
+export function alignTransform(p: Plan): AlignTransform {
+  let plan: Plan = p;
+  let turns = 0;
+  for (; turns < 3; turns++) {
+    const e = entranceOf(plan);
+    if (!e || e.opening.wall === "s") break;
+    plan = quarterTurn(plan);
+  }
+  const mid = entranceMidpoint(plan);
+  if (mid) return { turns, dx: 0 - Math.round(mid.x), dy: 0 - Math.round(mid.y) };
+  const b = bounds(plan.rooms);
+  return { turns, dx: 0 - b.x, dy: 0 - b.y };
+}
+
+/** A rectangle from the aligned frame, put back where it belongs in the plan that was aligned. */
+export function unalignRect(r: { x: number; y: number; w: number; h: number }, t: AlignTransform) {
+  let rect = { x: r.x - t.dx, y: r.y - t.dy, w: r.w, h: r.h };
+  for (let i = 0; i < t.turns; i++) {
+    // The inverse of one quarter turn (x, y, w, h) -> (-(y + h), x, h, w).
+    rect = { x: rect.y, y: 0 - rect.x - rect.w, w: rect.h, h: rect.w };
+  }
+  return rect;
+}

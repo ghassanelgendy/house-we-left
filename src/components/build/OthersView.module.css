@@ -1,0 +1,33 @@
+/* A press and hold must open the menu, not the browser's own copy-and-share sheet. */
+.stage { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
+.panel { display: grid; gap: 12px; }
+.heading { font-family: var(--font-display); font-size: var(--step-lead); line-height: 1.15; }
+.hint { color: var(--paper-muted); font-size: var(--step-small); }
+.said { min-block-size: 1.5em; font-weight: 700; color: var(--fern); }
+.list, .menuList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.list li { display: grid; gap: 2px; }
+.list :global(.text-button) { justify-content: flex-start; text-align: start; gap: 10px; }
+.dot { flex: none; inline-size: 12px; block-size: 12px; border-radius: 50%; border: 1.5px solid var(--paper-ink); }
+.why { font-size: var(--step-small); color: var(--paper-muted); padding-inline-start: 22px; }
+
+.menu {
+  position: fixed;
+  z-index: 70;
+  inline-size: 280px;
+  padding: 6px;
+  background: var(--paper-card);
+  color: var(--paper-ink);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink-md);
+}
+.menuEmpty { padding: 10px; font-size: var(--step-small); }
+.menuItem {
+  display: flex; align-items: center; gap: 10px; inline-size: 100%;
+  min-block-size: 48px; padding: 6px 10px; text-align: start; font-size: 0.9rem; line-height: 1.25;
+  background: transparent; border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer;
+}
+.menuItem:hover, .menuItem:focus-visible { background: var(--paper-alt); }
+.menuItem[aria-disabled="true"] { color: var(--paper-muted); }
+.menu .why { display: block; padding: 0 10px 6px 32px; }
