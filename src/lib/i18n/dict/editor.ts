@@ -10,6 +10,9 @@ export const editor: Dict = {
 
     toolbarLabel: "Plan tools",
     add: "Add room",
+    addInside: "Room inside this room",
+    addedInside: "New room added inside. Give it a name, then drag it where it belongs.",
+    cantAddInside: "There is no free space inside this room for another one.",
     undo: "Undo",
     redo: "Redo",
     roomTools: "Tools for {name}",
@@ -113,6 +116,9 @@ export const editor: Dict = {
 
     toolbarLabel: "أدوات المخطط",
     add: "أضف غرفة",
+    addInside: "غرفة داخل هذه الغرفة",
+    addedInside: "أُضيفت غرفة جديدة في الداخل. اكتب اسمها ثم اسحبها إلى مكانها.",
+    cantAddInside: "لا توجد مساحة فارغة داخل هذه الغرفة لغرفة أخرى.",
     undo: "تراجع",
     redo: "أعد",
     roomTools: "أدوات {name}",

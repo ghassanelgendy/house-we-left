@@ -26,6 +26,8 @@ export interface ToolbarProps {
   /** `id` of the room sheet, for aria-controls. */
   sheetId: string;
   onAdd: () => void;
+  /** A room inside the selected room; absent when no room is selected. */
+  onAddInside?: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onRename: () => void;
@@ -118,7 +120,7 @@ function CustomItem({ onAdd }: { onAdd: (label: string) => void }) {
 
 export function Toolbar({
   addWhy, undoWhy, redoWhy, selected, sheetOpen, sheetId,
-  onAdd, onUndo, onRedo, onRename, onRemove, onToggleDoor, onAddFurniture, onRotateFurniture, onRemoveFurniture, onOpenRoomMemories, onChatRoom, chatWhy, onBlocked,
+  onAdd, onAddInside, onUndo, onRedo, onRename, onRemove, onToggleDoor, onAddFurniture, onRotateFurniture, onRemoveFurniture, onOpenRoomMemories, onChatRoom, chatWhy, onBlocked,
 }: ToolbarProps) {
   const t = useT();
   const none = selected ? null : t("editor.whyNoSelection");
@@ -126,6 +128,7 @@ export function Toolbar({
     <div className={styles.toolbar} role="group" aria-label={t("editor.toolbarLabel")}>
       <div className={styles.bar} data-tour="add">
         <Tool label={t("editor.add")} why={addWhy} primary onPress={onAdd} onBlocked={onBlocked} />
+        <Tool label={t("editor.addInside")} why={addWhy ?? (onAddInside ? null : t("editor.whyNoSelection"))} onPress={onAddInside ?? (() => undefined)} onBlocked={onBlocked} />
         <Tool label={t("editor.undo")} why={undoWhy} onPress={onUndo} onBlocked={onBlocked} />
         <Tool label={t("editor.redo")} why={redoWhy} onPress={onRedo} onBlocked={onBlocked} />
       </div>
@@ -208,14 +211,14 @@ export function Toolbar({
             ) : null}
           </details>
         ) : null}
-        {selected && onChatRoom ? (
-          <div className={styles.memoryJump}>
+        {onChatRoom ? (
+          <div className={styles.memoryJump} data-tour="chat">
             <button type="button" className="action-secondary" onClick={onChatRoom}>
-              {t("chat.open")}
+              {selected ? t("chat.openAbout", { room: selected.label }) : t("chat.open")}
             </button>
           </div>
         ) : null}
-        {selected && !onChatRoom && chatWhy ? (
+        {!onChatRoom && chatWhy ? (
           <div className={styles.memoryJump}>
             <button type="button" className="action-secondary" aria-disabled="true" onClick={() => undefined}>{t("chat.open")}</button>
             <p>{chatWhy}</p>

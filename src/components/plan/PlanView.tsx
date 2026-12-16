@@ -7,6 +7,11 @@ import type { ResizeHandle } from "@/lib/plan/resize";
 import type { Locale, Opening, Pin, Plan, Rect, Room, Wall } from "@/lib/plan/types";
 import styles from "./PlanView.module.css";
 
+/** Rooms from the largest down, so a room inside another is drawn (and pressed) on top of it. */
+export function bigFirst(rooms: Room[]): Room[] {
+  return [...rooms].sort((a, b) => b.w * b.h - a.w * a.h);
+}
+
 /**
  * The floor plan as a drawing. No hooks and no browser APIs, so it renders
  * on the server; pass `onRoomTap` only from a client component.
@@ -347,7 +352,7 @@ export function PlanView({
     >
       {ghostAbove ? null : ghosts}
 
-      {plan.rooms.map((room) => {
+      {bigFirst(plan.rooms).map((room) => {
         const name = nameOf(room);
         const selected = room.key === selectedKey;
         const state = selected ? styles.selected : visited.has(room.key) ? styles.visited : "";
@@ -366,6 +371,7 @@ export function PlanView({
             key={room.key}
             className={[styles.room, state, toneClass, interactive ? styles.tappable : ""].filter(Boolean).join(" ")}
             style={fade(room.key)}
+            data-room-key={room.key}
             {...tapProps(room.key, aria, selected)}
           >
             <rect className={styles.floor} x={n2(room.x * S)} y={n2(room.y * S)} width={n2(room.w * S)} height={n2(room.h * S)} />
@@ -412,7 +418,7 @@ export function PlanView({
 
       {ghostAbove ? ghosts : null}
 
-      {plan.rooms.map((room) => (
+      {bigFirst(plan.rooms).map((room) => (
         <path key={room.key} className={styles.walls} d={wallPath(room, gaps)} style={fade(room.key)} />
       ))}
       <Openings gaps={gaps} entranceTitle={translate(locale, "walk.entrance")} styleOf={(key) => fade(key)} />

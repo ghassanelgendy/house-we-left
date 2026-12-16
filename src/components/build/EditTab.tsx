@@ -185,7 +185,7 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
       store={store}
       memberId={memberId}
       roomKey={chatRoom}
-      roomName={names.roomByKey(chatRoom)}
+      roomName={names.roomByKey}
       memberName={names.member}
       onClose={() => setChatRoom(null)}
     />

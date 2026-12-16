@@ -18,3 +18,5 @@
 .problem { min-block-size: 0; margin: 0; padding-inline: 12px; color: var(--ember, #a33); font-size: var(--step-small); }
 .form { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 8px 12px 12px; align-items: end; }
 .form textarea { font: inherit; resize: none; padding: 8px; border: 2px solid var(--paper-ink); border-radius: var(--radius); background: var(--paper-bg, #fff); color: inherit; }
+.tag { margin: 2px 0 0; font-size: var(--step-small); color: var(--paper-muted); }
+.aboutChip { grid-column: 1 / -1; justify-self: start; font: inherit; font-size: var(--step-small); padding: 2px 10px; background: var(--paper-alt); border: 1.5px solid var(--paper-ink); border-radius: 999px; cursor: pointer; }

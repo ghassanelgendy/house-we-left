@@ -1,6 +1,6 @@
 import type { Rect, Room, Unit, Wall } from "../plan/types.ts";
 import { MIN_ROOM_SIDE } from "../plan/graph.ts";
-import { rectsOverlap } from "./rect.ts";
+import { clash, contains } from "./rect.ts";
 
 /** Moves one wall outwards by d (inwards when negative). */
 function grow<T extends Rect>(r: T, wall: Wall, d: Unit): T {
@@ -52,18 +52,25 @@ function shift(r: Rect, far: Wall, near: Wall, others: Rect[]): Unit {
   return pull(r, far, others) || -pull(r, near, others);
 }
 
-function settle(room: Room, others: Room[]): Room | null {
+/**
+ * A room may be put inside another, but never swallows one by moving or
+ * growing over it: it can only keep the rooms it already held.
+ */
+function settle(room: Room, others: Room[], before: Room): Room | null {
   if (room.w < MIN_ROOM_SIDE || room.h < MIN_ROOM_SIDE) return null;
-  return others.some((o) => rectsOverlap(room, o)) ? null : room;
+  if (others.some((o) => contains(room, o) && !contains(before, o))) return null;
+  return others.some((o) => clash(room, o)) ? null : room;
 }
 
 /** Moves a room on the whole-unit grid; null when it would overlap. */
 export function snapMove(room: Room, dx: Unit, dy: Unit, others: Room[]): Room | null {
   const rest = others.filter((o) => o.key !== room.key);
   let moved: Room = { ...room, x: Math.round(room.x + dx), y: Math.round(room.y + dy) };
-  moved = { ...moved, x: moved.x + shift(moved, "e", "w", rest) };
-  moved = { ...moved, y: moved.y + shift(moved, "s", "n", rest) };
-  return settle(moved, rest);
+  // Walls snap to neighbours, not to the room it sits in or the rooms it holds.
+  const near = rest.filter((o) => !contains(o, moved) && !contains(moved, o));
+  moved = { ...moved, x: moved.x + shift(moved, "e", "w", near) };
+  moved = { ...moved, y: moved.y + shift(moved, "s", "n", near) };
+  return settle(moved, rest, room);
 }
 
 /**
@@ -74,5 +81,6 @@ export function snapMove(room: Room, dx: Unit, dy: Unit, others: Room[]): Room |
 export function snapResize(room: Room, wall: Wall, delta: Unit, others: Room[]): Room | null {
   const rest = others.filter((o) => o.key !== room.key);
   const sized = grow(room, wall, Math.round(delta));
-  return settle(grow(sized, wall, pull(sized, wall, rest)), rest);
+  const near = rest.filter((o) => !contains(o, sized) && !contains(sized, o));
+  return settle(grow(sized, wall, pull(sized, wall, near)), rest, room);
 }

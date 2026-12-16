@@ -18,29 +18,39 @@ export function useRoomMenu(
   target: RefObject<HTMLElement | null>,
   roomAt: (clientX: number, clientY: number) => string | null,
   onOpen: (roomKey: string | null) => void,
+  options: {
+    /** Leave presses inside this selector to someone else's own menu. */
+    ignore?: string;
+    /** Open only over a room; over bare ground the browser's own menu stays. */
+    needRoom?: boolean;
+  } = {},
 ) {
+  const { ignore, needRoom = false } = options;
   const [menu, setMenu] = useState<RoomMenu | null>(null);
 
   useEffect(() => {
     const el = target.current;
     if (!el) return;
     let hold: { timer: number; x: number; y: number; id: number } | null = null;
-    const open = (x: number, y: number) => {
+    const skipped = (t: EventTarget | null) => !!ignore && t instanceof Element && t.closest(ignore) !== null;
+    const open = (x: number, y: number): boolean => {
       const roomKey = roomAt(x, y);
+      if (needRoom && roomKey === null) return false;
       onOpen(roomKey);
       setMenu({ x, y, roomKey });
+      return true;
     };
     const stop = () => {
       if (hold) window.clearTimeout(hold.timer);
       hold = null;
     };
     const context = (e: MouseEvent) => {
-      e.preventDefault();
+      if (e.defaultPrevented || skipped(e.target)) return;
       stop();
-      open(e.clientX, e.clientY);
+      if (open(e.clientX, e.clientY)) e.preventDefault();
     };
     const down = (e: PointerEvent) => {
-      if (e.pointerType === "mouse" || !e.isPrimary) return;
+      if (e.pointerType === "mouse" || !e.isPrimary || skipped(e.target)) return;
       stop();
       const { clientX: x, clientY: y, pointerId: id } = e;
       hold = { x, y, id, timer: window.setTimeout(() => { hold = null; open(x, y); }, HOLD_MS) };
@@ -61,7 +71,7 @@ export function useRoomMenu(
       el.removeEventListener("pointerup", stop);
       el.removeEventListener("pointercancel", stop);
     };
-  }, [target, roomAt, onOpen]);
+  }, [target, roomAt, onOpen, ignore, needRoom]);
 
   // Escape, a press elsewhere, a scroll or a resize puts the menu away.
   useEffect(() => {

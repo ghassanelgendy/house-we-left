@@ -44,12 +44,12 @@ export interface HouseStore {
   addPin(houseId: string, pin: NewPin, media?: Blob): Promise<Pin>;
   deletePin(houseId: string, pinId: string): Promise<void>;
   /**
-   * The chat inside a room, oldest first; only newer lines when `after` (an ISO
+   * The house's chat, oldest first (`roomKey` null), or only the lines tagged with one room; only newer lines when `after` (an ISO
    * time) is given. Present only on a store whose house has other people.
    */
   listChat?(houseId: string, roomKey: string | null, after?: string): Promise<ChatMessage[]>;
   /** Adds one line to a room's chat as the current member. */
-  sendChat?(houseId: string, roomKey: string, text: string): Promise<ChatMessage>;
+  sendChat?(houseId: string, roomKey: string | null, text: string): Promise<ChatMessage>;
   /** A URL playable or showable right now. May be short-lived. */
   mediaUrl(houseId: string, mediaKey: string): Promise<string>;
   deleteHouse(id: string): Promise<void>;

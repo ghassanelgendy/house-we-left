@@ -1,4 +1,4 @@
-import { rectsOverlap } from "../geometry/rect.ts";
+import { clash } from "../geometry/rect.ts";
 import type { Rect, Room } from "./types.ts";
 
 export type ResizeHandle = "n" | "s" | "e" | "w" | "nw" | "ne" | "sw" | "se";
@@ -73,6 +73,6 @@ export function resizeRoom(
   options?: { minSide?: number; step?: number },
 ): Room | null {
   const next = resizeRoomRect(room, handle, dx, dy, options);
-  const overlaps = others.some((o) => o.key !== room.key && rectsOverlap(next, o));
+  const overlaps = others.some((o) => o.key !== room.key && clash(next, o));
   return overlaps ? null : { ...room, ...next };
 }

@@ -242,7 +242,7 @@ export function createCloudStore(deps: CloudDeps = {}): HouseStore {
     async sendChat(houseId, roomKey, text) {
       const got = await call<{ message: ChatMessage }>(
         path(`/houses/${id(houseId)}/chat`),
-        jsonInit("POST", { id: uuid(), roomKey, text }),
+        jsonInit("POST", { id: uuid(), ...(roomKey ? { roomKey } : {}), text }),
       );
       return got.message;
     },

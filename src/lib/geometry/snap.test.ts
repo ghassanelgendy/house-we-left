@@ -33,7 +33,13 @@ test("no snap to a room that is not alongside", () => {
 });
 
 test("a move that would overlap is refused", () => {
-  assert.equal(snapMove(room("a", 8, 0, 3, 3), -7, 0, [hall]), null);
+  assert.equal(snapMove(room("a", 8, 0, 3, 3), -6, 0, [hall]), null);
+});
+
+test("a small room may move into a bigger one, but a room never swallows another", () => {
+  assert.equal(snapMove(room("a", 8, 0, 3, 3), -7, 0, [hall])?.x, 1);
+  assert.equal(snapMove(hall, 0, 0, [hall, room("a", 1, 1, 2, 2)])?.x, 0, "keeps what it already holds");
+  assert.equal(snapMove(room("big", 6, 0, 6, 6), -6, 0, [hall, room("big", 6, 0, 6, 6)]), null);
 });
 
 test("a room is never blocked by itself", () => {

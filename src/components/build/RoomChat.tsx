@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { memberColor } from "@/lib/plan/colors";
-import { MAX_CHAT_TEXT } from "@/lib/plan/types";
+import { CHAT_HOUSE, MAX_CHAT_TEXT } from "@/lib/plan/types";
 import type { ChatMessage, House } from "@/lib/plan/types";
 import type { HouseStore } from "@/lib/store/types";
 import { setOpenChat } from "./chatBus";
@@ -23,11 +23,13 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
   house: House;
   store: HouseStore;
   memberId: string | null;
+  /** The room the chat was opened from, which new lines are tagged with until it is cleared; CHAT_HOUSE for none. */
   roomKey: string;
-  roomName: string;
+  roomName: (key: string) => string;
   memberName: (id: string) => string;
   onClose: () => void;
 }) {
+  const [about, setAbout] = useState<string | null>(roomKey === CHAT_HOUSE ? null : roomKey);
   const t = useT();
   const titleId = useId();
   const [lines, setLines] = useState<ChatMessage[]>([]);
@@ -47,7 +49,7 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
     const read = async () => {
       if (document.visibilityState === "hidden" || !store.listChat) return;
       try {
-        const got = await store.listChat(house.id, roomKey, last.current);
+        const got = await store.listChat(house.id, null, last.current);
         if (!live) return;
         setFailed(false);
         setLoaded(true);
@@ -68,7 +70,7 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
       live = false;
       window.clearInterval(timer);
     };
-  }, [store, house.id, roomKey]);
+  }, [store, house.id]);
 
   // New lines scroll into view unless the reader scrolled up to look at older ones.
   useEffect(() => {
@@ -77,9 +79,9 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
   }, [lines]);
 
   useEffect(() => {
-    setOpenChat(roomKey);
-    return () => setOpenChat(null);
-  }, [roomKey]);
+    setOpenChat(true);
+    return () => setOpenChat(false);
+  }, []);
 
   useEffect(() => {
     field.current?.focus();
@@ -94,7 +96,7 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
     if (!body || sending || !store.sendChat) return;
     setSending(true);
     try {
-      const sent = await store.sendChat(house.id, roomKey, body);
+      const sent = await store.sendChat(house.id, about, body);
       setText("");
       setFailed(false);
       stick.current = true;
@@ -113,7 +115,7 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
   return (
     <section className={styles.chat} role="dialog" aria-labelledby={titleId} data-chat>
       <header className={styles.head}>
-        <h2 id={titleId} className={styles.title}><bdi>{t("chat.title", { room: roomName })}</bdi></h2>
+        <h2 id={titleId} className={styles.title}>{t("chat.title")}</h2>
         <button type="button" className="text-button" onClick={onClose}>{t("chat.close")}</button>
       </header>
       <ol
@@ -135,6 +137,7 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
               <bdi>{m.memberId === memberId ? t("chat.you") : memberName(m.memberId)}</bdi>
               <time dateTime={m.createdAt}>{time(m.createdAt)}</time>
             </span>
+            {m.roomKey !== CHAT_HOUSE ? <p className={styles.tag}>{t("chat.about", { room: roomName(m.roomKey) })}</p> : null}
             <p className={styles.text} dir="auto">{m.text}</p>
           </li>
         ))}
@@ -142,6 +145,11 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
       <p className={styles.problem} role="status">{failed ? t("chat.failed") : ""}</p>
       {memberId ? (
         <form className={styles.form} onSubmit={send}>
+          {about ? (
+            <button type="button" className={styles.aboutChip} onClick={() => setAbout(null)} aria-label={t("chat.clearAbout")}>
+              <bdi>{t("chat.about", { room: roomName(about) })}</bdi> ×
+            </button>
+          ) : null}
           <textarea
             ref={field}
             value={text}

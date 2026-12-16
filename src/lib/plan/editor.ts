@@ -1,6 +1,6 @@
-import { centre, rectsOverlap, segmentOffset, sharedWall } from "../geometry/rect.ts";
+import { centre, clash, contains, rectsOverlap, segmentOffset, sharedWall } from "../geometry/rect.ts";
 import { snapMove, snapResize } from "../geometry/snap.ts";
-import { repairOpenings, validatePlan } from "./graph.ts";
+import { MIN_ROOM_SIDE, repairOpenings, validatePlan } from "./graph.ts";
 import { newRoomKey } from "./keys.ts";
 import { MAX_FURNITURE_LABEL, MAX_ROOMS } from "./types.ts";
 import type { FurnitureItem, FurnitureKind, Opening, Plan, Rect, Room, RoomKind, Unit, Wall } from "./types.ts";
@@ -23,6 +23,8 @@ export type EditorAction =
   | { type: "move"; key: string; dx: Unit; dy: Unit; coalesce?: boolean }
   | { type: "resize"; key: string; wall: Wall; delta: Unit; coalesce?: boolean }
   | { type: "add"; kind: RoomKind; name: string }
+  /** A new room inside the selected one (a pantry in a kitchen, a wardrobe in a bedroom). */
+  | { type: "addInside"; kind: RoomKind; name: string }
   | { type: "remove"; key: string }
   | { type: "rename"; key: string; name: string }
   | { type: "setKind"; key: string; kind: RoomKind }
@@ -153,6 +155,33 @@ function doorBetween(a: Room, b: Room, openings: Opening[]): Opening | null {
     id: newOpeningId(openings), type: "door", a: a.key, b: b.key,
     wall: seg.wall, offset: segmentOffset(a, seg),
   };
+}
+
+/**
+ * A room inside the selected room: the biggest of 4, 3 or 2 units square that
+ * fits where no other room is, scanning from the top-left of the host. No
+ * door is made (the room stands inside the other); returns the state itself
+ * when nothing is selected or the host has no free ground.
+ */
+function addInside(state: EditorState, kind: RoomKind, rawName: string, random: () => number): EditorState {
+  const { rooms } = state.plan;
+  if (rooms.length >= MAX_ROOMS) return state;
+  const host = rooms.find((r) => r.key === state.selectedKey);
+  if (!host) return state;
+  const key = newRoomKey(kind, rooms.map((r) => r.key), random);
+  for (let side = NEW_ROOM_SIDE; side >= MIN_ROOM_SIDE; side--) {
+    for (let y = host.y; y + side <= host.y + host.h; y++) {
+      for (let x = host.x; x + side <= host.x + host.w; x++) {
+        const room: Room = { key, name: cleanName(rawName), kind, x, y, w: side, h: side };
+        if (!contains(host, room) || rooms.some((o) => o !== host && clash(room, o))) continue;
+        // Not over a room the host already holds, so rooms inside a room do not stack.
+        if (rooms.some((o) => o !== host && rectsOverlap(room, o))) continue;
+        const plan: Plan = { ...state.plan, rooms: [...rooms, room] };
+        if (validatePlan(plan).ok) return commit(state, plan, { selectedKey: key });
+      }
+    }
+  }
+  return state;
 }
 
 function addRoom(
@@ -353,6 +382,8 @@ export function editorReducer(
     }
     case "add":
       return addRoom(state, action.kind, action.name, random);
+    case "addInside":
+      return addInside(state, action.kind, action.name, random);
     case "remove":
       return removeRoom(state, action.key);
     case "rename":

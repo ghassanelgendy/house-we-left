@@ -1,4 +1,4 @@
-import { rectsOverlap, sharedWall } from "../geometry/rect.ts";
+import { clash, contains, rectsOverlap } from "../geometry/rect.ts";
 import { matchRooms } from "./match.ts";
 import { alignPlan, alignTransform, bestFlip, unalignFurniture, unalignRect } from "./align.ts";
 import { editorReducer, initialEditorState } from "./editor.ts";
@@ -13,25 +13,27 @@ const MAX_FURNITURE = 60;
 export type AdoptPart = "room" | "furniture";
 
 export type Adoption =
-  | { ok: true; plan: Plan; added: boolean }
+  /** `exact`: the room is where the other person drew it; false when that spot was taken and the nearest free one was used. */
+  | { ok: true; plan: Plan; added: boolean; exact: boolean }
   /** same: already like mine; overlap: it would sit on another of my rooms; full: no free place; missing: not in theirs */
   | { ok: false; why: "same" | "overlap" | "full" | "missing" | "nofurniture" };
 
 /** How far from the remembered spot a new room may be pushed to find a free one, in grid units. */
 const SEARCH = 24;
 
-function touchesAny(r: Rect, rooms: Room[]): boolean {
-  return rooms.some((o) => sharedWall(r, o) !== null);
+/** `r` would sit on another room, or swallow one: a room may stand inside another, never over one. */
+function blocked(r: Rect, o: Room): boolean {
+  return clash(r, o) || contains(r, o);
 }
 
-/** The free spot nearest `want` that touches another room, or null. */
+/** The free spot nearest `want`, or null. */
 function freeSpot(want: Rect, rooms: Room[]): Rect | null {
   for (let d = 0; d <= SEARCH; d++) {
     for (let dy = -d; dy <= d; dy++) {
       for (let dx = -d; dx <= d; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
         const r = { ...want, x: want.x + dx, y: want.y + dy };
-        if (!rooms.some((o) => rectsOverlap(r, o)) && touchesAny(r, rooms)) return r;
+        if (!rooms.some((o) => rectsOverlap(r, o))) return r;
       }
     }
   }
@@ -80,18 +82,21 @@ export function adoptRoom(mine: Plan, theirs: Plan, key: string, part: AdoptPart
     const kept = (mine.furniture ?? []).filter((f) => f.roomKey !== into);
     if (kept.length + theirFurniture.length > MAX_FURNITURE) return { ok: false, why: "full" };
     const plan: Plan = { ...mine, furniture: [...kept, ...theirFurniture] };
-    return validatePlan(plan).ok ? { ok: true, plan, added: false } : { ok: false, why: "overlap" };
+    return validatePlan(plan).ok ? { ok: true, plan, added: false, exact: true } : { ok: false, why: "overlap" };
   }
 
   let rooms: Room[];
+  let exact = true;
   if (have) {
     if (have.x === want.x && have.y === want.y && have.w === want.w && have.h === want.h) return { ok: false, why: "same" };
-    if (mine.rooms.some((o) => o.key !== into && rectsOverlap(want, o))) return { ok: false, why: "overlap" };
+    if (mine.rooms.some((o) => o.key !== into && blocked(want, o))) return { ok: false, why: "overlap" };
     rooms = mine.rooms.map((r) => (r.key === into ? { ...r, ...want } : r));
   } else {
     if (mine.rooms.length >= MAX_ROOMS) return { ok: false, why: "full" };
-    const spot = freeSpot(want, mine.rooms);
+    // Exactly where they drew it, unless that ground is taken; then the nearest free ground.
+    const spot = mine.rooms.some((o) => blocked(want, o)) ? freeSpot(want, mine.rooms) : want;
     if (!spot) return { ok: false, why: "full" };
+    exact = spot.x === want.x && spot.y === want.y;
     rooms = [...mine.rooms, { key, name: room.name, kind: room.kind, ...spot }];
   }
 
@@ -113,7 +118,7 @@ export function adoptRoom(mine: Plan, theirs: Plan, key: string, part: AdoptPart
     const all = [...(plan.furniture ?? []), ...theirFurniture].slice(0, MAX_FURNITURE);
     plan = { ...plan, furniture: all };
   }
-  return validatePlan(plan).ok ? { ok: true, plan, added: !have } : { ok: false, why: "overlap" };
+  return validatePlan(plan).ok ? { ok: true, plan, added: !have, exact } : { ok: false, why: "overlap" };
 }
 
 export interface AdoptChoice {

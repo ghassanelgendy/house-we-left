@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { CHAT_HOUSE } from "@/lib/plan/types";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
-import { PLAN_SCALE, PlanView, planViewBox } from "@/components/plan/PlanView";
-import { bounds, rectsOverlap, sharedWall } from "@/lib/geometry/rect";
+import { PLAN_SCALE, PlanView, bigFirst, planViewBox } from "@/components/plan/PlanView";
+import { bounds, clash, sharedWall } from "@/lib/geometry/rect";
 import { snapMove, snapResize } from "@/lib/geometry/snap";
 import { canRedo, canUndo, createEditorReducer, initialEditorState } from "@/lib/plan/editor";
 import type { EditorState } from "@/lib/plan/editor";
@@ -74,6 +75,7 @@ type UiAction =
   | { type: "nudge"; key: string; dx: number; dy: number }
   | { type: "stretch"; key: string; wall: Wall; delta: number }
   | { type: "add"; name: string }
+  | { type: "addInside"; name: string }
   | { type: "remove"; key: string }
   | { type: "toggleDoor"; a: string; b: string }
   | { type: "addFurniture"; roomKey: string; kind: FurnitureKind; label?: string; itemLabel: string }
@@ -111,7 +113,7 @@ function grown(room: Room, wall: Wall, delta: number): Room {
 
 function moveRefusal(room: Room, dx: number, dy: number, rooms: Room[]): Words {
   const raw = { ...room, x: room.x + dx, y: room.y + dy };
-  const other = rooms.find((o) => o.key !== room.key && rectsOverlap(raw, o));
+  const other = rooms.find((o) => o.key !== room.key && clash(raw, o));
   if (other) return { text: "cantMoveOverlap", vars: { other } };
   // The geometry allows it, so it was the front door that would have been walled in.
   return { text: snapMove(room, dx, dy, rooms) ? "cantMoveDoor" : "cantMove", vars: {} };
@@ -121,7 +123,7 @@ function resizeRefusal(room: Room, wall: Wall, delta: number, rooms: Room[]): Wo
   const side = wall === "n" || wall === "s" ? room.h : room.w;
   if (side + delta < MIN_ROOM_SIDE) return { text: "cantResizeSmall", vars: { name: room } };
   const raw = grown(room, wall, delta);
-  const other = rooms.find((o) => o.key !== room.key && rectsOverlap(raw, o));
+  const other = rooms.find((o) => o.key !== room.key && clash(raw, o));
   if (other) return { text: "cantResizeOverlap", vars: { other } };
   return { text: snapResize(room, wall, delta, rooms) ? "cantResizeDoor" : "cantResize", vars: {} };
 }
@@ -249,6 +251,12 @@ function step(state: UiState, action: UiAction): UiState {
         return say(state, editor, resizeRefusal(room, action.wall, delta, editor.plan.rooms), room.key);
       }
       return state;
+    }
+    case "addInside": {
+      if (ed.plan.rooms.length >= MAX_ROOMS) return say(state, ed, { text: "whyFull", vars: { max: MAX_ROOMS } });
+      const next = base(ed, { type: "addInside", kind: "other", name: action.name });
+      if (next === ed) return say(state, ed, { text: "cantAddInside", vars: {} });
+      return { ...say(state, next, { text: "addedInside", vars: {} }), sheetKey: next.selectedKey };
     }
     case "add": {
       if (ed.plan.rooms.length >= MAX_ROOMS) return say(state, ed, { text: "whyFull", vars: { max: MAX_ROOMS } });
@@ -635,6 +643,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
         <div
           className={styles.viewport}
           ref={canvasBox}
+          data-own-menu
           data-grab={canvasGrab === "idle" ? undefined : canvasGrab}
           {...canvasBind}
         >
@@ -659,7 +668,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
             data-dragging={drag ? drag.mode : undefined}
             {...bind({ kind: "bg" })}
           >
-            {rooms.map((room) => (
+            {bigFirst(rooms).map((room) => (
               <g
                 key={room.key}
                 className={styles.room}
@@ -753,7 +762,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
               <>
                 <p className={styles.menuTitle}><bdi>{roomLabel(menuRoom)}</bdi></p>
                 {onChatRoom ? (
-                  <button type="button" role="menuitem" onClick={() => { closeMenu(); onChatRoom(menuRoom.key); }}>{t("chat.open")}</button>
+                  <button type="button" role="menuitem" onClick={() => { closeMenu(); onChatRoom(menuRoom.key); }}>{t("chat.openAbout", { room: roomLabel(menuRoom) })}</button>
                 ) : (
                   <>
                     <button type="button" role="menuitem" aria-disabled="true" onClick={() => undefined}>{t("chat.open")}</button>
@@ -765,6 +774,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
                     {t("editor.addMemoryInRoom", { name: roomLabel(menuRoom) })}
                   </button>
                 ) : null}
+                <button type="button" role="menuitem" onClick={() => { closeMenu(); dispatch({ type: "addInside", name: t("editor.newRoomName") }); }}>{t("editor.addInside")}</button>
                 {onSeeOthers ? (
                   <button type="button" role="menuitem" onClick={() => { closeMenu(); onSeeOthers(); }}>{t("editor.menuOthers")}</button>
                 ) : null}
@@ -805,6 +815,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
             sheetOpen={sheetKey !== null}
             sheetId={sheetId}
             onAdd={() => dispatch({ type: "add", name: t("editor.newRoomName") })}
+            onAddInside={selected ? () => dispatch({ type: "addInside", name: t("editor.newRoomName") }) : undefined}
             onUndo={() => dispatch({ type: "undo" })}
             onRedo={() => dispatch({ type: "redo" })}
             onRename={() => dispatch({ type: "sheet", open: sheetKey === null })}
@@ -820,8 +831,8 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom,
               dispatch({ type: "removeFurniture", id, itemLabel: f ? (f.label ?? t(`editor.furn_${f.kind}`)) : "" });
             }}
             onOpenRoomMemories={selected && onOpenRoomMemories ? () => onOpenRoomMemories(selected.key) : undefined}
-            onChatRoom={selected && onChatRoom ? () => onChatRoom(selected.key) : undefined}
-            chatWhy={selected && !onChatRoom ? chatWhy : undefined}
+            onChatRoom={onChatRoom ? () => onChatRoom(selected?.key ?? CHAT_HOUSE) : undefined}
+            chatWhy={!onChatRoom ? chatWhy : undefined}
             onBlocked={(why) => dispatch({ type: "say", text: why })}
           />
           <p className={styles.status} role="status" aria-live="polite">{message}</p>

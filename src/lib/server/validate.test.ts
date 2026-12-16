@@ -209,7 +209,8 @@ test("parseChat trims, bounds and requires a room and some text", () => {
   assert.ok(ok.ok);
   if (ok.ok) assert.deepEqual(ok.value, { id: null, roomKey: "kitchen-a1", text: "I remember the blue tiles" });
   assert.equal(parseChat({ roomKey: "k", text: "   " }).ok, false);
-  assert.equal(parseChat({ roomKey: "", text: "hi" }).ok, false);
+  const house = parseChat({ text: "hello all" });
+  assert.ok(house.ok && house.value.roomKey === "_house", "no room means the whole house");
   assert.equal(parseChat({ roomKey: "k", text: "x".repeat(501) }).ok, false);
   assert.equal(parseChat({ roomKey: "k", text: "hi", id: "nope" }).ok, false);
   assert.equal(parseChat("hi").ok, false);

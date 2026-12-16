@@ -8,6 +8,22 @@ export function rectsOverlap(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
+/** True when `inner` lies wholly inside `outer` (edges may touch) and is smaller: a room within a room. */
+export function contains(outer: Rect, inner: Rect): boolean {
+  return outer.x <= inner.x && outer.y <= inner.y
+    && outer.x + outer.w >= inner.x + inner.w && outer.y + outer.h >= inner.y + inner.h
+    && outer.w * outer.h > inner.w * inner.h;
+}
+
+/**
+ * Two rooms that may not share ground: their interiors intersect and neither
+ * lies wholly inside the other. A room inside a room (a pantry in a kitchen,
+ * a wardrobe in a bedroom) is allowed.
+ */
+export function clash(a: Rect, b: Rect): boolean {
+  return rectsOverlap(a, b) && !contains(a, b) && !contains(b, a);
+}
+
 /** The part of a's wall that b touches, when it is at least 1 unit long. */
 export function sharedWall(a: Rect, b: Rect): WallSegment | null {
   const x0 = Math.max(a.x, b.x);

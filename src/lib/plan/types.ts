@@ -195,3 +195,6 @@ export interface ChatMessage {
 }
 
 export const MAX_CHAT_TEXT = 500;
+
+/** The room key of a chat line that is about the house as a whole, not about one room. */
+export const CHAT_HOUSE = "_house";

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNames } from "@/components/house/names";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { memberColor } from "@/lib/plan/colors";
+import { CHAT_HOUSE } from "@/lib/plan/types";
 import type { ChatMessage, House, Locale } from "@/lib/plan/types";
 import type { HouseStore } from "@/lib/store/types";
 import { isChatOpen, requestChat } from "./chatBus";
@@ -45,7 +46,7 @@ export function ChatPop({ house, store, memberId, locale }: {
         cursor.current = got[got.length - 1]!.createdAt;
         // The first answer only sets the starting point: what was said before is not news.
         if (first) return;
-        const fresh = got.filter((m) => m.memberId !== memberId && !isChatOpen(m.roomKey));
+        const fresh = got.filter((m) => m.memberId !== memberId && !isChatOpen());
         if (fresh.length === 0) return;
         setShown((old) => [...old, ...fresh.filter((m) => !old.some((o) => o.id === m.id))].slice(-MAX_SHOWN));
         for (const m of fresh) {
@@ -83,7 +84,7 @@ export function ChatPop({ house, store, memberId, locale }: {
         >
           <span className={styles.who}>
             <i style={{ background: memberColor(house, m.memberId) }} aria-hidden="true" />
-            <bdi>{t("chat.popWho", { name: names.member(m.memberId), room: names.roomByKey(m.roomKey) })}</bdi>
+            <bdi>{m.roomKey === CHAT_HOUSE ? names.member(m.memberId) : t("chat.popWho", { name: names.member(m.memberId), room: names.roomByKey(m.roomKey) })}</bdi>
           </span>
           <span className={styles.text} dir="auto">{m.text}</span>
           <span className={styles.open}>{t("chat.popOpen")}</span>

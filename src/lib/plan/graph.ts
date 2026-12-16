@@ -1,4 +1,4 @@
-import { rectsOverlap, segmentOffset, sharedWall, wallPoint } from "../geometry/rect.ts";
+import { clash, segmentOffset, sharedWall, wallPoint } from "../geometry/rect.ts";
 import type { WallSegment } from "../geometry/rect.ts";
 import { FURNITURE_KINDS, MAX_FURNITURE_LABEL, MAX_QUICK_ROOMS, MAX_ROOMS, ROOM_KINDS } from "./types.ts";
 import type {
@@ -200,7 +200,7 @@ export function validatePlan(
   });
   rooms.forEach((a, i) => {
     for (const b of rooms.slice(i + 1)) {
-      if (rectsOverlap(a, b)) errors.push(`Rooms "${a.key}" and "${b.key}" overlap.`);
+      if (clash(a, b)) errors.push(`Rooms "${a.key}" and "${b.key}" overlap.`);
     }
   });
 

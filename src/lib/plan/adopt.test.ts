@@ -108,3 +108,55 @@ test("furniture alone replaces mine in that room, and needs theirs to have some"
   }
   assert.deepEqual(adoptRoom(full, full, key, "furniture"), { ok: false, why: "nofurniture" });
 });
+
+import { bestFlip } from "./align.ts";
+
+test("an adopted room sits exactly where its outline is drawn in my own frame", () => {
+  let checked = 0;
+  for (const a of demoHouse.versions) {
+    for (const b of demoHouse.versions) {
+      if (a === b) continue;
+      const mineAligned = alignPlan(a.plan);
+      const back = alignTransform(a.plan);
+      const theirs = bestFlip(alignPlan(b.plan), mineAligned);
+      for (const room of theirs.rooms) {
+        const got = adoptRoom(a.plan, b.plan, room.key);
+        if (!got.ok) continue;
+        const want = unalignRect(room, back);
+        const placed = got.plan.rooms.find((r) => r.key === room.key)!;
+        if (got.exact) {
+          assert.deepEqual({ x: placed.x, y: placed.y, w: placed.w, h: placed.h }, want, `${b.id} to ${a.id}: ${room.key}`);
+          checked++;
+        }
+      }
+    }
+  }
+  assert.ok(checked > 3, `only ${checked} rooms checked`);
+});
+
+test("a room that floats free of mine is still placed exactly, not pulled against a wall", () => {
+  const mine: Plan = {
+    rooms: [{ key: "hall", name: "Hall", kind: "hall", x: 0, y: 0, w: 4, h: 4 }],
+    openings: [{ id: "entrance", type: "entrance", a: "hall", b: null, wall: "s", offset: 0.5 }],
+  };
+  const theirs: Plan = {
+    rooms: [...mine.rooms, { key: "shed", name: "Shed", kind: "garden", x: 20, y: -9, w: 3, h: 3 }],
+    openings: mine.openings,
+  };
+  const got = adoptRoom(mine, theirs, "shed");
+  assert.ok(got.ok && got.exact);
+  if (got.ok) assert.deepEqual(got.plan.rooms.find((r) => r.key === "shed"), theirs.rooms[1]);
+});
+
+test("a room can be adopted into the inside of one of mine, but not on top of it", () => {
+  const mine: Plan = {
+    rooms: [{ key: "bed", name: "Bed", kind: "bedroom", x: 0, y: 0, w: 8, h: 6 }, { key: "hall", name: "Hall", kind: "hall", x: 8, y: 0, w: 4, h: 6 }],
+    openings: [{ id: "entrance", type: "entrance", a: "hall", b: null, wall: "s", offset: 0.5 }],
+  };
+  const inside = { ...mine, rooms: [...mine.rooms, { key: "robe", name: "Wardrobe", kind: "storage" as const, x: 1, y: 1, w: 2, h: 2 }] };
+  const got = adoptRoom(mine, inside, "robe");
+  assert.ok(got.ok && got.exact);
+  const half = { ...mine, rooms: [...mine.rooms, { key: "bad", name: "Bad", kind: "storage" as const, x: 7, y: 1, w: 3, h: 2 }] };
+  const moved = adoptRoom(mine, half, "bad");
+  assert.ok(!moved.ok || !moved.exact, "half in two rooms cannot be exact");
+});

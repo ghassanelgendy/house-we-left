@@ -7,7 +7,7 @@ import { useT } from "@/components/i18n/LocaleProvider";
 import { PLAN_SCALE, PlanView } from "@/components/plan/PlanView";
 import { adoptChoices } from "@/lib/plan/adopt";
 import type { Adoption, AdoptPart } from "@/lib/plan/adopt";
-import { alignPlan, bestFlip } from "@/lib/plan/align";
+import { alignPlan, alignTransform, bestFlip, unalignRect } from "@/lib/plan/align";
 import { memberColor } from "@/lib/plan/colors";
 import type { House, Locale, Plan, Room } from "@/lib/plan/types";
 import styles from "./OthersView.module.css";
@@ -63,13 +63,21 @@ export function OthersView({ house, memberId, plan, locale, names, header, panel
   const [said, setSaid] = useState("");
   const hold = useRef<{ timer: number; x: number; y: number; id: number } | null>(null);
 
-  const mine = useMemo(() => alignPlan(plan), [plan]);
-  const others = useMemo(
-    () => house.versions
+  // Everything is drawn in MY plan's own frame (the one the editor shows), so a room taken from
+  // someone lands exactly where its outline was drawn. Their plans are lined up on the front
+  // door first, then put into my frame.
+  const mine = plan;
+  const others = useMemo(() => {
+    const aligned = alignPlan(plan);
+    const back = alignTransform(plan);
+    return house.versions
       .filter((v) => v.memberId !== memberId)
-      .map((v) => ({ memberId: v.memberId, plan: bestFlip(alignPlan(v.plan), mine), source: v.plan })),
-    [house.versions, memberId, mine],
-  );
+      .map((v) => {
+        const theirs = bestFlip(alignPlan(v.plan), aligned);
+        const rooms = theirs.rooms.map((r) => ({ ...r, ...unalignRect(r, back) }));
+        return { memberId: v.memberId, plan: { rooms, openings: [] } as Plan, source: v.plan };
+      });
+  }, [house.versions, memberId, plan]);
   const ghosts = useMemo(
     () => others.map((o) => ({
       plan: o.plan, color: memberColor(house, o.memberId), label: names.member(o.memberId), visibility: "ghost" as const,
@@ -181,6 +189,7 @@ export function OthersView({ house, memberId, plan, locale, names, header, panel
         ref={stage}
         className={`split-stage ${styles.stage}`}
         data-tour="plan"
+        data-own-menu
         onContextMenu={(e) => {
           e.preventDefault();
           cancelHold();

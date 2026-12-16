@@ -1,0 +1,14 @@
+.menu {
+  position: fixed; z-index: 70; inline-size: 260px; padding: 6px; display: grid;
+  max-block-size: calc(100svh - 16px); overflow-y: auto;
+  background: var(--paper-card); color: var(--paper-ink);
+  border: 2px solid var(--paper-ink); border-radius: var(--radius); box-shadow: var(--shadow-ink-md);
+}
+.menu button {
+  min-block-size: 48px; padding: 6px 10px; text-align: start; background: transparent; border: 0;
+  font: inherit; font-weight: 700; color: inherit; cursor: pointer;
+}
+.menu button:hover, .menu button:focus-visible { background: var(--paper-alt); }
+.menu button[aria-disabled="true"] { color: var(--paper-muted); }
+.title { padding: 6px 10px; font-family: var(--font-display); font-size: var(--step-lead); }
+.why { padding: 0 10px 8px; font-size: var(--step-small); color: var(--paper-muted); }

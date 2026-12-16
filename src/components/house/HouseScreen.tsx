@@ -12,6 +12,7 @@ import { translate } from "@/lib/i18n";
 import { KeepPanel } from "@/components/keep/KeepPanel";
 import { ChatPop } from "@/components/build/ChatPop";
 import { OPEN_CHAT_EVENT } from "@/components/build/chatBus";
+import { PlanContextMenu } from "@/components/house/PlanContextMenu";
 import { Layers } from "@/components/layers/Layers";
 import { Walk } from "@/components/walk/Walk";
 import type { House, Locale, Pin, Plan, RoomGraph } from "@/lib/plan/types";
@@ -511,6 +512,18 @@ export function HouseScreen({
     return (
       <main>
         <ChatPop house={house} store={store} memberId={memberId} locale={locale} />
+        <PlanContextMenu
+          house={house}
+          store={store}
+          locale={locale}
+          memberId={memberId}
+          canEdit={hasEdit}
+          onAdopt={!store.readOnly && memberId && house.versions.some((v) => v.memberId === memberId)
+            ? async (plan) => { await (adopt ? adopt(store, house.id, plan) : store.saveVersion(house.id, plan, "manual").then(() => undefined)); await reload(); }
+            : undefined}
+          onOpenMemories={openRoomInWalk}
+          onEdit={() => choose("edit")}
+        />
         {touring && tourSteps ? <Tour key={current} steps={tourSteps} onClose={endTour} /> : null}
         {extra ? (
           extra.render({ ...ctx, header, panel })
