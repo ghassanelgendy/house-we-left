@@ -78,6 +78,16 @@
   touch-action: none;
 }
 .resizeHandle:hover { fill: var(--amber); }
+/* A finger needs about 40px, but the drawing is scaled down on a phone: the handle grows around its own centre. */
+@media (pointer: coarse) {
+  .resizeHandle {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(5.5);
+    stroke-width: 0.5;
+    fill: rgba(200, 155, 84, 0.5);
+  }
+}
 .cursor_ns { cursor: ns-resize; }
 .cursor_ew { cursor: ew-resize; }
 .cursor_nwse { cursor: nwse-resize; }

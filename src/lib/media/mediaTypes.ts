@@ -6,7 +6,8 @@
  * Only these exact types are accepted. Anything else, including every `+xml`
  * subtype (image/svg+xml, audio/x+xml) and every type a browser could render
  * as a document, is refused. A type may carry parameters (such as
- * `;codecs=opus`) only on audio/webm, audio/ogg and video/webm.
+ * `;codecs=opus`, or `;codecs=mp4a.40.2` from Chrome's MP4 recorder) only on
+ * audio/webm, audio/ogg, video/webm, audio/mp4 and video/mp4.
  */
 
 export type MediaKind = "photo" | "voice";
@@ -38,7 +39,7 @@ export const VOICE_TYPES = {
 } as const satisfies Record<string, MediaFamily>;
 
 /** Base types that may carry parameters such as `;codecs=opus`. */
-const PARAM_TYPES: ReadonlySet<string> = new Set(["audio/webm", "audio/ogg", "video/webm"]);
+const PARAM_TYPES: ReadonlySet<string> = new Set(["audio/webm", "audio/ogg", "video/webm", "audio/mp4", "video/mp4"]);
 
 const ALL: Record<string, MediaFamily> = { ...PHOTO_TYPES, ...VOICE_TYPES };
 

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Tour } from "@/components/tour/Tour";
+import type { TourStep } from "@/components/tour/Tour";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Replay } from "@/components/describe/Replay";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
@@ -154,6 +156,23 @@ const PROBLEM: Record<HouseProblem, { title: string; body: string }> = {
   forbidden: { title: "common.forbiddenTitle", body: "common.forbiddenBody" },
 };
 
+const TOUR_SEEN = "hwl.tour.seen";
+
+/** What each tab's tour says; a stop whose part is not on the screen is left out. */
+const TOURS: Record<string, TourStep[]> = {
+  edit: [
+    { target: '[data-tour="plan"]', title: "tour.editPlanTitle", body: "tour.editPlanBody" },
+    { target: '[data-tour="add"]', title: "tour.editAddTitle", body: "tour.editAddBody" },
+    { target: '[data-tour="room"]', title: "tour.editRoomTitle", body: "tour.editRoomBody" },
+    { target: '[data-tour="furniture"]', title: "tour.editFurnitureTitle", body: "tour.editFurnitureBody" },
+    { target: '[data-tour="tabs"]', title: "tour.editTabsTitle", body: "tour.editTabsBody" },
+  ],
+  walk: [
+    { target: '[data-tour="plan"]', title: "tour.walkPlanTitle", body: "tour.walkPlanBody" },
+    { target: '[data-tour="tabs"]', title: "tour.walkTabsTitle", body: "tour.walkTabsBody" },
+  ],
+};
+
 const BUILT_IN = [
   { id: "walk", label: "common.tabWalk" },
   { id: "layers", label: "common.tabLayers" },
@@ -181,6 +200,15 @@ export function HouseScreen({
   /** Null until the house has loaded when the first tab depends on it. */
   const [tab, setTab] = useState<string | null>(typeof initialTab === "function" ? null : initialTab ?? "walk");
   const firstTab = useRef(initialTab);
+  const [touring, setTouring] = useState(false);
+  const endTour = useCallback(() => {
+    setTouring(false);
+    try {
+      window.localStorage.setItem(TOUR_SEEN, "1");
+    } catch {
+      // A browser that keeps nothing simply offers the tour again next time.
+    }
+  }, []);
   /** The tab buttons are redrawn with each view, so focus is handed back after a switch. */
   const refocus = useRef(false);
   /** When the house was last read, and whether the last re-read failed. */
@@ -352,6 +380,22 @@ export function HouseScreen({
     { id: "keep", label: "common.tabKeep" },
   ];
   const current = tab !== null && tabs.some((item) => item.id === tab) ? tab : "walk";
+  const tourSteps = TOURS[current];
+
+  // A house of one's own opens with the tour once; the example house waits for a tap on "How to use".
+  const loaded = load.status === "ready";
+  useEffect(() => {
+    if (!loaded || mode === "demo" || !tourSteps) return;
+    let seen = true;
+    try {
+      seen = window.localStorage.getItem(TOUR_SEEN) === "1";
+    } catch {
+      // Without storage the tour could never be remembered, so it is not forced on anyone.
+    }
+    if (seen) return;
+    const timer = window.setTimeout(() => setTouring(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [loaded, mode, tourSteps, current]);
   const choose = (id: string) => {
     if (id === current) return;
     refocus.current = true;
@@ -389,6 +433,9 @@ export function HouseScreen({
     <header className={styles.header}>
       <div className={styles.bar}>
         <Link className="back-chip" href={backTo?.href ?? "/"}>{backTo?.label ?? t("common.home")}</Link>
+        {load.status === "ready" && tourSteps ? (
+          <button type="button" className="text-button" onClick={() => setTouring(true)}>{t("tour.open")}</button>
+        ) : null}
         <LanguageSwitch />
       </div>
       {(ctx && renderTitle?.(ctx)) ?? (
@@ -405,7 +452,7 @@ export function HouseScreen({
         </p>
       ) : null}
       {load.status === "ready" ? (
-        <div className={styles.tabs} role="tablist" aria-label={t("common.tabsLabel")}>
+        <div className={styles.tabs} data-tour="tabs" role="tablist" aria-label={t("common.tabsLabel")}>
           {tabs.map((item) => (
             <button
               key={item.id}
@@ -441,6 +488,7 @@ export function HouseScreen({
       : "";
     return (
       <main>
+        {touring && tourSteps ? <Tour key={current} steps={tourSteps} onClose={endTour} /> : null}
         {extra ? (
           extra.render({ ...ctx, header, panel })
         ) : current === "keep" ? (

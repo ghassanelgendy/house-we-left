@@ -33,9 +33,11 @@
 
 .furnHandle { cursor: grab; }
 .furnHit { fill: transparent; pointer-events: all; }
+/* A soft halo so a thumb can see where to take hold of a piece; the whole 52px square around it is the grip. */
+.furnRing { fill: var(--amber); fill-opacity: 0.18; stroke: var(--amber); stroke-opacity: 0.7; stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
 .furnDot {
   fill: var(--amber);
-  fill-opacity: 0.6;
+  fill-opacity: 0.9;
   stroke: var(--bg-deep);
   stroke-width: 1.5;
   pointer-events: none;

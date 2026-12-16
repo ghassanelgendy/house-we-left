@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_ROOMS } from "./types.ts";
+import { MAX_QUICK_ROOMS, MAX_ROOMS } from "./types.ts";
 import type { Plan, RoomGraph } from "./types.ts";
 import { placeRooms } from "./place.ts";
 import { MIN_ROOM_SIDE, repairOpenings, validatePlan, validateRoomGraph } from "./graph.ts";
@@ -105,10 +105,10 @@ test("every room must be connected, in either direction of a relation", () => {
   assert.deepEqual(errors, ['Room "r4" is not connected to the rest of the house.']);
 });
 
-test("a graph needs between 1 and MAX_ROOMS rooms", () => {
+test("a graph needs between 1 and MAX_QUICK_ROOMS rooms", () => {
   has(errorsOf(validateRoomGraph({ ...graph(), rooms: [], relations: [] })), /at least one room/);
   const g = graph();
-  for (let i = 4; i <= MAX_ROOMS + 1; i++) {
+  for (let i = 4; i <= MAX_QUICK_ROOMS + 1; i++) {
     g.rooms.push({ id: `r${i}`, name: "Room", kind: "other", size: "small", shape: "square" });
     g.relations.push({ from: "r1", to: `r${i}`, direction: "unknown", connects: "door", evidence: "" });
   }
@@ -198,13 +198,14 @@ test("openings are checked for ids, rooms, wall and offset", () => {
   has(errors, /Opening 4 needs an offset between 0 and 1/);
 });
 
-test("a plan needs between 1 and MAX_ROOMS rooms", () => {
+test("a plan needs between 1 and MAX_ROOMS rooms, and a drawn house may be far bigger than a quick start", () => {
+  assert.ok(MAX_ROOMS >= 100 && MAX_ROOMS > MAX_QUICK_ROOMS);
   has(errorsOf(validatePlan({ rooms: [], openings: [] })), /at least one room/);
   const p = plan();
   for (let i = 0; i < MAX_ROOMS - 1; i++) {
     p.rooms.push({ key: `other-${i}`, name: "", kind: "other", x: 10 + i * 2, y: 0, w: 2, h: 2 });
   }
-  assert.deepEqual(errorsOf(validatePlan(p)), ["There are 21 rooms; the most allowed is 20."]);
+  assert.deepEqual(errorsOf(validatePlan(p)), [`There are ${MAX_ROOMS + 1} rooms; the most allowed is ${MAX_ROOMS}.`]);
 });
 
 /*

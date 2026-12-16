@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateRoomGraph } from "../plan/graph.ts";
-import { MAX_ROOMS, ROOM_KINDS } from "../plan/types.ts";
+import { MAX_QUICK_ROOMS, ROOM_KINDS } from "../plan/types.ts";
 import type { RoomGraph } from "../plan/types.ts";
 import {
   CLOSE_MARK, CONNECTIONS, DIRECTIONS, LANGUAGES, MAX_DESCRIPTION, MAX_TOKENS, OPEN_MARK, SHAPE_CLASSES,
@@ -36,7 +36,7 @@ test("schema enums equal the TS constants", () => {
   assert.deepEqual(relationProps.direction.enum, [...DIRECTIONS]);
   assert.deepEqual(relationProps.connects.enum, [...CONNECTIONS]);
   assert.deepEqual(schema.properties.language.enum, [...LANGUAGES]);
-  assert.equal(schema.properties.rooms.maxItems, MAX_ROOMS);
+  assert.equal(schema.properties.rooms.maxItems, MAX_QUICK_ROOMS);
 });
 
 test("every schema enum value is one validateRoomGraph accepts", () => {

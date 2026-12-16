@@ -1,6 +1,6 @@
 import { rectsOverlap, segmentOffset, sharedWall, wallPoint } from "../geometry/rect.ts";
 import type { WallSegment } from "../geometry/rect.ts";
-import { FURNITURE_KINDS, MAX_ROOMS, ROOM_KINDS } from "./types.ts";
+import { FURNITURE_KINDS, MAX_QUICK_ROOMS, MAX_ROOMS, ROOM_KINDS } from "./types.ts";
 import type {
   Connection, Direction, FurnitureItem, FurnitureKind, GraphRoom, Opening, Plan, Relation, Room, RoomGraph,
   Rect, ShapeClass, SizeClass, Wall,
@@ -46,10 +46,10 @@ function nameAndKind(r: Obj, label: string, errors: string[]): Pick<Room, "name"
     : null;
 }
 
-function checkRoomCount(rooms: unknown[], errors: string[]): void {
+function checkRoomCount(rooms: unknown[], errors: string[], max: number): void {
   if (rooms.length < 1) errors.push("There must be at least one room.");
-  if (rooms.length > MAX_ROOMS) {
-    errors.push(`There are ${rooms.length} rooms; the most allowed is ${MAX_ROOMS}.`);
+  if (rooms.length > max) {
+    errors.push(`There are ${rooms.length} rooms; the most allowed is ${max}.`);
   }
 }
 
@@ -67,7 +67,7 @@ export function validateRoomGraph(
   const ids = new Set<string>();
   const rawRooms = Array.isArray(g.rooms) ? g.rooms : [];
   if (!Array.isArray(g.rooms)) errors.push("The rooms must be a list.");
-  else checkRoomCount(rawRooms, errors);
+  else checkRoomCount(rawRooms, errors, MAX_QUICK_ROOMS);
   rawRooms.forEach((r: unknown, i) => {
     const label = `Room ${i + 1}`;
     if (!isObj(r)) return void errors.push(`${label} must be an object.`);
@@ -178,7 +178,7 @@ export function validatePlan(
   const keys = new Set<string>();
   const rawRooms = Array.isArray(p.rooms) ? p.rooms : [];
   if (!Array.isArray(p.rooms)) errors.push("The rooms must be a list.");
-  else checkRoomCount(rawRooms, errors);
+  else checkRoomCount(rawRooms, errors, MAX_ROOMS);
   rawRooms.forEach((r: unknown, i) => {
     const label = `Room ${i + 1}`;
     if (!isObj(r)) return void errors.push(`${label} must be an object.`);

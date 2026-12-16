@@ -593,7 +593,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
 
   return (
     <div className={`split ${styles.editor}`} onKeyDown={onUndoKey}>
-      <div className={`split-stage ${styles.stage}`}>
+      <div className={`split-stage ${styles.stage}`} data-tour="plan">
         <div className={styles.fit} ref={wrap}>
           <div className={styles.under} aria-hidden="true">
             <PlanView plan={editor.plan} selectedKey={editor.selectedKey} locale={locale} fit={box} />
@@ -660,7 +660,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
                   .map((item) => {
                     const fx = (selected.x + item.u * selected.w) * S;
                     const fy = (selected.y + item.v * selected.h) * S;
-                    const hitSize = Math.max(32, 34 * px);
+                    const hitSize = 52 * px;
                     return (
                       <g
                         key={item.id}
@@ -675,11 +675,12 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
                           width={hitSize}
                           height={hitSize}
                         />
+                        <circle className={styles.furnRing} cx={fx} cy={fy} r={16 * px} />
                         <circle
                           className={styles.furnDot}
                           cx={fx}
                           cy={fy}
-                          r={Math.max(4, 4.5 * px)}
+                          r={7 * px}
                         />
                       </g>
                     );

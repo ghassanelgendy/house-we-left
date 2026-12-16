@@ -39,6 +39,7 @@ export const build: Dict = {
     saved: "Saved",
     saving: "Saving…",
     saveError: "Couldn't save — try again",
+    notSaved: "Not saved",
     loading: "Opening the house…",
     notFoundTitle: "This house isn't in this browser",
     notFoundBody:
@@ -117,6 +118,7 @@ export const build: Dict = {
     saved: "تم الحفظ",
     saving: "جارٍ الحفظ…",
     saveError: "تعذّر الحفظ — حاول مرة أخرى",
+    notSaved: "لم يُحفظ",
     loading: "جارٍ فتح البيت…",
     notFoundTitle: "هذا البيت غير موجود في هذا المتصفح",
     notFoundBody: "البيوت التي تُبنى هنا تبقى على الجهاز الذي صُنعت عليه. ربما حُذف البيت، أو صُنع في متصفح آخر.",

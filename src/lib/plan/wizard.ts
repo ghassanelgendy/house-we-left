@@ -1,4 +1,4 @@
-import { MAX_ROOMS } from "./types.ts";
+import { MAX_QUICK_ROOMS } from "./types.ts";
 import type { Direction, GraphRoom, Relation, RoomGraph, RoomKind, SizeClass } from "./types.ts";
 
 export type WizardAnswer = {
@@ -37,12 +37,12 @@ function earlierIndex(id: string | null, before: number): number | null {
 
 /**
  * Turns the wizard's answers into a room graph. The first answer is the room
- * with the front door. Answers after the first MAX_ROOMS are left out.
+ * with the front door. Answers after the first MAX_QUICK_ROOMS are left out.
  */
 export function graphFromAnswers(answers: WizardAnswer[]): RoomGraph {
   const rooms: GraphRoom[] = [];
   const relations: Relation[] = [];
-  answers.slice(0, MAX_ROOMS).forEach((answer, i) => {
+  answers.slice(0, MAX_QUICK_ROOMS).forEach((answer, i) => {
     rooms.push({
       id: answerId(i), name: cleanName(answer.name), kind: answer.kind,
       size: answer.size, shape: "unknown",

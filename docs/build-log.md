@@ -118,3 +118,14 @@ and "aha" moments on the day they happen; the article needs them.
 
 - First-load splash: a house drawn line by line on the blueprint stage (0.9 s, then a 0.26 s fade). Pure CSS, no clicks taken, skipped under reduced motion.
 - Arabic: Noto Naskh Arabic for headings, Noto Sans Arabic for text. The language button's "العربية" no longer falls back from the mono face (which has no Arabic letters).
+
+## 2026-12-16: Owner's phone test, fixes
+
+Found by the owner trying the live app on phones. No Amplify work in this change.
+
+- **"Couldn't save" on every edit.** Free-shape resize wrote half-unit sizes (0.5 steps, minimum 0.5); the plan contract is whole units, minimum 2, so the server (and the local store) refused every save with "That was not accepted". Aha: the tests covered the resize maths and the plan validator separately, never the two together. `resizeInPlan` (`src/lib/plan/resize.ts`) now rounds, repairs doors, validates; a randomised test runs pulls through `validatePlan`.
+- **Voice notes lost on Chrome.** Chrome's MP4 recorder reports `audio/mp4;codecs=mp4a.40.2`; the media-type list allowed parameters only on webm and ogg, and a test even asserted the refusal. Parameters are now allowed on `audio/mp4` and `video/mp4` (still a strict character check).
+- **Room cap 20 to 100** for a drawn plan (`MAX_ROOMS`); the wizard and the description keep 20 (`MAX_QUICK_ROOMS`).
+- **Save errors no longer push the page.** The line in the header is always one short word; the sentence and Retry float over the page. Aha: a leftover `transform` from the panel's entry animation (`fill-mode: both`) trapped every `position: fixed` child inside the panel; fixed to `backwards`.
+- **Phones:** tabs are a bottom bar; the pinned plan is about 34 svh instead of 44; furniture grips are 52 px with a visible halo; free-shape handles grow on coarse pointers; the demo's memory card on the landing page is as tall as its text (scrolls inside if very long) instead of a fixed 122 px that cut it off.
+- **Guided tour** (`src/components/tour`, no dependency): opens once on a person's own house, and from "How to use" on any screen. English and Arabic.

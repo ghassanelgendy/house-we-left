@@ -7,7 +7,7 @@
  * `record_rooms`, whose input schema is the RoomGraph; our own placer does
  * the drawing.
  */
-import { MAX_ROOMS, ROOM_KINDS } from "../plan/types.ts";
+import { MAX_QUICK_ROOMS, ROOM_KINDS } from "../plan/types.ts";
 import type {
   Connection, Direction, Locale, RoomGraph, ShapeClass, SizeClass,
 } from "../plan/types.ts";
@@ -74,7 +74,7 @@ export const roomGraphSchema: Record<string, unknown> = {
     rooms: {
       type: "array",
       minItems: 1,
-      maxItems: MAX_ROOMS,
+      maxItems: MAX_QUICK_ROOMS,
       items: {
         type: "object",
         additionalProperties: false,

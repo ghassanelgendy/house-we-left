@@ -114,15 +114,31 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
 }
 
 /** "Saved", "Saving…", or a button to try a failed save again. */
-export function SaveState({ status, onRetry }: { status: ReturnType<typeof useAutosave>["status"]; onRetry: () => void }) {
+export function SaveState({ status, onRetry, detail }: {
+  status: ReturnType<typeof useAutosave>["status"];
+  onRetry: () => void;
+  /** Why the save failed, in the reader's language; shown in the floating message. */
+  detail?: string | null;
+}) {
   const t = useT();
+  // The line in the page is always one short word, so a failure never pushes anything down;
+  // the sentence and the retry button float over the page instead.
   return (
-    <span role="status" className={styles.saveState} data-save={status}>
+    <>
+      <span role="status" className={styles.saveState} data-save={status}>
+        {t(status === "error" ? "build.notSaved" : status === "saving" ? "build.saving" : "build.saved")}
+      </span>
       {status === "error" ? (
-        <button type="button" className={`text-button ${styles.retry}`} onClick={onRetry}>
-          {t("build.saveError")}
-        </button>
-      ) : t(status === "saving" ? "build.saving" : "build.saved")}
-    </span>
+        <div role="alert" className={styles.toast}>
+          <span className={styles.toastText}>
+            {t("build.saveError")}
+            {detail ? <> · {detail}</> : null}
+          </span>
+          <button type="button" className={`action ${styles.toastButton}`} onClick={onRetry}>
+            {t("build.tryAgain")}
+          </button>
+        </div>
+      ) : null}
+    </>
   );
 }

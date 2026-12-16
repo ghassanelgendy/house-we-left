@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validatePlan, validateRoomGraph } from "./graph.ts";
 import { placeRooms } from "./place.ts";
-import { MAX_ROOMS, ROOM_KINDS } from "./types.ts";
+import { MAX_QUICK_ROOMS, ROOM_KINDS } from "./types.ts";
 import type { Direction, RoomKind, SizeClass } from "./types.ts";
 import { answerId, graphFromAnswers, guessKind } from "./wizard.ts";
 import type { WizardAnswer } from "./wizard.ts";
@@ -72,9 +72,9 @@ test("names are trimmed and cut to 60 characters", () => {
 });
 
 test("answers past the room limit are left out", () => {
-  const answers = Array.from({ length: MAX_ROOMS + 5 }, (_, i) => answer(`Room ${i}`, i ? "r1" : null));
+  const answers = Array.from({ length: MAX_QUICK_ROOMS + 5 }, (_, i) => answer(`Room ${i}`, i ? "r1" : null));
   const g = graphFromAnswers(answers);
-  assert.equal(g.rooms.length, MAX_ROOMS);
+  assert.equal(g.rooms.length, MAX_QUICK_ROOMS);
   assert.ok(validateRoomGraph(g).ok);
 });
 
@@ -89,7 +89,7 @@ test("random answers always give a valid graph that the placer turns into a vali
   for (let seed = 1; seed <= 200; seed++) {
     const random = mulberry32(seed);
     const int = (n: number) => Math.floor(random() * n);
-    const count = 1 + int(MAX_ROOMS);
+    const count = 1 + int(MAX_QUICK_ROOMS);
     const answers: WizardAnswer[] = [];
     for (let i = 0; i < count; i++) {
       answers.push({

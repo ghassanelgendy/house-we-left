@@ -24,7 +24,9 @@ test("parameters are allowed only on audio/webm, audio/ogg and video/webm", () =
   assert.equal(allowedMediaType("audio/webm; codecs=opus", "voice"), "audio/webm;codecs=opus");
   assert.equal(allowedMediaType("audio/ogg;codecs=opus", "voice"), "audio/ogg;codecs=opus");
   assert.equal(allowedMediaType('video/webm;codecs="opus"', "voice"), 'video/webm;codecs="opus"');
-  assert.equal(allowedMediaType("audio/mp4;codecs=mp4a.40.2", "voice"), null);
+  assert.equal(allowedMediaType("audio/mp4;codecs=mp4a.40.2", "voice"), "audio/mp4;codecs=mp4a.40.2");
+  assert.equal(allowedMediaType("audio/mpeg;codecs=mp3", "voice"), null);
+  assert.equal(allowedMediaType("audio/mp4;codecs=<script>", "voice"), null);
   assert.equal(allowedMediaType("image/jpeg;x=y", "photo"), null);
   assert.equal(allowedMediaType("audio/webm;codecs=<script>", "voice"), null);
 });

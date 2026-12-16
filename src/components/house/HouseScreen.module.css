@@ -77,6 +77,36 @@
   .tab, .tabOn { padding: 0 13px; min-block-size: 40px; }
 }
 
+/* On a phone the tabs are a bar at the bottom of the screen, where a thumb reaches, and they never scroll away. */
+@media (max-width: 799.98px) {
+  :global(:root) { --nav-h: 60px; }
+  .tabs {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 50;
+    display: flex;
+    inline-size: 100%;
+    max-inline-size: none;
+    overflow: hidden;
+    border-width: 2px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    background: var(--paper-card);
+  }
+  .tab, .tabOn {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    min-block-size: var(--nav-h);
+    padding: 0 4px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+    font-size: 0.8125rem;
+  }
+}
+
 .problem {
   display: grid;
   gap: 18px;

@@ -165,7 +165,10 @@ export interface RoomGraph {
   unclear: string[];
 }
 
-export const MAX_ROOMS = 20;
+/** Rooms in a drawn plan: big enough for a block of flats or an office building. */
+export const MAX_ROOMS = 100;
+/** Rooms the quick starts (the wizard and the description) make; more are added in the editor. */
+export const MAX_QUICK_ROOMS = 20;
 
 /** Result of the deterministic placer. */
 export interface Placement {

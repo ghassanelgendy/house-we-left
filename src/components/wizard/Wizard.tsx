@@ -6,7 +6,7 @@ import { StageEmpty } from "@/components/build/StageEmpty";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
 import { placeRooms } from "@/lib/plan/place";
-import { MAX_ROOMS, ROOM_KINDS } from "@/lib/plan/types";
+import { MAX_QUICK_ROOMS, ROOM_KINDS } from "@/lib/plan/types";
 import type { Direction, Locale, RoomGraph, RoomKind, SizeClass } from "@/lib/plan/types";
 import { answerId, graphFromAnswers, guessKind } from "@/lib/plan/wizard";
 import type { WizardAnswer } from "@/lib/plan/wizard";
@@ -59,7 +59,7 @@ export function Wizard({ onDone, locale, children }: WizardProps) {
   const errorId = useId();
 
   const first = answers.length === 0;
-  const full = answers.length >= MAX_ROOMS;
+  const full = answers.length >= MAX_QUICK_ROOMS;
   /** The room being asked about joins the drawing as soon as it has a name. */
   const drawn = useMemo(
     () => (step === "name" || step === "more" ? answers : [...answers, draft]),
@@ -264,7 +264,7 @@ export function Wizard({ onDone, locale, children }: WizardProps) {
             <div className={styles.block}>
               <h2 className={styles.q} tabIndex={-1}>{t("wizard.moreTitle", { name: lastName })}</h2>
               <p>{t(countKey(answers.length), { count: answers.length })}</p>
-              <p className={styles.hint}>{t(full ? "wizard.full" : "wizard.moreHint", { max: MAX_ROOMS })}</p>
+              <p className={styles.hint}>{t(full ? "wizard.full" : "wizard.moreHint", { max: MAX_QUICK_ROOMS })}</p>
               <div className={styles.stack}>
                 {full ? null : (
                   <button

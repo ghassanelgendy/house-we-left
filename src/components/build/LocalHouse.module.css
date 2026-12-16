@@ -46,7 +46,29 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.retry { padding: 0; min-block-size: 44px; }
+/* A failed save floats over the page, so it never moves the plan or the words under it. */
+.toast {
+  position: fixed;
+  inset-inline: 12px;
+  inset-block-end: calc(var(--nav-h, 0px) + 12px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  margin-inline: auto;
+  max-inline-size: 460px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  background: var(--paper-card);
+  color: var(--paper-ink);
+  border: 2px solid var(--paper-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ink);
+  font-size: var(--step-small);
+  font-weight: 600;
+}
+.toastText { min-inline-size: 0; }
+.toastButton { flex: none; min-block-size: 40px; padding-inline: 14px; }
 
 .hints {
   display: grid;

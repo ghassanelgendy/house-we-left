@@ -9,7 +9,6 @@ import { errorText } from "@/lib/i18n";
 import { HouseScreen } from "./HouseScreen";
 import type { HouseContext, HouseTab } from "./HouseScreen";
 import { ShareTab } from "./ShareTab";
-import styles from "./HouseScreen.module.css";
 
 const isOwner = ({ house, memberId }: HouseContext) =>
   house.members.some((m) => m.id === memberId && m.role === "owner");
@@ -47,10 +46,11 @@ export function CloudHouse({ houseId, describeEnabled = false }: {
 
   const note = touched ? (
     <p>
-      <SaveState status={status} onRetry={retry} />
-      {status === "error" && reason && reason !== "unavailable" ? (
-        <span className={styles.saveReason}> {errorText(locale, reason)}</span>
-      ) : null}
+      <SaveState
+        status={status}
+        onRetry={retry}
+        detail={status === "error" && reason && reason !== "unavailable" ? errorText(locale, reason) : null}
+      />
     </p>
   ) : null;
 

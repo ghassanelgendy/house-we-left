@@ -1,0 +1,61 @@
+import type { Dict } from "../index.ts";
+
+/** The guided tour: one short title and one plain sentence or two per stop. */
+export const tour: Dict = {
+  en: {
+    open: "How to use",
+    stepOf: "{n} of {total}",
+    next: "Next",
+    back: "Back",
+    done: "Got it",
+    skip: "Skip",
+    close: "Close the tour",
+    label: "A quick tour of this screen",
+
+    walkPlanTitle: "This is the house",
+    walkPlanBody: "Tap any room to see what the family remembers there, and to hear their voice notes.",
+    walkTabsTitle: "Four ways to look",
+    walkTabsBody: "Walk goes room by room. Layers shows where relatives remember it differently. Edit draws the house. Keep prints or saves everything.",
+    walkMemoryTitle: "Add a memory",
+    walkMemoryBody: "Pick a room, then write something, add a photo, or record a voice note. It stays pinned in that room.",
+
+    editPlanTitle: "Drag to move, pull to resize",
+    editPlanBody: "Touch a room and slide it. Pull the amber bars on its edges to make it bigger or smaller. It snaps to the grid for you.",
+    editAddTitle: "Add a room",
+    editAddBody: "Press “Add room”. A new room appears next to the one you chose. There is room for up to 100. Undo takes back any mistake.",
+    editRoomTitle: "Name it, connect it",
+    editRoomBody: "Pick a room, then press “Name and kind”. The ticks decide which neighbours it has a door to.",
+    editFurnitureTitle: "Furnish the room",
+    editFurnitureBody: "Tap a piece to put it in the room, then drag the amber dot on the plan to move it. The ↻ button turns it.",
+    editTabsTitle: "It saves by itself",
+    editTabsBody: "There is no save button. The word at the top says “Saved”. When you are done, go to the Walk tab to add memories.",
+  },
+  ar: {
+    open: "كيف أستخدمه؟",
+    stepOf: "{n} من {total}",
+    next: "التالي",
+    back: "السابق",
+    done: "فهمت",
+    skip: "تخطَّ",
+    close: "أغلق الجولة",
+    label: "جولة سريعة في هذه الشاشة",
+
+    walkPlanTitle: "هذا هو البيت",
+    walkPlanBody: "المس أي غرفة لترى ما تتذكره العائلة فيها وتسمع تسجيلاتهم الصوتية.",
+    walkTabsTitle: "أربع طرق للنظر",
+    walkTabsBody: "«جولة» يمرّ بالغرف واحدة واحدة. «الطبقات» تُظهر أين يتذكّر الأقارب البيت بشكل مختلف. «تعديل» لرسم البيت. «احتفظ» للطباعة أو حفظ كل شيء.",
+    walkMemoryTitle: "أضف ذكرى",
+    walkMemoryBody: "اختر غرفة ثم اكتب شيئًا أو أضف صورة أو سجّل رسالة صوتية. تبقى مثبّتة في تلك الغرفة.",
+
+    editPlanTitle: "اسحب لتحرّك، وشدّ لتغيّر الحجم",
+    editPlanBody: "المس الغرفة واسحبها. شدّ الأشرطة العنبرية على حوافها لتكبيرها أو تصغيرها. تلتصق بالشبكة تلقائيًا.",
+    editAddTitle: "أضف غرفة",
+    editAddBody: "اضغط «أضف غرفة». تظهر غرفة جديدة بجانب التي اخترتها. يتّسع البيت لما يصل إلى ١٠٠ غرفة. و«تراجع» يلغي أي خطأ.",
+    editRoomTitle: "سمِّها وصِلها",
+    editRoomBody: "اختر غرفة ثم «الاسم والنوع». علامات الاختيار تحدّد أي جار لها بينهما باب.",
+    editFurnitureTitle: "أثّث الغرفة",
+    editFurnitureBody: "المس قطعة لتضعها في الغرفة، ثم اسحب النقطة العنبرية على المخطط لتحريكها. زر ↻ يديرها.",
+    editTabsTitle: "يُحفظ تلقائيًا",
+    editTabsBody: "لا يوجد زر حفظ. الكلمة في الأعلى تقول «تم الحفظ». عند الانتهاء انتقل إلى «جولة» لإضافة الذكريات.",
+  },
+};

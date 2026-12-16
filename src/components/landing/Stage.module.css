@@ -200,6 +200,31 @@
   .pane { inset: 0 4px; }
 }
 
+/* ---------- Phones: nothing in a memory is cut off ----------
+ * The panes share one grid cell, so the dock is as tall as the tallest memory instead of a fixed 122px
+ * that clipped the text; a very long one scrolls inside the dock rather than disappearing.
+ */
+@media (max-width: 599.98px) {
+  .planBox { height: clamp(110px, 19svh, 200px); }
+  :global([data-js]) .dock {
+    display: grid;
+    height: auto;
+    min-height: 0;
+    max-height: 30svh;
+    margin-top: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :global([data-js]) .pane,
+  :global([data-js]) .memory,
+  :global([data-js]) .stage[data-open] .memory { grid-area: 1 / 1; position: relative; inset: auto; min-height: 0; }
+  :global([data-js]) .stage:not([data-open]) .caption {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+  }
+  .more, :global([data-js]) .more { display: none; }
+}
 /* ---------- Between a phone and a desk: the plan and its words side by side ---------- */
 
 @media (min-width: 600px) {

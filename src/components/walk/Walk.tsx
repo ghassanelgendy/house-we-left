@@ -311,7 +311,7 @@ export function Walk({
 
   return (
     <div className="split">
-      <div className="split-stage" style={{ "--marker-ms": `${glideMs}ms` } as CSSProperties}>
+      <div className="split-stage" data-tour="plan" style={{ "--marker-ms": `${glideMs}ms` } as CSSProperties}>
         {plan ? (
           <PlanView
             plan={morph?.plan ?? plan}

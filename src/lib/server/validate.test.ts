@@ -129,6 +129,8 @@ test("checkPinMedia matches the kind to the file", () => {
   assert.equal(value(checkPinMedia(pinOf("voice"), file("audio/webm;codecs=opus", WEBM))), "audio/webm;codecs=opus");
   assert.equal(value(checkPinMedia(pinOf("voice"), file("video/webm", WEBM))), "video/webm");
   assert.equal(value(checkPinMedia(pinOf("voice"), file("audio/mp4", MP4))), "audio/mp4");
+  // Chrome's own MP4 recorder names its codec; refusing that lost every voice note made on Android Chrome.
+  assert.equal(value(checkPinMedia(pinOf("voice"), file("audio/mp4;codecs=mp4a.40.2", MP4))), "audio/mp4;codecs=mp4a.40.2");
   assert.match(error(checkPinMedia(pinOf("voice"), file("image/png", JPEG))), /not a sound recording/);
   assert.match(error(checkPinMedia(pinOf("voice"), file("", MP4))), /not a sound recording/);
 });
@@ -137,7 +139,7 @@ test("checkPinMedia refuses XML and document types and mismatched contents with 
   assert.equal(status(checkPinMedia(pinOf("voice"), file("audio/x+xml", XHTML))), 415);
   assert.equal(status(checkPinMedia(pinOf("photo"), file("image/svg+xml", XHTML))), 415);
   assert.equal(status(checkPinMedia(pinOf("voice"), file("video/mp4x", MP4))), 415);
-  assert.equal(status(checkPinMedia(pinOf("voice"), file("audio/mp4;codecs=mp4a", MP4))), 415);
+  assert.equal(status(checkPinMedia(pinOf("voice"), file("audio/mp4;codecs=<b>", MP4))), 415);
   // The right type, the wrong bytes: a JPEG typed audio/mp4, XHTML typed audio/mpeg.
   assert.equal(status(checkPinMedia(pinOf("voice"), file("audio/mp4", JPEG))), 415);
   assert.match(error(checkPinMedia(pinOf("voice"), file("audio/mpeg", XHTML))), /do not match/);

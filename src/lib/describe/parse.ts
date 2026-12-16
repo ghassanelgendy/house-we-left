@@ -7,7 +7,7 @@
  *   - an enum value the schema does not know becomes "unknown" (size, shape,
  *     direction, connects), "other" (kind) or "mixed" (language);
  *   - fields the schema does not have are dropped;
- *   - rooms past MAX_ROOMS are dropped, with the relations that name them;
+ *   - rooms past MAX_QUICK_ROOMS are dropped, with the relations that name them;
  *   - a room repeated with the same id and the same fields is kept once;
  *   - evidence longer than MAX_EVIDENCE is shortened; `unclear` past
  *     MAX_UNCLEAR items, or items that are not text, are dropped.
@@ -15,7 +15,7 @@
  * fields, a relation to a missing room) is left for the validator to refuse.
  */
 import { validateRoomGraph } from "../plan/graph.ts";
-import { MAX_ROOMS, ROOM_KINDS } from "../plan/types.ts";
+import { MAX_QUICK_ROOMS, ROOM_KINDS } from "../plan/types.ts";
 import type { RoomGraph } from "../plan/types.ts";
 import {
   CONNECTIONS, DIRECTIONS, LANGUAGES, MAX_EVIDENCE, MAX_UNCLEAR, SHAPE_CLASSES, SIZE_CLASSES, TOOL_NAME,
@@ -75,14 +75,14 @@ function cleanRooms(raw: unknown, notes: string[]): { rooms: unknown; dropped: S
       return;
     }
     if (typeof room.id === "string" && !seen.has(room.id)) seen.set(room.id, same);
-    if (rooms.length >= MAX_ROOMS) {
+    if (rooms.length >= MAX_QUICK_ROOMS) {
       if (typeof room.id === "string") dropped.add(room.id);
       return;
     }
     rooms.push(room);
   });
   if (dropped.size > 0) {
-    notes.push(`Dropped ${dropped.size} room(s) past the limit of ${MAX_ROOMS}: ${[...dropped].join(", ")}.`);
+    notes.push(`Dropped ${dropped.size} room(s) past the limit of ${MAX_QUICK_ROOMS}: ${[...dropped].join(", ")}.`);
   }
   return { rooms, dropped };
 }

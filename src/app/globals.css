@@ -129,10 +129,11 @@ button, a, input, select, textarea { touch-action: manipulation; }
 }
 @keyframes calmSettle {
   from { opacity: 0; transform: translate3d(0, 10px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 1; transform: none; }
 }
 .dust-mote { animation: moteDrift 9s ease-in-out infinite; }
-#house-panel { animation: calmSettle 340ms cubic-bezier(0.2, 0, 0, 1) both; }
+/* "backwards", not "both": a transform left on the panel would trap the phone's fixed tab bar and save message inside it. */
+#house-panel { animation: calmSettle 340ms cubic-bezier(0.2, 0, 0, 1) backwards; }
 
 .text-button {
   display: inline-flex;
@@ -384,8 +385,9 @@ button, a, input, select, textarea { touch-action: manipulation; }
 @media (max-width: 799.98px) {
   /* Rows keep their own height: a short page must not stretch the gap under the stage. */
   .split { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  /* Shorter than before: the plan stays in view while the thumb works on the tools underneath. */
   .split-stage {
-    height: 44svh;
+    height: clamp(190px, 34svh, 330px);
     z-index: 2;
     padding-block: 12px;
     border-inline-end: 0;
@@ -395,8 +397,12 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .split-column::before { margin-inline: calc(max(var(--margin), calc((100% - 48ch) / 2)) * -1); }
   /* A stage with nothing drawn on it yet gives its height to the questions underneath. */
   .split-stage:has(.stage-empty) { height: 24svh; }
-  /* When the user is typing or interacting in the column below, shrink the stage so forms have breathing room. */
-  .split:has(.split-column :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus) .split-stage { height: 24svh; }
+  /* When the user is typing in the column below, the stage shrinks so the form has breathing room. */
+  .split:has(.split-column :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus) .split-stage { height: clamp(120px, 20svh, 200px); }
+}
+/* A phone held sideways has no room for a pinned plan: it scrolls with the page. */
+@media (max-width: 799.98px) and (max-height: 520px) {
+  .split-stage, .split:has(.split-column :is(input, textarea, select):focus) .split-stage { position: relative; height: 80svh; }
 }
 
 /* Form pieces shared by the editor, the wizard and the build screens. */

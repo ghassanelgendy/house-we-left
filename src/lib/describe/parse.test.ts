@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_ROOMS } from "../plan/types.ts";
+import { MAX_QUICK_ROOMS } from "../plan/types.ts";
 import { parseModelOutput } from "./parse.ts";
 
 function respond(input: unknown, extra: Record<string, unknown> = {}): unknown {
@@ -148,8 +148,8 @@ test("extra fields are dropped, with notes", () => {
   assert.equal(out.notes.length, 3);
 });
 
-test("rooms past MAX_ROOMS are dropped with their relations, with a note", () => {
-  const rooms = Array.from({ length: MAX_ROOMS + 3 }, (_, i) => ({
+test("rooms past MAX_QUICK_ROOMS are dropped with their relations, with a note", () => {
+  const rooms = Array.from({ length: MAX_QUICK_ROOMS + 3 }, (_, i) => ({
     id: `r${i + 1}`, name: `room ${i + 1}`, kind: "other", size: "small", shape: "square",
   }));
   const relations = rooms.slice(1).map((r, i) => ({
@@ -157,8 +157,8 @@ test("rooms past MAX_ROOMS are dropped with their relations, with a note", () =>
   }));
   const out = parseModelOutput(respond({ ...graph(), rooms, relations }));
   assert.ok("graph" in out, JSON.stringify(out));
-  assert.equal(out.graph.rooms.length, MAX_ROOMS);
-  assert.equal(out.graph.relations.length, MAX_ROOMS - 1);
+  assert.equal(out.graph.rooms.length, MAX_QUICK_ROOMS);
+  assert.equal(out.graph.relations.length, MAX_QUICK_ROOMS - 1);
   assert.match(out.notes.join(" "), /Dropped 3 room\(s\) past the limit/);
 });
 

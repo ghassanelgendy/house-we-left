@@ -82,7 +82,7 @@ export function Toolbar({
   const none = selected ? null : t("editor.whyNoSelection");
   return (
     <div className={styles.toolbar} role="group" aria-label={t("editor.toolbarLabel")}>
-      <div className={styles.bar}>
+      <div className={styles.bar} data-tour="add">
         <Tool label={t("editor.add")} why={addWhy} primary onPress={onAdd} onBlocked={onBlocked} />
         <Tool label={t("editor.undo")} why={undoWhy} onPress={onUndo} onBlocked={onBlocked} />
         <Tool label={t("editor.redo")} why={redoWhy} onPress={onRedo} onBlocked={onBlocked} />
@@ -90,6 +90,7 @@ export function Toolbar({
 
       <div
         className={styles.roomTools}
+        data-tour="room"
         role="group"
         aria-label={selected ? t("editor.roomTools", { name: selected.label }) : undefined}
       >
@@ -135,7 +136,7 @@ export function Toolbar({
           </fieldset>
         ) : null}
         {selected && onAddFurniture ? (
-          <fieldset className={styles.doors}>
+          <fieldset className={styles.doors} data-tour="furniture">
             <legend className={styles.legend}>{t("editor.furnitureLegend", { name: selected.label })}</legend>
             <p className={styles.furnHint}>{t("editor.furnitureHint")}</p>
             <div className={styles.furnCatalog}>
@@ -165,7 +166,7 @@ export function Toolbar({
           </fieldset>
         ) : null}
         {selected && onOpenRoomMemories ? (
-          <div className={styles.memoryJump}>
+          <div className={styles.memoryJump} data-tour="memory">
             <button type="button" className="action-secondary" onClick={onOpenRoomMemories}>
               {t("editor.addMemoryInRoom", { name: selected.label })}
             </button>

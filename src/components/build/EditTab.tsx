@@ -12,10 +12,10 @@ import { PlanView } from "@/components/plan/PlanView";
 import { Wizard } from "@/components/wizard/Wizard";
 import type { ErrorCode } from "@/lib/errorCodes";
 import { errorText } from "@/lib/i18n";
-import { rectsOverlap } from "@/lib/geometry/rect";
 import { memberColor } from "@/lib/plan/colors";
 import { alignedVersions } from "@/lib/plan/diff";
 import { planFromGraph, takenKeys } from "@/lib/plan/fromGraph";
+import { resizeInPlan } from "@/lib/plan/resize";
 import type { UnplacedHint } from "@/lib/plan/fromGraph";
 import type { Direction, Plan, PlanVersion, Rect, RoomGraph } from "@/lib/plan/types";
 import { errorReason } from "@/lib/store/cloudStore";
@@ -151,13 +151,8 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
 
   const handleRoomResize = useCallback((key: string, nextRect: Rect) => {
     setLatestPlan((cur) => {
-      const target = cur.rooms.find((r) => r.key === key);
-      if (!target) return cur;
-      if (cur.rooms.some((r) => r.key !== key && rectsOverlap(nextRect, r))) return cur;
-      const nextPlan: Plan = {
-        ...cur,
-        rooms: cur.rooms.map((r) => (r.key === key ? { ...r, ...nextRect } : r)),
-      };
+      const nextPlan = resizeInPlan(cur, key, nextRect);
+      if (!nextPlan) return cur;
       setChanged(true);
       forgetHints(house.id);
       change(store, house.id, nextPlan);
