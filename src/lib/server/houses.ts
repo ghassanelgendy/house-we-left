@@ -1,5 +1,5 @@
 import "server-only";
-import type { House, HouseSummary, Member, Pin, Plan, PlanVersion } from "../plan/types.ts";
+import type { ChatMessage, House, HouseSummary, Member, Pin, Plan, PlanVersion } from "../plan/types.ts";
 import type { Database } from "../../db.types.ts";
 import type { Admin } from "./admin.ts";
 import type { HouseFacts } from "./authorise.ts";
@@ -40,6 +40,10 @@ export async function loadFacts(admin: Admin, houseId: string): Promise<HouseFac
     })),
     invites: (invites.data ?? []).map((i) => ({ id: i.id, revokedAt: i.revoked_at, expiresAt: i.expires_at })),
   };
+}
+
+export function toChat(row: Row<"room_messages">): ChatMessage {
+  return { id: row.id, roomKey: row.room_key, memberId: row.member_id, text: row.body, createdAt: row.created_at };
 }
 
 export function toPin(row: Row<"pins">): Pin {

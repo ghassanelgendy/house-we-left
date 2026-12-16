@@ -1,6 +1,6 @@
 import { codeForHttpStatus, isErrorCode } from "../errorCodes.ts";
 import type { ErrorCode } from "../errorCodes.ts";
-import type { House, HouseSummary, Pin, PlanVersion } from "../plan/types.ts";
+import type { ChatMessage, House, HouseSummary, Pin, PlanVersion } from "../plan/types.ts";
 import { MAX_MEDIA_BYTES, StoreError } from "./types.ts";
 import type { HouseStore, StoreErrorCode } from "./types.ts";
 
@@ -230,6 +230,21 @@ export function createCloudStore(deps: CloudDeps = {}): HouseStore {
 
     async deletePin(houseId, pinId) {
       await call(path(`/houses/${id(houseId)}/pins/${id(pinId)}`), { method: "DELETE" });
+    },
+
+    async listChat(houseId, roomKey, after) {
+      const query = [roomKey !== null ? `room=${encodeURIComponent(roomKey)}` : "", after ? `after=${encodeURIComponent(after)}` : ""]
+        .filter(Boolean).join("&");
+      const got = await call<{ messages: ChatMessage[] }>(path(`/houses/${id(houseId)}/chat?${query}`));
+      return got.messages;
+    },
+
+    async sendChat(houseId, roomKey, text) {
+      const got = await call<{ message: ChatMessage }>(
+        path(`/houses/${id(houseId)}/chat`),
+        jsonInit("POST", { id: uuid(), roomKey, text }),
+      );
+      return got.message;
     },
 
     async mediaUrl(houseId, mediaKey) {

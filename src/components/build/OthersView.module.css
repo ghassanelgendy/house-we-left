@@ -31,3 +31,4 @@
 .menuItem:hover, .menuItem:focus-visible { background: var(--paper-alt); }
 .menuItem[aria-disabled="true"] { color: var(--paper-muted); }
 .menu .why { display: block; padding: 0 10px 6px 32px; }
+.menuExtra { border-top: 2px dashed var(--paper-muted); margin-top: 6px; padding-top: 6px; }

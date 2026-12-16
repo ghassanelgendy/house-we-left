@@ -96,6 +96,7 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
       mode="local"
       back={{ href: "/build", label: t("build.allHouses") }}
       extraTabs={tabs}
+      adopt={async (store, id, plan) => { saver.change(store, id, plan); await saver.flush(); }}
       // A house with no memories yet is still being drawn, so it opens in the editor.
       initialTab={(house: House) => (house.pins.length === 0 ? "edit" : "walk")}
       renderTitle={(ctx) => (

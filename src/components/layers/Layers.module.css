@@ -103,3 +103,4 @@
   box-shadow: var(--shadow-ink-md);
 }
 .questionText { font-weight: 700; text-align: start; }
+.take { display: grid; gap: 4px; margin-block-start: 8px; }

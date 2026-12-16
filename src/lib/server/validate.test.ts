@@ -201,3 +201,16 @@ test("parseRange reads one byte range", () => {
   assert.equal(parseRange("bytes=0-1,5-6", 100), null);
   assert.equal(parseRange("items=0-1", 100), null);
 });
+
+import { parseChat } from "./validate.ts";
+
+test("parseChat trims, bounds and requires a room and some text", () => {
+  const ok = parseChat({ roomKey: "kitchen-a1", text: "  I remember the blue tiles \u0000 " });
+  assert.ok(ok.ok);
+  if (ok.ok) assert.deepEqual(ok.value, { id: null, roomKey: "kitchen-a1", text: "I remember the blue tiles" });
+  assert.equal(parseChat({ roomKey: "k", text: "   " }).ok, false);
+  assert.equal(parseChat({ roomKey: "", text: "hi" }).ok, false);
+  assert.equal(parseChat({ roomKey: "k", text: "x".repeat(501) }).ok, false);
+  assert.equal(parseChat({ roomKey: "k", text: "hi", id: "nope" }).ok, false);
+  assert.equal(parseChat("hi").ok, false);
+});

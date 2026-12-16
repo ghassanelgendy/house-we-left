@@ -285,6 +285,48 @@ export type Database = {
           },
         ]
       }
+      room_messages: {
+        Row: {
+          body: string
+          created_at: string
+          house_id: string
+          id: string
+          member_id: string
+          room_key: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          house_id: string
+          id?: string
+          member_id: string
+          room_key: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          house_id?: string
+          id?: string
+          member_id?: string
+          room_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_messages_house_id_fkey"
+            columns: ["house_id"]
+            isOneToOne: false
+            referencedRelation: "houses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "room_messages_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       usage: {
         Row: {
           count: number

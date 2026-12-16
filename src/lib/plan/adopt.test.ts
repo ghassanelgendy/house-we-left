@@ -65,3 +65,46 @@ test("a room already the same, or a room theirs does not have, is a plain no", (
   assert.deepEqual(adoptRoom(full, full, full.rooms[0]!.key), { ok: false, why: "same" });
   assert.deepEqual(adoptRoom(full, full, "nope"), { ok: false, why: "missing" });
 });
+
+import { flipPlan } from "./align.ts";
+
+/** The demo plan with a few pieces of furniture in one room. */
+function furnished(plan: Plan, key: string): Plan {
+  return {
+    ...plan,
+    furniture: [
+      { id: "f-a", roomKey: key, kind: "custom", u: 0.25, v: 0.3, rot: 90, label: "Piano" },
+      { id: "f-b", roomKey: key, kind: "custom", u: 0.7, v: 0.6, rot: 0, label: "Rug" },
+    ],
+  };
+}
+
+test("furniture comes along with a new room, in the right place whichever way the plans are turned", () => {
+  const key = full.rooms.find((r) => !r.key.startsWith("hall"))!.key;
+  const theirs = furnished(full, key);
+  const base = alignPlan(full);
+  for (const [name, mine, other] of [
+    ["same turn", without(base, key), alignPlan(theirs)],
+    ["they are mirrored", without(base, key), flipPlan(alignPlan(theirs))],
+  ] as const) {
+    const got = adoptRoom(mine, other, key);
+    assert.ok(got.ok, `${name}: ${got.ok ? "" : got.why}`);
+    if (!got.ok) continue;
+    const items = (got.plan.furniture ?? []).filter((f) => f.roomKey === key);
+    const want = (alignPlan(theirs).furniture ?? []).map((f) => [f.label, f.u, f.v, f.rot]);
+    assert.deepEqual(items.map((f) => [f.label, f.u, f.v, f.rot]).sort(), want.sort(), name);
+  }
+});
+
+test("furniture alone replaces mine in that room, and needs theirs to have some", () => {
+  const key = full.rooms[1]!.key;
+  const theirs = furnished(full, key);
+  const mine: Plan = { ...full, furniture: [{ id: "f-a", roomKey: key, kind: "bed", u: 0.5, v: 0.5, rot: 0 }] };
+  const got = adoptRoom(mine, theirs, key, "furniture");
+  assert.ok(got.ok);
+  if (got.ok) {
+    assert.deepEqual(got.plan.furniture?.map((f) => f.label).sort(), ["Piano", "Rug"]);
+    assert.equal(new Set(got.plan.furniture?.map((f) => f.id)).size, 2);
+  }
+  assert.deepEqual(adoptRoom(full, full, key, "furniture"), { ok: false, why: "nofurniture" });
+});

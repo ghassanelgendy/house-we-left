@@ -35,6 +35,7 @@ export interface ToolbarProps {
   onRotateFurniture?: (id: string) => void;
   onRemoveFurniture?: (id: string) => void;
   onOpenRoomMemories?: () => void;
+  onChatRoom?: () => void;
   /** A button that cannot act right now was pressed; `why` is its reason. */
   onBlocked: (why: string) => void;
 }
@@ -115,7 +116,7 @@ function CustomItem({ onAdd }: { onAdd: (label: string) => void }) {
 
 export function Toolbar({
   addWhy, undoWhy, redoWhy, selected, sheetOpen, sheetId,
-  onAdd, onUndo, onRedo, onRename, onRemove, onToggleDoor, onAddFurniture, onRotateFurniture, onRemoveFurniture, onOpenRoomMemories, onBlocked,
+  onAdd, onUndo, onRedo, onRename, onRemove, onToggleDoor, onAddFurniture, onRotateFurniture, onRemoveFurniture, onOpenRoomMemories, onChatRoom, onBlocked,
 }: ToolbarProps) {
   const t = useT();
   const none = selected ? null : t("editor.whyNoSelection");
@@ -204,6 +205,13 @@ export function Toolbar({
               </div>
             ) : null}
           </details>
+        ) : null}
+        {selected && onChatRoom ? (
+          <div className={styles.memoryJump}>
+            <button type="button" className="action-secondary" onClick={onChatRoom}>
+              {t("chat.open")}
+            </button>
+          </div>
         ) : null}
         {selected && onOpenRoomMemories ? (
           <div className={styles.memoryJump} data-tour="memory">

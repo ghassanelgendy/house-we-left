@@ -213,3 +213,13 @@ export function unalignRect(r: { x: number; y: number; w: number; h: number }, t
   }
   return rect;
 }
+
+/** A furniture item from the aligned frame, put back the way the aligned plan was turned from. */
+export function unalignFurniture(f: FurnitureItem, t: AlignTransform): FurnitureItem {
+  let item = { ...f };
+  for (let i = 0; i < t.turns; i++) {
+    // The inverse of one quarter turn: (u, v, rot) -> (v, 1 - u, rot - 90).
+    item = { ...item, u: tidyOffset(item.v), v: tidyOffset(1 - item.u), rot: ((item.rot + 270) % 360) as FurnitureItem["rot"] };
+  }
+  return item;
+}

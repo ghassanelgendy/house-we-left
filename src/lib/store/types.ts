@@ -1,4 +1,4 @@
-import type { House, HouseSummary, Locale, NewPin, Pin, Plan, PlanVersion } from "../plan/types.ts";
+import type { ChatMessage, House, HouseSummary, Locale, NewPin, Pin, Plan, PlanVersion } from "../plan/types.ts";
 
 export type StoreErrorCode =
   | "not_found" | "read_only" | "offline" | "too_large" | "invalid" | "forbidden";
@@ -43,6 +43,13 @@ export interface HouseStore {
   ): Promise<PlanVersion>;
   addPin(houseId: string, pin: NewPin, media?: Blob): Promise<Pin>;
   deletePin(houseId: string, pinId: string): Promise<void>;
+  /**
+   * The chat inside a room, oldest first; only newer lines when `after` (an ISO
+   * time) is given. Present only on a store whose house has other people.
+   */
+  listChat?(houseId: string, roomKey: string | null, after?: string): Promise<ChatMessage[]>;
+  /** Adds one line to a room's chat as the current member. */
+  sendChat?(houseId: string, roomKey: string, text: string): Promise<ChatMessage>;
   /** A URL playable or showable right now. May be short-lived. */
   mediaUrl(houseId: string, mediaKey: string): Promise<string>;
   deleteHouse(id: string): Promise<void>;

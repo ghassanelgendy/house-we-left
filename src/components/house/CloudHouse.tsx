@@ -62,6 +62,7 @@ export function CloudHouse({ houseId, describeEnabled = false }: {
         ? { href: "/houses", label: t("account.housesTitle") }
         : { href: "/", label: t("common.home") })}
       extraTabs={tabs}
+      adopt={async (store, id, plan) => { saver.change(store, id, plan); await saver.flush(); }}
       renderTitle={(ctx) => (isOwner(ctx) ? (
         <HouseTitle
           key={ctx.house.id}

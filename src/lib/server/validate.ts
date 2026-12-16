@@ -4,6 +4,7 @@
  * client claims. Pure, so the same rules are tested without a server.
  */
 import { validatePlan } from "../plan/graph.ts";
+import { MAX_CHAT_TEXT } from "../plan/types.ts";
 import type { Locale, Pin, Plan, PlanVersion } from "../plan/types.ts";
 import { allowedMediaType, matchesMagic } from "../media/mediaTypes.ts";
 import { MAX_MEDIA_BYTES, MAX_VOICE_SECONDS } from "../store/types.ts";
@@ -328,4 +329,19 @@ export function parseRange(header: string | null, size: number): ByteRange | nul
   const end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
   if (start >= size || end < start) return "unsatisfiable";
   return { start, end };
+}
+
+export interface ChatBody { id: string | null; roomKey: string; text: string }
+
+/** One chat line: an optional client id (makes a retry safe), the room and the text. */
+export function parseChat(body: unknown): Parsed<ChatBody> {
+  if (!isObj(body)) return fail("The message must be a JSON object.");
+  const id = optionalId(body, "id");
+  if (!id.ok) return fail('"id" must be a UUID.');
+  const roomKey = typeof body.roomKey === "string" ? body.roomKey : "";
+  if (roomKey.length < 1 || roomKey.length > MAX_ROOM_KEY || /[\u0000-\u001f]/.test(roomKey)) return fail("The message needs a room.");
+  const text = typeof body.text === "string" ? body.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim() : "";
+  if (text === "") return fail("Write something first.");
+  if (text.length > MAX_CHAT_TEXT) return fail(`The message is longer than ${MAX_CHAT_TEXT} characters.`);
+  return { ok: true, value: { id: id.id, roomKey, text } };
 }

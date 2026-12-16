@@ -1,6 +1,7 @@
 import { centre } from "../geometry/rect.ts";
 import { translate } from "../i18n/index.ts";
 import { alignPlan, bestFlip } from "./align.ts";
+import { matchRooms, renameRooms } from "./match.ts";
 import type { House, Locale, Plan, Rect, Room } from "./types.ts";
 
 /**
@@ -154,12 +155,29 @@ export function mostContested(plans: Plan[]): string | null {
   return best;
 }
 
-export function alignedVersions(house: House): { memberId: string; plan: Plan }[] {
+/**
+ * Every version in the shared frame. With `unify`, rooms drawn separately by
+ * different people that are plainly the same room (a hall 1 wide and a hall 2
+ * wide, in the same place) are given one key, the key the first version to
+ * draw it used, so they are compared as one room and not as two.
+ */
+export function alignedVersions(house: House, unify = false): { memberId: string; plan: Plan }[] {
   const aligned = house.versions.map((v) => ({ memberId: v.memberId, plan: alignPlan(v.plan) }));
   const owner = house.members.find((m) => m.role === "owner");
   const reference = aligned.find((v) => v.memberId === owner?.id) ?? aligned[0];
   if (!reference) return [];
-  return aligned.map((v) => (v === reference ? v : { ...v, plan: bestFlip(v.plan, reference.plan) }));
+  const placed = aligned.map((v) => (v === reference ? v : { ...v, plan: bestFlip(v.plan, reference.plan) }));
+  if (!unify) return placed;
+  // The reference first, then the others in turn, each matched against every room seen so far.
+  const pool: Room[] = [...reference.plan.rooms];
+  const order = [reference, ...placed.filter((v) => v.memberId !== reference.memberId)];
+  const done = new Map<string, Plan>();
+  for (const v of order) {
+    const plan = v === reference ? v.plan : renameRooms(v.plan, matchRooms(v.plan, pool));
+    done.set(v.memberId, plan);
+    for (const r of plan.rooms) if (!pool.some((p) => p.key === r.key)) pool.push(r);
+  }
+  return placed.map((v) => ({ ...v, plan: done.get(v.memberId) ?? v.plan }));
 }
 
 type Candidate = {
@@ -195,7 +213,7 @@ export function questionsFromDiff(
   locale: Locale,
   names?: { room?: Record<string, string>; member?: Record<string, string> },
 ): { roomKey: string; text: string }[] {
-  const versions = alignedVersions(house);
+  const versions = alignedVersions(house, true);
   if (versions.length < 2) return [];
   const plans = versions.map((v) => v.plan);
   const nameOf = (memberId: string): string =>

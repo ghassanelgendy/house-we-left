@@ -184,3 +184,14 @@ export interface Placement {
   /** Relations the placer could not honour; shown to the user as hints. */
   unplaced: Relation[];
 }
+
+/** One line of the chat inside a room. */
+export interface ChatMessage {
+  id: string;
+  roomKey: string;
+  memberId: string;
+  text: string;
+  createdAt: string;
+}
+
+export const MAX_CHAT_TEXT = 500;

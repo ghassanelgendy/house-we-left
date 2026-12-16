@@ -1,0 +1,20 @@
+.chat {
+  position: fixed; z-index: 80;
+  inset-block-end: calc(var(--nav-h, 0px) + 8px); inset-inline-end: 8px;
+  inline-size: min(380px, calc(100vw - 16px)); max-block-size: min(70svh, 560px);
+  display: grid; grid-template-rows: auto minmax(120px, 1fr) auto auto;
+  background: var(--paper-card); color: var(--paper-ink);
+  border: 2px solid var(--paper-ink); border-radius: var(--radius); box-shadow: var(--shadow-ink-md);
+}
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-block-end: 2px dashed var(--paper-muted); }
+.title { font-family: var(--font-display); font-size: var(--step-lead); line-height: 1.15; margin: 0; }
+.lines { list-style: none; margin: 0; padding: 10px 12px; overflow-y: auto; display: grid; gap: 10px; align-content: start; overscroll-behavior: contain; }
+.note { color: var(--paper-muted); font-size: var(--step-small); }
+.who { display: flex; align-items: center; gap: 6px; font-size: var(--step-small); font-weight: 700; }
+.who i { inline-size: 10px; block-size: 10px; border-radius: 50%; border: 1.5px solid var(--paper-ink); }
+.who time { color: var(--paper-muted); font-weight: 400; }
+.text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mine .text { padding: 6px 10px; background: var(--paper-alt); border-radius: var(--radius); }
+.problem { min-block-size: 0; margin: 0; padding-inline: 12px; color: var(--ember, #a33); font-size: var(--step-small); }
+.form { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 8px 12px 12px; align-items: end; }
+.form textarea { font: inherit; resize: none; padding: 8px; border: 2px solid var(--paper-ink); border-radius: var(--radius); background: var(--paper-bg, #fff); color: inherit; }

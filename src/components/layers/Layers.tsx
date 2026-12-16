@@ -7,6 +7,7 @@ import type { Localize, PanelProps } from "@/components/house/names";
 import { useT } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
 import type { LayerVisibility, RoomTone } from "@/components/plan/PlanView";
+import { adoptChoices } from "@/lib/plan/adopt";
 import { memberColor } from "@/lib/plan/colors";
 import { agreement, alignedVersions, mostContested, roomSpatialSummary, stances } from "@/lib/plan/diff";
 import type { House, Locale, Plan, Room } from "@/lib/plan/types";
@@ -23,6 +24,8 @@ export interface LayersProps {
   panel?: PanelProps;
   /** The member this visitor acts as, if any; used to say "only you" when theirs is the only version. */
   memberId?: string | null;
+  /** Saves my version with a room taken from someone else's; absent when this visitor cannot edit. */
+  onAdopt?: (plan: Plan) => Promise<void>;
 }
 
 /** An outline sits this far inside its room, clear of the front plan's walls (grid units). */
@@ -43,10 +46,10 @@ function agreeKey(agree: number, total: number): string {
 }
 
 /** Every relative's version of the house, one over another, and where they agree. */
-export function Layers({ house, locale, localize, children, panel, memberId }: LayersProps) {
+export function Layers({ house, locale, localize, children, panel, memberId, onAdopt }: LayersProps) {
   const t = useT();
   const names = useNames(house, locale, localize);
-  const versions = useMemo(() => alignedVersions(house), [house]);
+  const versions = useMemo(() => alignedVersions(house, true), [house]);
   const plans = useMemo(() => versions.map((v) => v.plan), [versions]);
 
   const [frontId, setFrontId] = useState<string | null>(() => {
@@ -165,6 +168,29 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
     versions.filter((_, i) => stand[i] === stance).map((v) => names.member(v.memberId));
   const holders = [...who("agrees"), ...who("differs")];
   const frontName = front ? names.member(front.memberId) : "";
+
+  /** What each relative who drew the chosen room offers my version of it. */
+  const mine = memberId ? house.versions.find((v) => v.memberId === memberId) : undefined;
+  const offers = useMemo(() => {
+    if (!onAdopt || !mine || selectedKey === null) return [];
+    return house.versions
+      .filter((v) => v.memberId !== mine.memberId)
+      .flatMap((v) => adoptChoices(mine.plan, v.plan, selectedKey).map((c) => ({ memberId: v.memberId, ...c })));
+  }, [onAdopt, mine, selectedKey, house.versions]);
+  const [said, setSaid] = useState("");
+  const [busy, setBusy] = useState(false);
+  const take = async (o: (typeof offers)[number]) => {
+    if (!onAdopt || !o.result.ok) return;
+    setBusy(true);
+    try {
+      await onAdopt(o.result.plan);
+      setSaid(t(o.part === "furniture" ? "layers.takenFurniture" : "layers.taken", { room: names.roomByKey(o.into), name: names.member(o.memberId) }));
+    } catch {
+      setSaid(t("layers.takeFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="split">
@@ -291,6 +317,29 @@ export function Layers({ house, locale, localize, children, panel, memberId }: L
                           const key = stance === "agrees" ? "layers.here" : stance === "differs" ? "layers.elsewhere" : "layers.absent";
                           return <p key={stance}>{t(key, { names: listNames(locale, people) })}</p>;
                         })}
+                        {offers.length > 0 ? (
+                          <div className={styles.take}>
+                            {offers.map((o) => {
+                              const blocked = o.result.ok ? null : t(`build.othersWhy_${o.result.why}`);
+                              return (
+                                <p key={`${o.memberId}-${o.part}`}>
+                                  <button
+                                    type="button" className="text-button" disabled={busy}
+                                    aria-disabled={blocked ? true : undefined}
+                                    onClick={() => (blocked ? setSaid(blocked) : void take(o))}
+                                  >
+                                    <bdi>
+                                      {t(o.part === "furniture" ? "build.othersFurnitureItem" : o.add ? "build.othersAddItem" : "build.othersUseItem", {
+                                        room: names.roomByKey(o.into), name: names.member(o.memberId),
+                                      })}
+                                    </bdi>
+                                  </button>
+                                </p>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                        <p role="status" className={styles.hint}>{said}</p>
                       </>
                     )}
                   </>

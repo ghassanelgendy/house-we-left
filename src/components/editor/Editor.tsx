@@ -25,6 +25,8 @@ export interface EditorProps {
   locale: Locale;
   /** Optional shortcut from the selected room straight to attaching photos/voice notes in Walk. */
   onOpenRoomMemories?: (roomKey: string) => void;
+  /** Open the room's chat; absent where the house has no chat. */
+  onChatRoom?: (roomKey: string) => void;
   /** Shown at the top of the paper column (on a phone: under the tools). */
   children?: ReactNode;
 }
@@ -396,7 +398,7 @@ function typingIn(target: EventTarget | null): boolean {
  * Every change goes through the plan reducer, so drags snap as they go and
  * each gesture is one step of undo.
  */
-export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }: EditorProps) {
+export function Editor({ plan, onChange, locale, onOpenRoomMemories, onChatRoom, children }: EditorProps) {
   const t = useT();
   const [ui, dispatch] = useReducer(uiReducer, plan, initialUi);
   const { editor, drag, note, sheetKey } = ui;
@@ -746,6 +748,7 @@ export function Editor({ plan, onChange, locale, onOpenRoomMemories, children }:
               dispatch({ type: "removeFurniture", id, itemLabel: f ? (f.label ?? t(`editor.furn_${f.kind}`)) : "" });
             }}
             onOpenRoomMemories={selected && onOpenRoomMemories ? () => onOpenRoomMemories(selected.key) : undefined}
+            onChatRoom={selected && onChatRoom ? () => onChatRoom(selected.key) : undefined}
             onBlocked={(why) => dispatch({ type: "say", text: why })}
           />
           <p className={styles.status} role="status" aria-live="polite">{message}</p>

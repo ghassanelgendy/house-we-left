@@ -14,6 +14,7 @@ import { privacy } from "./dict/privacy.ts";
 import { keep } from "./dict/keep.ts";
 import { errors } from "./dict/errors.ts";
 import { tour } from "./dict/tour.ts";
+import { chat } from "./dict/chat.ts";
 import { isErrorCode } from "../errorCodes.ts";
 
 /**
@@ -24,7 +25,7 @@ import { isErrorCode } from "../errorCodes.ts";
 export type Dict = { en: Record<string, string>; ar: Record<string, string> };
 
 const areas: Record<string, Dict> = {
-  common, landing, walk, layers, editor, wizard, pins, build, account, share, describe, privacy, keep, errors, tour,
+  common, landing, walk, layers, editor, wizard, pins, build, account, share, describe, privacy, keep, errors, tour, chat,
 };
 
 export function translate(

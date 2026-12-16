@@ -54,6 +54,7 @@ export type Action =
   | "member.manage"
   | "version.save"
   | "pin.add" | "pin.delete"
+  | "chat.read" | "chat.send"
   | "media.read";
 
 export type Target =
@@ -124,6 +125,8 @@ export function authorise(caller: Caller, action: Action, target: Target, now: D
   switch (action) {
     case "house.read":
     case "media.read":
+    case "chat.read":
+    case "chat.send":
       return allow;
     case "house.rename":
     case "house.delete":

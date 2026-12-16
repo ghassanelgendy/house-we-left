@@ -10,9 +10,11 @@ import { Replay } from "@/components/describe/Replay";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { translate } from "@/lib/i18n";
 import { KeepPanel } from "@/components/keep/KeepPanel";
+import { ChatPop } from "@/components/build/ChatPop";
+import { OPEN_CHAT_EVENT } from "@/components/build/chatBus";
 import { Layers } from "@/components/layers/Layers";
 import { Walk } from "@/components/walk/Walk";
-import type { House, Locale, Pin, RoomGraph } from "@/lib/plan/types";
+import type { House, Locale, Pin, Plan, RoomGraph } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
 import { errorReason } from "@/lib/store/cloudStore";
 import { StoreError } from "@/lib/store/types";
@@ -126,6 +128,8 @@ export interface HouseScreenProps {
   replay?: ReplayData;
   /** Tabs after Walk and Layers. */
   extraTabs?: HouseTab[];
+  /** Saves my version with a room taken from a relative, through the same saver the Edit tab uses. */
+  adopt?: (store: HouseStore, houseId: string, plan: Plan) => Promise<void>;
   /** The tab to open first, or a choice made once the house has loaded; Walk when omitted or unknown. */
   initialTab?: string | ((house: House) => string);
   /** The link at the top (or a choice made once the house has loaded); the front page when omitted. */
@@ -193,7 +197,7 @@ type Load =
  * download, delete) last.
  */
 export function HouseScreen({
-  houseId, mode, initialTitle, localize, replay, extraTabs, initialTab, back, renderTitle, note, renderProblem,
+  houseId, mode, initialTitle, localize, replay, extraTabs, adopt, initialTab, back, renderTitle, note, renderProblem,
   poll = false, pollPaused,
 }: HouseScreenProps) {
   const t = useT();
@@ -399,6 +403,15 @@ export function HouseScreen({
     const timer = window.setTimeout(() => setTouring(true), 700);
     return () => window.clearTimeout(timer);
   }, [loaded, mode, tourSteps, current]);
+  // A chat pop-up was pressed: the chat window lives in the Edit tab, so go there.
+  const hasEdit = tabs.some((item) => item.id === "edit");
+  useEffect(() => {
+    if (!hasEdit) return;
+    const go = () => setTab("edit");
+    window.addEventListener(OPEN_CHAT_EVENT, go);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, go);
+  }, [hasEdit]);
+
   const choose = (id: string) => {
     if (id === current) return;
     refocus.current = true;
@@ -497,6 +510,7 @@ export function HouseScreen({
       : "";
     return (
       <main>
+        <ChatPop house={house} store={store} memberId={memberId} locale={locale} />
         {touring && tourSteps ? <Tour key={current} steps={tourSteps} onClose={endTour} /> : null}
         {extra ? (
           extra.render({ ...ctx, header, panel })
@@ -511,7 +525,12 @@ export function HouseScreen({
             panel={panel}
           />
         ) : current === "layers" ? (
-          <Layers key={house.id} house={house} locale={locale} localize={localize} panel={panel} memberId={memberId}>
+          <Layers
+            key={house.id} house={house} locale={locale} localize={localize} panel={panel} memberId={memberId}
+            onAdopt={!store.readOnly && memberId && house.versions.some((v) => v.memberId === memberId)
+              ? async (plan) => { await (adopt ? adopt(store, house.id, plan) : store.saveVersion(house.id, plan, "manual").then(() => undefined)); await reload(); }
+              : undefined}
+          >
             {header}
           </Layers>
         ) : current === "started" && replay ? (
