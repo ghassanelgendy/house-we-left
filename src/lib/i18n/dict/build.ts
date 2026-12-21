@@ -2,6 +2,8 @@ import type { Dict } from "../index.ts";
 
 export const build: Dict = {
   en: {
+    createFailedCloud: "We could not save the house to your account. Check your connection, then try again.",
+    invite: "Invite family",
     heading: "Rebuild a house",
     lead:
       "Answer a few questions about the rooms and the house is drawn as you go. It is kept in this browser only; nothing is sent anywhere.",
@@ -96,6 +98,8 @@ export const build: Dict = {
     othersEdit: "Edit “{room}” in my plan",
   },
   ar: {
+    createFailedCloud: "تعذّر حفظ البيت في حسابك. تحقق من الاتصال ثم حاول مرة أخرى.",
+    invite: "ادعُ العائلة",
     heading: "أعد بناء بيت",
     lead: "أجب عن أسئلة قليلة عن الغرف، فيُرسم البيت مع كل إجابة. يبقى محفوظًا في هذا المتصفح فقط، ولا يُرسل شيء إلى أي مكان.",
     stageEmpty: "سيُرسم بيتك هنا.",

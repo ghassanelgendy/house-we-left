@@ -28,6 +28,7 @@ remains open in each row is the account and entrant question in item 1.
 | 9 | Publish the article on AWS Builder Center from [article-draft.md](article-draft.md), tag `#personal-expression`. First fill its placeholders: live, repo and video URLs, costs from the billing console, the family session, deploy day | At least 500 words; judges read it | **Jan 15** (aim for Jan 13) | Open. Draft ready (about 1,270 words); needs #13 and the URLs |
 | 15 | Submit the entry on the competition site as the entrant from #1, with the live URL, repo URL, video URL, article URL and the category `#personal-expression`. Check [requirements-checklist.md](requirements-checklist.md) first | The only deadline that cannot move | **Jan 15, 2027, 11:59 p.m. PT** | Open |
 | 10 | Visit the live app (sign in, open a house) every few days through Feb 12 | The free plan pauses a backend unused for 7 days; judging runs Jan 16 to Feb 12 | Judging period | Open |
+| 16 | Before the next production deploy: apply migration `migrations/20261221000001_chat_reads.sql` (adds the `chat_reads` table for "Seen by"), then say yes to deploy | Without the table the chat still works; only "Seen by" stays empty | Next deploy | Open |
 
 ## Done
 

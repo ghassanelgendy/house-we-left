@@ -20,3 +20,16 @@
 .open { font-size: var(--step-small); color: var(--paper-muted); text-decoration: underline; }
 @keyframes popIn { from { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+.fab {
+  position: fixed; z-index: 80;
+  inset-block-end: calc(var(--nav-h, 0px) + 12px + env(safe-area-inset-bottom, 0px)); inset-inline-end: 12px;
+  display: inline-flex; align-items: center; gap: 8px; min-block-size: 48px; padding: 0 16px;
+  font: inherit; font-weight: 700; color: var(--paper-ink); cursor: pointer;
+  background: var(--paper-card); border: 2px solid var(--paper-ink); border-radius: 999px;
+  box-shadow: var(--shadow-ink-md);
+}
+.badge {
+  display: inline-grid; place-items: center; min-inline-size: 22px; block-size: 22px; padding-inline: 6px;
+  font-size: var(--step-small); font-weight: 700; color: var(--paper-card);
+  background: var(--paper-ink); border-radius: 999px;
+}

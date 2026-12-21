@@ -239,12 +239,21 @@ export function createCloudStore(deps: CloudDeps = {}): HouseStore {
       return got.messages;
     },
 
-    async sendChat(houseId, roomKey, text) {
+    async sendChat(houseId, roomKey, text, lineId) {
       const got = await call<{ message: ChatMessage }>(
         path(`/houses/${id(houseId)}/chat`),
-        jsonInit("POST", { id: uuid(), ...(roomKey ? { roomKey } : {}), text }),
+        jsonInit("POST", { id: lineId ?? uuid(), ...(roomKey ? { roomKey } : {}), text }),
       );
       return got.message;
+    },
+
+    async markChatSeen(houseId) {
+      await call(path(`/houses/${id(houseId)}/chat/seen`), { method: "POST" });
+    },
+
+    async chatReads(houseId) {
+      const got = await call<{ reads: { memberId: string; readAt: string }[] }>(path(`/houses/${id(houseId)}/chat/seen`));
+      return got.reads;
     },
 
     async mediaUrl(houseId, mediaKey) {

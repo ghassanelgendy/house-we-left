@@ -3,6 +3,15 @@ import type { Dict } from "../index.ts";
 /** The chat inside a room. */
 export const chat: Dict = {
   en: {
+    button: "Chat",
+    unread: "{n} unread",
+    sending: "Sending…",
+    sendFailed: "Not sent.",
+    retry: "Try again",
+    discard: "Delete",
+    sent: "Sent",
+    seenBy: "Seen by {names}",
+    seenAll: "Seen by everyone",
     title: "House chat",
     about: "About: {room}",
     clearAbout: "Remove the room tag",
@@ -22,6 +31,15 @@ export const chat: Dict = {
     popOpen: "Open the chat",
   },
   ar: {
+    button: "دردشة",
+    unread: "{n} غير مقروءة",
+    sending: "جارٍ الإرسال…",
+    sendFailed: "لم تُرسَل.",
+    retry: "حاول مرة أخرى",
+    discard: "احذفها",
+    sent: "أُرسلت",
+    seenBy: "شاهدها {names}",
+    seenAll: "شاهدها الجميع",
     title: "دردشة البيت",
     about: "عن: {room}",
     clearAbout: "إزالة وسم الغرفة",

@@ -12,7 +12,9 @@ import { planFromGraph } from "@/lib/plan/fromGraph";
 import type { HouseSummary, Plan, PlanVersion, RoomGraph } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
 import { MAX_TITLE, listUnreadable } from "@/lib/store/localStore";
+import { nameFromAccount, rememberName, rememberedName } from "@/lib/personName";
 import { useSession } from "@/lib/useSession";
+import { syncLocalHouses } from "@/components/auth/syncLocal";
 import { keepHints } from "./EditTab";
 import { ListDelete } from "@/components/keep/ListDelete";
 import { StageEmpty } from "./StageEmpty";
@@ -102,10 +104,15 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
   const t = useT();
   const { locale } = useLocale();
   const router = useRouter();
+  const session = useSession();
+  /** Signed in: the house is made in the account (so it can be shared) and the name is not asked again. */
+  const accountName = session.status === "signed-in" ? nameFromAccount(session.user) : null;
+  const signedIn = session.status === "signed-in";
+  const [syncNotes, setSyncNotes] = useState<string[]>([]);
   const [saved, setSaved] = useState<Saved>({ status: "loading" });
   const [phase, setPhase] = useState<Phase>("list");
   const [title, setTitle] = useState("");
-  const [owner, setOwner] = useState("");
+  const [owner, setOwner] = useState(() => (typeof window === "undefined" ? "" : rememberedName()));
   const [missing, setMissing] = useState<"title" | "owner" | null>(null);
   const [way, setWay] = useState<Way>("wizard");
   const graph = useRef<{ graph: RoomGraph; source: PlanVersion["source"] } | null>(null);
@@ -131,6 +138,25 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
     if (phase === "form") titleField.current?.focus();
   }, [phase]);
 
+  // Signed in with houses kept in this browser: save them to the account without asking.
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    void syncLocalHouses(locale).then(async (outcomes) => {
+      if (outcomes.length === 0) return;
+      const moved = outcomes.filter((o) => o.done).map((o) => t("account.syncedNote", { title: o.title }));
+      const problems = outcomes.flatMap((o) => (o.done ? [] : o.notes));
+      if (live) setSyncNotes([...moved, ...problems]);
+      const next = await readSaved();
+      if (live) setSaved(next);
+    });
+    return () => {
+      live = false;
+    };
+    // `t` changes only with the language, which does not change what was moved.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]);
+
   const remove = async (id: string) => {
     try {
       await getStore("local").deleteHouse(id);
@@ -145,7 +171,7 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
     if (title.trim() === "") {
       setMissing("title");
       titleField.current?.focus();
-    } else if (owner.trim() === "") {
+    } else if (!accountName && owner.trim() === "") {
       setMissing("owner");
       ownerField.current?.focus();
     } else {
@@ -165,17 +191,29 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
     setPhase("creating");
     try {
       const { plan, hints } = planFromGraph(g);
-      const house = await getStore("local").createHouse({
-        title: title.trim(), locale, ownerName: owner.trim(), plan, source,
-      });
+      const ownerName = accountName ?? owner.trim();
+      const input = { title: title.trim(), locale, ownerName, plan, source };
+      if (!accountName) rememberName(ownerName);
+      if (accountName) {
+        try {
+          // Made in the account straight away: it is saved everywhere and can be shared at once.
+          const house = await getStore("cloud").createHouse(input);
+          keepHints(house.id, hints);
+          router.push(`/h/${house.id}`);
+          return;
+        } catch {
+          // No connection to the account: keep it here; it is saved to the account on the next visit.
+        }
+      }
+      const house = await getStore("local").createHouse(input);
       keepHints(house.id, hints);
       router.push(`/build/${house.id}`);
     } catch {
       setPhase("failed");
     }
-  }, [title, owner, locale, router]);
+  }, [title, owner, accountName, locale, router]);
 
-  const { status: sessionStatus } = useSession();
+  const sessionStatus = session.status;
   const bar = (
     <div className={styles.bar}>
       <Link className="back-chip" href="/">{t("common.home")}</Link>
@@ -225,6 +263,9 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
           <>
             <h1 className={styles.heading}>{t("build.heading")}</h1>
             <p>{t("build.lead")}</p>
+            {syncNotes.length > 0 ? (
+              <div role="status">{syncNotes.map((n, i) => <p key={i} className={styles.meta}>{n}</p>)}</div>
+            ) : null}
             {saved.status === "off" ? (
               <p role="alert" className={styles.strong}>{t("build.storageOff")}</p>
             ) : (
@@ -294,6 +335,9 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
               {missing === "title" ? <p id={errorId} role="alert" className={styles.strong}>{t("build.houseNameMissing")}</p> : null}
               <p id={titleHintId} className={styles.meta}>{t("build.houseNameHint")}</p>
             </div>
+            {accountName ? (
+              <p className={styles.meta}>{t("account.signedInAs", { name: accountName })}</p>
+            ) : (
             <div className={styles.row}>
               <label htmlFor={ownerId}>{t("build.ownerName")}</label>
               <input
@@ -316,6 +360,7 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
               {missing === "owner" ? <p id={errorId} role="alert" className={styles.strong}>{t("build.ownerNameMissing")}</p> : null}
               <p id={ownerHintId} className={styles.meta}>{t("build.ownerNameHint")}</p>
             </div>
+            )}
             <div className={styles.buttons}>
               <button type="submit" className="action">{t(way === "describe" ? "build.beginDescribe" : "build.begin")}</button>
               <button type="button" className="text-button" onClick={() => setPhase("list")}>{t("build.cancel")}</button>

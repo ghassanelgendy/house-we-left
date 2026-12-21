@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { HouseScreen } from "@/components/house/HouseScreen";
 import type { HouseProblem, HouseTab } from "@/components/house/HouseScreen";
 import { ShareTab } from "@/components/house/ShareTab";
-import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
+import { syncLocalHouses } from "@/components/auth/syncLocal";
+import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import type { House } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
+import { useSession } from "@/lib/useSession";
 import { EditTab } from "./EditTab";
 import { HouseTitle } from "./HouseTitle";
 import { useAutosave } from "./useAutosave";
@@ -27,8 +30,40 @@ export interface LocalHouseProps { houseId: string }
 export function LocalHouse({ houseId }: LocalHouseProps) {
   const t = useT();
   const router = useRouter();
+  const { locale } = useLocale();
+  const session = useSession();
   const saver = useAutosave();
   const { status, retry, reportTitle } = saver;
+  /** Signed in: this house is being saved to the account (and opened from there). */
+  const [moving, setMoving] = useState(false);
+  const flushRef = useRef(saver.flush);
+  useEffect(() => {
+    flushRef.current = saver.flush;
+  });
+
+  // Signed in with a house kept only in this browser: save it to the account without asking, then open it from there.
+  const signedIn = session.status === "signed-in";
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    void (async () => {
+      const house = await getStore("local").getHouse(houseId).catch(() => null);
+      if (!house || !live) return;
+      // Nothing can be changed here while it moves: edits made after the copy would be lost.
+      setMoving(true);
+      await flushRef.current();
+      const [outcome] = await syncLocalHouses(locale, { only: [{ id: houseId, title: house.title }] });
+      if (outcome?.done && outcome.cloudId) {
+        router.replace(`/h/${outcome.cloudId}`);
+        return;
+      }
+      // Not moved (offline, or another screen is already moving it): carry on here; it moves on a later visit.
+      if (live) setMoving(false);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [signedIn, houseId, locale, router]);
 
   const removeCorrupt = async () => {
     try {
@@ -89,6 +124,14 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
       render: (ctx) => <ShareTab {...ctx} />,
     },
   ];
+
+  if (moving) {
+    return (
+      <div className={styles.plain}>
+        <h1 className={styles.heading} role="status">{t("account.syncing")}</h1>
+      </div>
+    );
+  }
 
   return (
     <HouseScreen

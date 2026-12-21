@@ -6,11 +6,7 @@ import { ListDelete } from "@/components/keep/ListDelete";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import type { HouseSummary } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
-import { cloudPinId, moveToCloud, newMoveState, verifyMove } from "@/lib/store/moveToCloud";
-import type { MoveState } from "@/lib/store/moveToCloud";
-import { errorText } from "@/lib/i18n";
-import { UPLOAD_TIMEOUT_MS, errorReason } from "@/lib/store/cloudStore";
-import { StoreError } from "@/lib/store/types";
+import { forgetTried, hasUntried, syncLocalHouses } from "./syncLocal";
 import { useSession } from "@/lib/useSession";
 import { AuthFrame } from "./AuthFrame";
 import styles from "./auth.module.css";
@@ -19,26 +15,6 @@ type Cloud =
   | { status: "loading" }
   | { status: "ready"; houses: HouseSummary[] }
   | { status: "error" };
-
-const MOVE_KEY = (id: string) => `hwl.move.${id}`;
-
-function readMoveState(id: string): MoveState {
-  try {
-    const raw = window.localStorage.getItem(MOVE_KEY(id));
-    if (raw) {
-      const parsed = JSON.parse(raw) as MoveState;
-      if (parsed.houseId === id && Array.isArray(parsed.pinsDone)) return parsed;
-    }
-  } catch { /* a damaged state starts again; every step is "insert if absent" */ }
-  return newMoveState(id);
-}
-
-function writeMoveState(state: MoveState | null, id: string): void {
-  try {
-    if (state) window.localStorage.setItem(MOVE_KEY(id), JSON.stringify(state));
-    else window.localStorage.removeItem(MOVE_KEY(id));
-  } catch { /* storage off: the move still works, it just cannot resume */ }
-}
 
 /** Houses in this browser; an empty list when the browser keeps none or storage is off. */
 async function localHouses(): Promise<HouseSummary[]> {
@@ -59,8 +35,6 @@ export function HousesPage() {
   const [moving, setMoving] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
-  // Houses already tried this visit, so a house that fails is not retried in a loop: the button tries again.
-  const tried = useRef<Set<string>>(new Set());
   const busy = useRef(false);
 
   const date = useCallback(
@@ -96,69 +70,12 @@ export function HousesPage() {
     busy.current = true;
     setMoving(true);
     const notes: string[] = [];
-    const store = getStore("local");
-    for (const summary of only ?? local) {
-      tried.current.add(summary.id);
-      setMessages([...notes, t("account.moving", { title: summary.title })]);
-      try {
-        const house = await store.getHouse(summary.id);
-        if (!house) continue;
-        // Null only when the file is confirmed gone; any other failure (storage
-        // offline or blocked, a stalled read) throws, so this house is kept.
-        const readMedia = async (houseId: string, key: string): Promise<Blob | null> => {
-          let url: string;
-          try {
-            url = await store.mediaUrl(houseId, key);
-          } catch (e) {
-            if (e instanceof StoreError && e.code === "not_found") return null;
-            throw e;
-          }
-          try {
-            const response = await fetch(url, { signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS) });
-            if (!response.ok) throw new Error(`status ${response.status}`);
-            return await response.blob();
-          } catch {
-            throw new StoreError("offline", "A photo or recording in this browser could not be read.");
-          }
-        };
-        const state = readMoveState(house.id);
-        let result: Awaited<ReturnType<typeof moveToCloud>>;
-        try {
-          result = await moveToCloud(house, { fetch: (url, init) => fetch(url, init), readMedia }, state);
-        } finally {
-          writeMoveState(state, house.id);
-        }
-        // Every pin that was moved must be in the account, by id; and none may have been left out.
-        const moved = house.pins.filter((p) => !result.notMoved.includes(p.id)).map((p) => cloudPinId(state, p.id));
-        const check = await verifyMove(result.cloudId, moved, { fetch: (url, init) => fetch(url, init) });
-        const left = result.notMoved.length + check.missing.length;
-        if (check.readBack && left === 0 && result.fileRefused.length > 0) {
-          // The server would not take some files, which are still here: keep this copy so they are not lost.
-          notes.push(t("account.moveFilesKept", { title: summary.title, n: result.fileRefused.length }));
-        } else if (check.readBack && left === 0) {
-          let removed = true;
-          try {
-            await store.deleteHouse(house.id);
-          } catch {
-            // The house is in the account; only the clean-up here failed. Say so, not "not saved".
-            removed = false;
-          }
-          if (removed) writeMoveState(null, house.id);
-          notes.push(t(removed ? "account.moved" : "account.movedNotRemoved", { title: summary.title }));
-          if (result.textOnly.length > 0) {
-            notes.push(t("account.movedTextOnly", { title: summary.title, n: result.textOnly.length }));
-          }
-        } else if (check.readBack) {
-          notes.push(t("account.moveSome", { title: summary.title, n: left }));
-        } else {
-          notes.push(t("account.moveKept", { title: summary.title }));
-        }
-      } catch (e) {
-        // The reader's own sentence for the API's code; never the server's English.
-        const reason = errorText(locale, errorReason(e));
-        notes.push(t("account.moveFailed", { title: summary.title, reason }));
-      }
-    }
+    setMessages([t("account.syncing")]);
+    const outcomes = await syncLocalHouses(locale, {
+      only: only ?? local,
+      onProgress: (title) => setMessages([...notes, t("account.moving", { title })]),
+    });
+    for (const o of outcomes) notes.push(...o.notes);
     setMessages(notes);
     setMoving(false);
     busy.current = false;
@@ -168,8 +85,7 @@ export function HousesPage() {
   // Signed in with houses in this browser: save them to the account without being asked.
   useEffect(() => {
     if (session.status !== "signed-in" || cloud.status === "loading" || moving) return;
-    const fresh = local.filter((h) => !tried.current.has(h.id));
-    if (fresh.length > 0) void bringOver(fresh);
+    if (hasUntried(local)) void bringOver(local);
     // bringOver only reads state that these dependencies already cover.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.status, cloud.status, local, moving]);
@@ -304,7 +220,7 @@ export function HousesPage() {
             <button
               type="button"
               className="action-secondary btn-block"
-              onClick={() => { tried.current.clear(); void bringOver(); }}
+              onClick={() => { forgetTried(); void bringOver(); }}
               disabled={moving}
             >
               {moving ? t("account.working") : t("account.retry")}

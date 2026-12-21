@@ -142,3 +142,18 @@
 @media (max-width: 800px) {
   .emptyStage { display: none; }
 }
+
+/* "Sara joined the house." and new memories: seen, not only read out. */
+.news {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: var(--step-small);
+  font-weight: 700;
+  color: var(--paper-ink);
+  background: var(--paper-alt);
+  border: 1.5px solid var(--paper-ink);
+  border-radius: var(--radius);
+  animation: newsIn 200ms ease-out backwards;
+}
+@keyframes newsIn { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .news { animation: none; } }

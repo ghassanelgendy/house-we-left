@@ -38,7 +38,7 @@ export function ShareTab({ house, store, locale, memberId, reload, header, panel
         <div {...panel} className={styles.share}>
           {store.mode === "cloud" ? (
             <>
-              {me?.role === "owner" ? <InvitePanel houseId={house.id} locale={locale} /> : null}
+              {me?.role === "owner" ? <InvitePanel houseId={house.id} locale={locale} memberCount={house.members.length} /> : null}
               <MemberList
                 house={house}
                 locale={locale}

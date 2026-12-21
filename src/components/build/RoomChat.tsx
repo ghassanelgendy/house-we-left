@@ -3,85 +3,51 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useT } from "@/components/i18n/LocaleProvider";
-import { memberColor } from "@/lib/plan/colors";
+import type { ChatLine } from "@/lib/chat";
 import { CHAT_HOUSE, MAX_CHAT_TEXT } from "@/lib/plan/types";
-import type { ChatMessage, House } from "@/lib/plan/types";
-import type { HouseStore } from "@/lib/store/types";
-import { setOpenChat } from "./chatBus";
 import styles from "./RoomChat.module.css";
 
-/** How often an open chat asks for new lines. */
-const POLL_MS = 3000;
-
 /**
- * The chat inside one room: everyone in the house sees the same lines, so a
- * room's plan can be talked out. It asks for new lines every few seconds
- * while it is open and the tab is showing, and is a dialog the keyboard can
- * leave with Escape.
+ * The chat window of a house: everyone sees the same lines, and a line may
+ * be tagged with a room. It only draws what ChatHub gives it; a line the
+ * visitor sends appears at once ("Sending…") and is confirmed (or offered
+ * again) by the hub. A dialog the keyboard can leave with Escape.
  */
-export function RoomChat({ house, store, memberId, roomKey, roomName, memberName, onClose }: {
-  house: House;
-  store: HouseStore;
+export function RoomChat({
+  lines, loaded, failed, memberId, roomKey, seen, othersCount, colorOf, roomName, memberName,
+  onSend, onRetry, onDiscard, onClose,
+}: {
+  lines: ChatLine[];
+  loaded: boolean;
+  failed: boolean;
   memberId: string | null;
   /** The room the chat was opened from, which new lines are tagged with until it is cleared; CHAT_HOUSE for none. */
   roomKey: string;
+  /** Who has seen the visitor's newest line. */
+  seen: { lineId: string; memberIds: string[] } | null;
+  /** How many other people are in the house. */
+  othersCount: number;
+  colorOf: (memberId: string) => string;
   roomName: (key: string) => string;
   memberName: (id: string) => string;
+  onSend: (text: string, about: string | null) => void;
+  onRetry: (id: string) => void;
+  onDiscard: (id: string) => void;
   onClose: () => void;
 }) {
   const [about, setAbout] = useState<string | null>(roomKey === CHAT_HOUSE ? null : roomKey);
   const t = useT();
   const titleId = useId();
-  const [lines, setLines] = useState<ChatMessage[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const last = useRef<string | undefined>(undefined);
   const list = useRef<HTMLOListElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const stick = useRef(true);
-
-  // Reads the lines, then keeps asking for newer ones.
-  useEffect(() => {
-    let live = true;
-    last.current = undefined;
-    const read = async () => {
-      if (document.visibilityState === "hidden" || !store.listChat) return;
-      try {
-        const got = await store.listChat(house.id, null, last.current);
-        if (!live) return;
-        setFailed(false);
-        setLoaded(true);
-        if (got.length > 0) {
-          last.current = got[got.length - 1]!.createdAt;
-          setLines((old) => {
-            const seen = new Set(old.map((m) => m.id));
-            return [...old, ...got.filter((m) => !seen.has(m.id))];
-          });
-        }
-      } catch {
-        if (live) setFailed(true);
-      }
-    };
-    void read();
-    const timer = window.setInterval(() => void read(), POLL_MS);
-    return () => {
-      live = false;
-      window.clearInterval(timer);
-    };
-  }, [store, house.id]);
 
   // New lines scroll into view unless the reader scrolled up to look at older ones.
   useEffect(() => {
     const el = list.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [lines]);
-
-  useEffect(() => {
-    setOpenChat(true);
-    return () => setOpenChat(false);
-  }, []);
+  }, [lines, seen]);
 
   useEffect(() => {
     field.current?.focus();
@@ -90,27 +56,23 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const send = async (e?: FormEvent) => {
+  const send = (e?: FormEvent) => {
     e?.preventDefault();
     const body = text.trim();
-    if (!body || sending || !store.sendChat) return;
-    setSending(true);
-    try {
-      const sent = await store.sendChat(house.id, about, body);
-      setText("");
-      setFailed(false);
-      stick.current = true;
-      last.current = sent.createdAt > (last.current ?? "") ? sent.createdAt : last.current;
-      setLines((old) => (old.some((m) => m.id === sent.id) ? old : [...old, sent]));
-    } catch {
-      setFailed(true);
-    } finally {
-      setSending(false);
-      field.current?.focus();
-    }
+    if (!body) return;
+    // Cleared and shown at once; the hub confirms it in the background.
+    setText("");
+    stick.current = true;
+    onSend(body, about);
+    field.current?.focus();
   };
 
   const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const seenText = (ids: string[]) => {
+    if (ids.length === 0) return t("chat.sent");
+    if (othersCount > 0 && ids.length >= othersCount) return t("chat.seenAll");
+    return t("chat.seenBy", { names: ids.map(memberName).join(", ") });
+  };
 
   return (
     <section className={styles.chat} role="dialog" aria-labelledby={titleId} data-chat>
@@ -131,14 +93,24 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
         {!loaded && !failed ? <li className={styles.note}>{t("chat.loading")}</li> : null}
         {loaded && lines.length === 0 ? <li className={styles.note}>{t("chat.empty")}</li> : null}
         {lines.map((m) => (
-          <li key={m.id} className={m.memberId === memberId ? styles.mine : styles.theirs}>
+          <li key={m.id} className={m.memberId === memberId ? styles.mine : styles.theirs} data-state={m.state}>
             <span className={styles.who}>
-              <i style={{ background: memberColor(house, m.memberId) }} aria-hidden="true" />
+              <i style={{ background: colorOf(m.memberId) }} aria-hidden="true" />
               <bdi>{m.memberId === memberId ? t("chat.you") : memberName(m.memberId)}</bdi>
               <time dateTime={m.createdAt}>{time(m.createdAt)}</time>
             </span>
             {m.roomKey !== CHAT_HOUSE ? <p className={styles.tag}>{t("chat.about", { room: roomName(m.roomKey) })}</p> : null}
             <p className={styles.text} dir="auto">{m.text}</p>
+            {m.state === "sending" ? <p className={styles.status}>{t("chat.sending")}</p> : null}
+            {m.state === "failed" ? (
+              <p className={styles.statusFailed} role="alert">
+                {t("chat.sendFailed")}{" "}
+                <button type="button" className="text-button" onClick={() => onRetry(m.id)}>{t("chat.retry")}</button>
+                {" "}
+                <button type="button" className="text-button" onClick={() => onDiscard(m.id)}>{t("chat.discard")}</button>
+              </p>
+            ) : null}
+            {seen && seen.lineId === m.id && !m.state ? <p className={styles.status}>{seenText(seen.memberIds)}</p> : null}
           </li>
         ))}
       </ol>
@@ -159,10 +131,10 @@ export function RoomChat({ house, store, memberId, roomKey, roomName, memberName
             aria-label={t("chat.placeholder")}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) void send();
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) send();
             }}
           />
-          <button type="submit" className="action" disabled={sending || text.trim() === ""}>{t("chat.send")}</button>
+          <button type="submit" className="action" disabled={text.trim() === ""}>{t("chat.send")}</button>
         </form>
       ) : null}
     </section>

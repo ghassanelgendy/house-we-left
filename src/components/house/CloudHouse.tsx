@@ -6,6 +6,7 @@ import { SaveState } from "@/components/build/LocalHouse";
 import { useAutosave } from "@/components/build/useAutosave";
 import { useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { errorText } from "@/lib/i18n";
+import type { House } from "@/lib/plan/types";
 import { HouseScreen } from "./HouseScreen";
 import type { HouseContext, HouseTab } from "./HouseScreen";
 import { ShareTab } from "./ShareTab";
@@ -44,15 +45,31 @@ export function CloudHouse({ houseId, describeEnabled = false }: {
     },
   ];
 
-  const note = touched ? (
-    <p>
-      <SaveState
-        status={status}
-        onRetry={retry}
-        detail={status === "error" && reason && reason !== "unavailable" ? errorText(locale, reason) : null}
-      />
-    </p>
-  ) : null;
+  const note = (ctx: HouseContext) => (
+    <>
+      {touched ? (
+        <p>
+          <SaveState
+            status={status}
+            onRetry={retry}
+            detail={status === "error" && reason && reason !== "unavailable" ? errorText(locale, reason) : null}
+          />
+        </p>
+      ) : null}
+      {isOwner(ctx) ? (
+        <button type="button" className="action-secondary" onClick={() => ctx.openTab("share")}>
+          {t("build.invite")}
+        </button>
+      ) : null}
+    </>
+  );
+
+  /** `?tab=share` and the like open that tab; a house nobody has added to yet opens in the editor. */
+  const firstTab = (house: House) => {
+    const asked = new URLSearchParams(window.location.search).get("tab");
+    if (asked && ["walk", "layers", "edit", "share", "keep"].includes(asked)) return asked;
+    return house.pins.length === 0 && house.members.length === 1 ? "edit" : "walk";
+  };
 
   return (
     <HouseScreen
@@ -62,6 +79,7 @@ export function CloudHouse({ houseId, describeEnabled = false }: {
         ? { href: "/houses", label: t("account.housesTitle") }
         : { href: "/", label: t("common.home") })}
       extraTabs={tabs}
+      initialTab={firstTab}
       adopt={async (store, id, plan) => { saver.change(store, id, plan); await saver.flush(); }}
       renderTitle={(ctx) => (isOwner(ctx) ? (
         <HouseTitle

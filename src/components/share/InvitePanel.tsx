@@ -1,7 +1,7 @@
 "use client";
 
 import QRCode from "qrcode";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { errorText, translate } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
 import styles from "./share.module.css";
@@ -43,7 +43,12 @@ async function api<T>(url: string, init?: RequestInit): Promise<{ ok: true; data
  * button and a QR code), see who joined, switch one off. Standalone; the
  * house screen mounts it in its Share tab.
  */
-export function InvitePanel({ houseId, locale }: { houseId: string; locale: Locale }) {
+export function InvitePanel({ houseId, locale, memberCount = 0 }: {
+  houseId: string;
+  locale: Locale;
+  /** How many people are in the house now; when it changes, the list of links is read again ("joined 2 of 12"). */
+  memberCount?: number;
+}) {
   const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(locale, key, vars), [locale]);
   const [list, setList] = useState<List>({ status: "loading" });
   const [fresh, setFresh] = useState<{ url: string; qr: string | null; partyCode: string | null } | null>(null);
@@ -52,6 +57,9 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
   const [codeCopy, setCodeCopy] = useState<"idle" | "copied" | "failed">("idle");
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** A first link is made without being asked, once per visit to this tab. */
+  const autoMade = useRef(false);
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const linkId = useId();
   const titleId = useId();
 
@@ -69,7 +77,7 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
     return () => {
       live = false;
     };
-  }, [houseId, attempt]);
+  }, [houseId, attempt, memberCount]);
 
   /** The reader's own sentence for why a call failed; never the server's English. */
   const why = (code: string | null) => errorText(locale, code);
@@ -99,6 +107,25 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
     }
     setFresh({ url, qr, partyCode: got.data.partyCode ?? got.data.invite.partyCode ?? null });
     setList((old) => (old.status === "ready" ? { status: "ready", invites: [got.data.invite, ...old.invites] } : old));
+  }
+
+  // A house with no working link gets one right away: sharing should take one press, not two.
+  useEffect(() => {
+    if (autoMade.current || list.status !== "ready" || busy !== null || fresh) return;
+    if (list.invites.some((i) => i.state === "live" || i.state === "full")) return;
+    autoMade.current = true;
+    window.setTimeout(() => void create(), 0);
+    // create only reads state that these dependencies already cover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list, busy, fresh]);
+
+  async function shareLink() {
+    if (!fresh) return;
+    try {
+      await navigator.share({ title: t("share.shareTitle"), url: fresh.url });
+    } catch {
+      // The person closed the share sheet: nothing to report.
+    }
   }
 
   async function revoke(id: string) {
@@ -147,6 +174,7 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
 
       {fresh ? (
         <div className={styles.block}>
+          <p role="status"><strong>{t("share.readyNote")}</strong></p>
           {fresh.partyCode ? (
             <div className={styles.partyBox}>
               <span className={styles.meta}>{t("share.partyCodeLabel")}</span>
@@ -167,7 +195,10 @@ export function InvitePanel({ houseId, locale }: { houseId: string; locale: Loca
             onFocus={(e) => e.currentTarget.select()}
           />
           <div className={styles.row}>
-            <button type="button" className="text-button" onClick={() => void copyLink()}>{t("share.copy")}</button>
+            {canShare ? (
+              <button type="button" className="action" onClick={() => void shareLink()}>{t("share.shareNative")}</button>
+            ) : null}
+            <button type="button" className={canShare ? "text-button" : "action"} onClick={() => void copyLink()}>{t("share.copy")}</button>
             <span role="status">
               {copy === "copied" ? t("share.copied") : copy === "failed" ? t("share.copyFailed") : ""}
             </span>

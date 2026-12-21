@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { errorText } from "@/lib/i18n";
+import { nameFromAccount, rememberName, rememberedName } from "@/lib/personName";
 import { useHydrated } from "@/lib/useHydrated";
+import { useSession } from "@/lib/useSession";
 import styles from "./share.module.css";
 
 export type JoinView =
@@ -19,7 +21,16 @@ export function JoinPage({ token, partyCode, view }: { token?: string; partyCode
   const t = useT();
   const { locale } = useLocale();
   const router = useRouter();
+  const session = useSession();
+  /** Signed in: the account's name is used, so nobody types it again. */
+  const accountName = session.status === "signed-in" ? nameFromAccount(session.user) : null;
   const [name, setName] = useState("");
+  const [otherName, setOtherName] = useState(false);
+  // Last time's name, for a browser that has joined a house before.
+  useEffect(() => {
+    const last = rememberedName();
+    if (last) queueMicrotask(() => setName((was) => (was === "" ? last : was)));
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState<"revoked" | "expired" | "full" | "missing" | null>(null);
@@ -47,6 +58,7 @@ export function JoinPage({ token, partyCode, view }: { token?: string; partyCode
       const data = (await response.json().catch(() => null)) as
         { houseId?: string; error?: string; state?: string; code?: string } | null;
       if (response.ok && data?.houseId) {
+        if ("name" in body) rememberName(body.name);
         // Stays busy while the house opens, so the form cannot be sent twice.
         router.push(`/h/${data.houseId}`);
         return;
@@ -134,6 +146,15 @@ export function JoinPage({ token, partyCode, view }: { token?: string; partyCode
 
           {open.state === "full" ? (
             <p className={styles.block}>{t("share.fullNote")}</p>
+          ) : accountName && !otherName && !pickFromList ? (
+            <div className={styles.block}>
+              <button type="button" className="action" disabled={busy || !ready} onClick={() => void join({ name: accountName })}>
+                {busy ? t("share.joining") : t("share.joinAs", { name: accountName })}
+              </button>
+              <div>
+                <button type="button" className="text-button" onClick={() => setOtherName(true)}>{t("share.joinAsOther")}</button>
+              </div>
+            </div>
           ) : (
             <form className={styles.block} method="post" onSubmit={submit}>
               <h2>{t(open.members.length > 0 ? "share.orName" : "share.firstName")}</h2>

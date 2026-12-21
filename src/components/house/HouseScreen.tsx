@@ -10,8 +10,7 @@ import { Replay } from "@/components/describe/Replay";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { translate } from "@/lib/i18n";
 import { KeepPanel } from "@/components/keep/KeepPanel";
-import { ChatPop } from "@/components/build/ChatPop";
-import { OPEN_CHAT_EVENT } from "@/components/build/chatBus";
+import { ChatHub } from "@/components/build/ChatHub";
 import { PlanContextMenu } from "@/components/house/PlanContextMenu";
 import { Layers } from "@/components/layers/Layers";
 import { Walk } from "@/components/walk/Walk";
@@ -46,6 +45,8 @@ export interface HouseContext {
   reload: () => Promise<void>;
   /** Switches straight to the Walk tab standing in `roomKey`, e.g. to attach a photo or voice note. */
   openRoomInWalk: (roomKey: string) => void;
+  /** Switches to another tab of this screen (a tab that is not offered to this visitor is ignored). */
+  openTab: (id: string) => void;
 }
 
 /** A tab a page adds after the built-in ones, such as "Edit" for a house kept in this browser. */
@@ -88,8 +89,11 @@ function writeRoomParam(roomKey: string | null): void {
   }
 }
 
-/** Re-reading a house in an account: every 30 s, doubling after each failure, at most every 5 minutes. */
-export const POLL_MS = 30_000;
+/**
+ * Re-reading a house in an account: every 10 s, doubling after each failure, at most every 5 minutes.
+ * Often enough that a relative who has just joined, or a new memory, shows up while you watch.
+ */
+export const POLL_MS = 10_000;
 export const POLL_MAX_MS = 5 * 60_000;
 
 /**
@@ -137,8 +141,8 @@ export interface HouseScreenProps {
   back?: { href: string; label: string } | ((ctx: HouseContext) => { href: string; label: string });
   /** Replaces the plain heading once the house has loaded (for a title edited in place). */
   renderTitle?: (ctx: HouseContext) => ReactNode;
-  /** Shown under the title. */
-  note?: ReactNode;
+  /** Shown under the title; a function gets the house once it has loaded. */
+  note?: ReactNode | ((ctx: HouseContext) => ReactNode);
   /** Replaces the whole reading column when the house cannot be shown. */
   renderProblem?: (problem: HouseProblem, retry: () => void) => ReactNode;
   /**
@@ -234,14 +238,20 @@ export function HouseScreen({
     if (shownHouse && shownHouse.id === load.house.id) {
       const seen = new Set(shownHouse.pins.map((p) => p.id));
       const arrived = load.house.pins.filter((p) => !seen.has(p.id) && p.memberId !== load.memberId).length;
-      if (arrived > 0) setNews(translate(locale, arrived === 1 ? "common.newMemory" : "common.newMemories", { n: arrived }));
+      const known = new Set(shownHouse.members.map((m) => m.id));
+      const joined = load.house.members.filter((m) => !known.has(m.id) && m.id !== load.memberId);
+      const parts: string[] = [];
+      for (const m of joined.slice(0, 3)) parts.push(translate(locale, "common.joined", { name: m.displayName }));
+      if (joined.length > 3) parts.push(translate(locale, "common.joinedMore", { n: joined.length - 3 }));
+      if (arrived > 0) parts.push(translate(locale, arrived === 1 ? "common.newMemory" : "common.newMemories", { n: arrived }));
+      if (parts.length > 0) setNews(parts.join(" "));
     }
     setShownHouse(load.house);
   }
   // Emptied again after a while, so the same sentence is read out the next time too.
   useEffect(() => {
     if (news === "") return;
-    const id = window.setTimeout(() => setNews(""), 8000);
+    const id = window.setTimeout(() => setNews(""), 12000);
     return () => window.clearTimeout(id);
   }, [news]);
 
@@ -375,9 +385,11 @@ export function HouseScreen({
     setTab("walk");
   }, []);
 
+  const openTab = useCallback((id: string) => setTab(id), []);
+
   const ctx: HouseContext | null =
     load.status === "ready"
-      ? { house: load.house, store: load.store, locale, memberId: load.memberId, reload, openRoomInWalk }
+      ? { house: load.house, store: load.store, locale, memberId: load.memberId, reload, openRoomInWalk, openTab }
       : null;
 
   const tabs: { id: string; label: string }[] = [
@@ -404,14 +416,7 @@ export function HouseScreen({
     const timer = window.setTimeout(() => setTouring(true), 700);
     return () => window.clearTimeout(timer);
   }, [loaded, mode, tourSteps, current]);
-  // A chat pop-up was pressed: the chat window lives in the Edit tab, so go there.
   const hasEdit = tabs.some((item) => item.id === "edit");
-  useEffect(() => {
-    if (!hasEdit) return;
-    const go = () => setTab("edit");
-    window.addEventListener(OPEN_CHAT_EVENT, go);
-    return () => window.removeEventListener(OPEN_CHAT_EVENT, go);
-  }, [hasEdit]);
 
   const choose = (id: string) => {
     if (id === current) return;
@@ -467,13 +472,11 @@ export function HouseScreen({
       {mode === "demo" && load.status !== "missing" && load.status !== "error" ? (
         <p className={styles.note}>{t("common.demoNote")}</p>
       ) : null}
-      {note && load.status === "ready" ? <div className={styles.note}>{note}</div> : null}
+      {note && load.status === "ready" ? <div className={styles.note}>{typeof note === "function" ? (ctx ? note(ctx) : null) : note}</div> : null}
       {poll && load.status === "ready" ? (
-        <p className={styles.note}>
-          {t(fresh === "ok" ? "common.updatedNow" : "common.updateFailed")}
-          <span className="visually-hidden" aria-live="polite">{news}</span>
-        </p>
+        <p className={styles.note}>{t(fresh === "ok" ? "common.updatedNow" : "common.updateFailed")}</p>
       ) : null}
+      {poll ? <p className={news ? styles.news : "visually-hidden"} role="status" aria-live="polite">{news}</p> : null}
       {load.status === "ready" ? (
         <div className={styles.tabs} data-tour="tabs" role="tablist" aria-label={t("common.tabsLabel")}>
           {tabs.map((item) => (
@@ -511,7 +514,7 @@ export function HouseScreen({
       : "";
     return (
       <main>
-        <ChatPop house={house} store={store} memberId={memberId} locale={locale} />
+        <ChatHub house={house} store={store} memberId={memberId} locale={locale} />
         <PlanContextMenu
           house={house}
           store={store}

@@ -2,6 +2,11 @@ import type { Dict } from "../index.ts";
 
 export const share: Dict = {
   en: {
+    shareNative: "Share the link…",
+    shareTitle: "Join our house on The House We Left",
+    readyNote: "Your link is ready. Send it to your family: they open it, type a name, and they are in.",
+    joinAs: "Join as {name}",
+    joinAsOther: "Use a different name",
     panelTitle: "Invite your family",
     panelIntro:
       "Send a link to a relative. They type their name and can add their own version of the house and their memories. No account needed. A link works for 30 days and for up to 12 people.",
@@ -85,6 +90,11 @@ export const share: Dict = {
     onlyYou: "Nobody else has joined yet. Make a link above and send it to a relative.",
   },
   ar: {
+    shareNative: "شارك الرابط…",
+    shareTitle: "انضمّ إلى بيتنا في «البيت الذي تركناه»",
+    readyNote: "رابطك جاهز. أرسله إلى عائلتك: يفتحونه ويكتبون أسماءهم وينضمّون.",
+    joinAs: "انضمّ باسم {name}",
+    joinAsOther: "استخدم اسمًا آخر",
     panelTitle: "ادعُ عائلتك",
     panelIntro:
       "أرسل رابطًا إلى أحد أقاربك. يكتب اسمه، ثم يستطيع إضافة نسخته من البيت وذكرياته. لا يحتاج إلى حساب. يعمل الرابط ٣٠ يومًا ولحدّ ١٢ شخصًا.",

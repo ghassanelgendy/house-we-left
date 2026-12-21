@@ -34,8 +34,9 @@ export function PinList({
 }: PinListProps) {
   const t = (key: string, vars?: Record<string, string | number>) => translate(locale, key, vars);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** Memories deleted a moment ago: gone from the list at once, back if the server refuses. */
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const keepButton = useRef<HTMLButtonElement | null>(null);
   const deleteButtons = useRef(new Map<string, HTMLButtonElement>());
   const returnFocus = useRef<string | null>(null);
@@ -52,16 +53,20 @@ export function PinList({
   const mayDelete = (pin: Pin) => !store.readOnly && canDelete(pin);
 
   const remove = async (pin: Pin) => {
-    setDeleting(pin.id);
     setFailed(null);
     if (audio.currentKey === pin.id) audio.pause();
+    // The memory leaves the list now; the server catches up in the background.
+    setGone((old) => new Set(old).add(pin.id));
+    setConfirming(null);
     try {
       await store.deletePin(house.id, pin.id);
-      setConfirming(null);
-      setDeleting(null);
       onDeleted(pin.id);
     } catch {
-      setDeleting(null);
+      setGone((old) => {
+        const next = new Set(old);
+        next.delete(pin.id);
+        return next;
+      });
       setFailed(pin.id);
     }
   };
@@ -71,7 +76,7 @@ export function PinList({
 
   return (
     <ul className={styles.pins}>
-      {pins.map((pin) => {
+      {pins.filter((pin) => !gone.has(pin.id)).map((pin) => {
         const author =
           memberName?.(pin.memberId) ??
           house.members.find((m) => m.id === pin.memberId)?.displayName ?? t("walk.unknownMember");
@@ -188,16 +193,14 @@ export function PinList({
                   <button
                     type="button"
                     className="action"
-                    disabled={deleting === pin.id}
                     onClick={() => void remove(pin)}
                   >
-                    {t(deleting === pin.id ? "pins.deleting" : "pins.confirmYes")}
+                    {t("pins.confirmYes")}
                   </button>
                   <button
                     ref={keepButton}
                     type="button"
                     className="text-button"
-                    disabled={deleting === pin.id}
                     onClick={() => {
                       returnFocus.current = pin.id;
                       setConfirming(null);

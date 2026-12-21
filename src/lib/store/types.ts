@@ -48,8 +48,15 @@ export interface HouseStore {
    * time) is given. Present only on a store whose house has other people.
    */
   listChat?(houseId: string, roomKey: string | null, after?: string): Promise<ChatMessage[]>;
-  /** Adds one line to a room's chat as the current member. */
-  sendChat?(houseId: string, roomKey: string | null, text: string): Promise<ChatMessage>;
+  /**
+   * Adds one line to a room's chat as the current member. A client-made `id`
+   * makes a retry safe and lets the screen show the line before the server answers.
+   */
+  sendChat?(houseId: string, roomKey: string | null, text: string, id?: string): Promise<ChatMessage>;
+  /** Says the current member has seen the chat up to now. */
+  markChatSeen?(houseId: string): Promise<void>;
+  /** When each member last looked at the chat. */
+  chatReads?(houseId: string): Promise<{ memberId: string; readAt: string }[]>;
   /** A URL playable or showable right now. May be short-lived. */
   mediaUrl(houseId: string, mediaKey: string): Promise<string>;
   deleteHouse(id: string): Promise<void>;

@@ -2,6 +2,8 @@ import type { Dict } from "../index.ts";
 
 export const account: Dict = {
   en: {
+    syncedNote: "Saved to your account: “{title}”.",
+    syncing: "Saving your houses from this browser to your account…",
     home: "Front page",
     signInTitle: "Sign in",
     signUpTitle: "Make an account",
@@ -76,6 +78,8 @@ export const account: Dict = {
     voiceNotMoved: "(The recording of this memory was no longer on the device it was saved on.)",
   },
   ar: {
+    syncedNote: "حُفظ في حسابك: «{title}».",
+    syncing: "جارٍ حفظ بيوتك من هذا المتصفح في حسابك…",
     home: "الصفحة الرئيسية",
     signInTitle: "تسجيل الدخول",
     signUpTitle: "إنشاء حساب",

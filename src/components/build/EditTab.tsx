@@ -5,8 +5,7 @@ import type { ReactNode } from "react";
 import { DescribeForm } from "@/components/describe/DescribeForm";
 import { Editor } from "@/components/editor/Editor";
 import { OthersView } from "./OthersView";
-import { OPEN_CHAT_EVENT, takePendingChat } from "./chatBus";
-import { RoomChat } from "./RoomChat";
+import { requestChat } from "./chatBus";
 import type { HouseContext } from "@/components/house/HouseScreen";
 import { useNames } from "@/components/house/names";
 import type { PanelProps } from "@/components/house/names";
@@ -110,22 +109,8 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
   const [latestPlan, setLatestPlan] = useState<Plan>(plan);
   const [editorRev, setEditorRev] = useState(0);
   const [showOthersShaded, setShowOthersShaded] = useState(false);
-  const [chatRoom, setChatRoom] = useState<string | null>(null);
-  // A pop-up asked for a room's chat: now if this tab is showing, or on arriving when it had to be switched to.
-  useEffect(() => {
-    const open = () => {
-      const key = takePendingChat();
-      if (key) setChatRoom(key);
-    };
-    const first = window.setTimeout(open, 0);
-    window.addEventListener(OPEN_CHAT_EVENT, open);
-    return () => {
-      window.clearTimeout(first);
-      window.removeEventListener(OPEN_CHAT_EVENT, open);
-    };
-  }, []);
   const canChat = typeof store.listChat === "function" && house.members.length > 1;
-  const openChat = canChat ? setChatRoom : undefined;
+  const openChat = canChat ? requestChat : undefined;
   const chatWhy = canChat ? undefined : t(typeof store.listChat === "function" ? "chat.whyAlone" : "chat.whyLocal");
   const guess = mine?.source === "ai" && !changed;
   const { change, flush, status, reason } = saver;
@@ -178,19 +163,6 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
     </div>
   );
 
-  const chat = canChat && chatRoom !== null ? (
-    <RoomChat
-      key={chatRoom}
-      house={house}
-      store={store}
-      memberId={memberId}
-      roomKey={chatRoom}
-      roomName={names.roomByKey}
-      memberName={names.member}
-      onClose={() => setChatRoom(null)}
-    />
-  ) : null;
-
   if (showOthersShaded && mine) {
     return (
       <>
@@ -208,14 +180,12 @@ function EditPlan({ house, store, locale, memberId, reload, openRoomInWalk, head
         onChat={openChat}
         onEdit={() => { setShowOthersShaded(false); setEditorRev((n) => n + 1); }}
       />
-      {chat}
       </>
     );
   }
 
   return (
     <div {...panel}>
-      {chat}
       <Editor key={editorRev} plan={latestPlan} onChange={edited} locale={locale} onOpenRoomMemories={openRoomInWalk} onChatRoom={openChat} chatWhy={chatWhy} onSeeOthers={hasOthers ? () => setShowOthersShaded(true) : undefined}>
         {header}
         {modeControls}

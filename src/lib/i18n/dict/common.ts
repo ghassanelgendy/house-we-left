@@ -2,6 +2,8 @@ import type { Dict } from "../index.ts";
 
 export const common: Dict = {
   en: {
+    joined: "{name} joined the house.",
+    joinedMore: "{n} more joined.",
     home: "Front page",
     tabsLabel: "Ways to see this house",
     tabWalk: "Walk",
@@ -45,6 +47,8 @@ export const common: Dict = {
       "This is an invented example house. The family, the rooms and the memories were made up to show how it works.",
   },
   ar: {
+    joined: "انضمّ {name} إلى البيت.",
+    joinedMore: "انضمّ {n} آخرون.",
     home: "الصفحة الرئيسية",
     tabsLabel: "طرق مشاهدة هذا البيت",
     tabWalk: "جولة",

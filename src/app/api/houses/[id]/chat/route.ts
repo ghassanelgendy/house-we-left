@@ -14,6 +14,19 @@ const PER_MEMBER_PER_DAY = 1000;
 /** Lines returned at once. */
 const PAGE = 100;
 
+/** A timestamp as the database wrote it, microseconds and all. */
+const DB_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * The `after` cursor. A cursor the database itself wrote is used as it is:
+ * cutting it to milliseconds made the line it came from "newer" than itself,
+ * so every poll returned it again (the chat's duplicate pop-ups).
+ */
+function cursorOf(raw: string | null): string | null {
+  if (!raw || Number.isNaN(Date.parse(raw))) return null;
+  return DB_TIME.test(raw) ? raw : new Date(raw).toISOString();
+}
+
 /**
  * The lines of one room's chat, oldest first. `after` (an ISO time) asks only
  * for newer lines, which is how a screen that is open keeps up.
@@ -25,7 +38,7 @@ export async function GET(request: Request, { params }: Context) {
   const room = url.searchParams.get("room");
   if (room !== null && (room.length < 1 || room.length > MAX_ROOM_KEY)) return fail(400, "Say which room.");
   const afterRaw = url.searchParams.get("after");
-  const after = afterRaw && !Number.isNaN(Date.parse(afterRaw)) ? new Date(afterRaw).toISOString() : null;
+  const after = cursorOf(afterRaw);
   try {
     const guard = await guardHouse(request, id, "chat.read");
     if (!guard.ok) return guard.response;
