@@ -36,6 +36,10 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
   const { status, retry, reportTitle } = saver;
   /** Signed in: this house is being saved to the account (and opened from there). */
   const [moving, setMoving] = useState(false);
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  });
   const flushRef = useRef(saver.flush);
   useEffect(() => {
     flushRef.current = saver.flush;
@@ -52,7 +56,7 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
       // Nothing can be changed here while it moves: edits made after the copy would be lost.
       setMoving(true);
       await flushRef.current();
-      const [outcome] = await syncLocalHouses(locale, { only: [{ id: houseId, title: house.title }] });
+      const [outcome] = await syncLocalHouses(localeRef.current, { only: [{ id: houseId, title: house.title }] });
       if (outcome?.done && outcome.cloudId) {
         router.replace(`/h/${outcome.cloudId}`);
         return;
@@ -63,7 +67,7 @@ export function LocalHouse({ houseId }: LocalHouseProps) {
     return () => {
       live = false;
     };
-  }, [signedIn, houseId, locale, router]);
+  }, [signedIn, houseId, router]);
 
   const removeCorrupt = async () => {
     try {

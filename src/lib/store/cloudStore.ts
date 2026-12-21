@@ -247,8 +247,8 @@ export function createCloudStore(deps: CloudDeps = {}): HouseStore {
       return got.message;
     },
 
-    async markChatSeen(houseId) {
-      await call(path(`/houses/${id(houseId)}/chat/seen`), { method: "POST" });
+    async markChatSeen(houseId, upTo) {
+      await call(path(`/houses/${id(houseId)}/chat/seen`), jsonInit("POST", upTo ? { upTo } : {}));
     },
 
     async chatReads(houseId) {

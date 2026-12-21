@@ -108,7 +108,7 @@ export async function moveLocalHouse(id: string, title: string, locale: Locale):
   }
 }
 
-let running: Promise<unknown> | null = null;
+let running = false;
 /** Houses already tried in this page's life, so one that fails is not retried in a loop. */
 const tried = new Set<string>();
 
@@ -131,28 +131,25 @@ export async function syncLocalHouses(
   locale: Locale,
   opts: { only?: { id: string; title: string }[]; onProgress?: (title: string) => void } = {},
 ): Promise<MoveOutcome[]> {
+  // Taken before the first await, so two callers can never both pass this check.
   if (running) return [];
-  let list: { id: string; title: string }[];
+  running = true;
   try {
-    list = opts.only ?? (await getStore("local").listHouses());
-  } catch {
-    return [];
-  }
-  const todo = list.filter((h) => !tried.has(h.id));
-  if (todo.length === 0) return [];
-  const run = (async () => {
+    let list: { id: string; title: string }[];
+    try {
+      list = opts.only ?? (await getStore("local").listHouses());
+    } catch {
+      return [];
+    }
     const outcomes: MoveOutcome[] = [];
-    for (const h of todo) {
+    for (const h of list) {
+      if (tried.has(h.id)) continue;
       tried.add(h.id);
       opts.onProgress?.(h.title);
       outcomes.push(await moveLocalHouse(h.id, h.title, locale));
     }
     return outcomes;
-  })();
-  running = run;
-  try {
-    return await run;
   } finally {
-    running = null;
+    running = false;
   }
 }

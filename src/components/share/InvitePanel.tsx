@@ -38,6 +38,9 @@ async function api<T>(url: string, init?: RequestInit): Promise<{ ok: true; data
   }
 }
 
+/** Houses whose first link was made automatically in this page's life. */
+const autoMadeFor = new Set<string>();
+
 /**
  * The owner's invite links for one house: make one (shown once, with a copy
  * button and a QR code), see who joined, switch one off. Standalone; the
@@ -113,6 +116,9 @@ export function InvitePanel({ houseId, locale, memberCount = 0 }: {
   useEffect(() => {
     if (autoMade.current || list.status !== "ready" || busy !== null || fresh) return;
     if (list.invites.some((i) => i.state === "live" || i.state === "full")) return;
+    // Leaving the tab and coming back before the first link is saved must not make a second one.
+    if (autoMadeFor.has(houseId)) return;
+    autoMadeFor.add(houseId);
     autoMade.current = true;
     window.setTimeout(() => void create(), 0);
     // create only reads state that these dependencies already cover.

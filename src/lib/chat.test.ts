@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mergeLines, newestFromOthers, seenBy, unreadCount } from "./chat.ts";
+import { mergeLines, newestFromOthers, seenBy, titleWithUnread, unreadCount } from "./chat.ts";
 import type { ChatLine } from "./chat.ts";
 
 const line = (id: string, memberId: string, createdAt: string, state?: ChatLine["state"]): ChatLine => ({
@@ -60,4 +60,12 @@ test("newest from others", () => {
   const lines = [line("a", "you", "2026-12-21T10:00:00Z"), line("b", "me", "2026-12-21T10:00:10Z"), line("c", "sara", "2026-12-21T10:00:05Z")];
   assert.equal(newestFromOthers(lines, "me"), "2026-12-21T10:00:05Z");
   assert.equal(newestFromOthers([], "me"), null);
+});
+
+test("the tab title shows the unread count, capped, and is untouched at zero", () => {
+  assert.equal(titleWithUnread("The House We Left", 0), "The House We Left");
+  assert.equal(titleWithUnread("The House We Left", 3), "(3) The House We Left");
+  assert.equal(titleWithUnread("The House We Left", 9), "(9) The House We Left");
+  assert.equal(titleWithUnread("The House We Left", 10), "(9+) The House We Left");
+  assert.equal(titleWithUnread("x", -2), "x");
 });

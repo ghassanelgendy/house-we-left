@@ -1,8 +1,9 @@
 # Chat, joins and sync: behaviour spec
 
-Status: shipped in `fa3a064`, live in production since deployment `6j63wzzjoc`.
+Status: sections 1-5 shipped in `fa3a064` (live since deployment `6j63wzzjoc`);
+review round 1 fixes and section 6 are in the working tree, not yet deployed.
 This spec states what the code must do, so a reviewer can check the code
-against it. Section 6 is new work.
+against it.
 
 ## 1. Live joins
 
@@ -27,7 +28,9 @@ against it. Section 6 is new work.
 *   Signed in: `/build` does not ask for the owner's name (it uses
     `nameFromAccount`), creates the house in the cloud store and opens
     `/h/{id}`. If the cloud create fails it falls back to the local store and
-    says so.
+    opens the local editor; the house moves to the account on the next visit,
+    with no message. A create that timed out after the server saved it can then
+    appear twice (accepted, rare).
 *   Signed in: houses kept in this browser move to the account without a
     prompt (`syncLocalHouses`). One move runs at a time, page-wide. A house that
     failed once is not retried in the same page session (`tried`), so a page
@@ -52,6 +55,11 @@ against it. Section 6 is new work.
     `POST /chat/seen`.
 *   Sending is optimistic. The line carries a client UUID, so a retry cannot
     duplicate it. A failed line shows "Not sent" with Try again and Delete.
+*   The read mark is what the caller's screen has shown: `POST /chat/seen` takes
+    `{ upTo }`, the `createdAt` of the newest confirmed line on screen. The
+    server clamps it to now and never moves a stored mark backwards. Without
+    `upTo` it uses now. This keeps a line that landed after the last poll unread,
+    and compares database time with database time.
 *   "Seen by": under the caller's newest line show `Sent`, `Seen by <names>`, or
     `Seen by everyone`, from `GET /chat/seen`. A member has seen a line when
     their `last_read_at` is at or after the line's time.
@@ -61,9 +69,10 @@ against it. Section 6 is new work.
 ## 5. Optimistic memory delete
 
 *   Deleting a memory removes it from the list at once. If the server refuses,
-    it returns and an error shows.
+    it returns and an error shows under it (outside the confirm box, which has
+    already closed).
 
-## 6. New: unread count in the tab title
+## 6. Unread count in the tab title
 
 *   While the house screen is open and the unread chat count is greater than
     zero, `document.title` is prefixed with `(N) `. At zero, or when the screen
@@ -72,3 +81,13 @@ against it. Section 6 is new work.
 *   The logic that builds the title is a pure function in `src/lib/chat.ts`
     with unit tests; the effect lives in `ChatHub`.
 *   Nothing is announced by sound.
+*   It updates only while the tab is visible, because polling stops when the tab
+    is hidden (section 4). It is a visible-tab badge, not a background alert.
+
+## 7. Known and accepted
+
+*   The chat cursor uses `created_at > after`; a line whose transaction commits
+    after a later one was already polled can be missed until reload. Rare.
+*   `POST /chat/seen` has no per-member rate limit; the write is idempotent.
+*   The auto-made first invite link is made at most once per house per page
+    life, so if it fails the owner presses the button.

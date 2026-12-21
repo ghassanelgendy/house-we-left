@@ -1,6 +1,6 @@
 import { guardHouse } from "@/lib/server/guard";
 import { isBackendError } from "@/lib/server/houses";
-import { backendFailed, checkOrigin, json } from "@/lib/server/http";
+import { backendFailed, checkOrigin, json, readJson } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +31,20 @@ export async function POST(request: Request, { params }: Context) {
     const guard = await guardHouse(request, id, "chat.read");
     if (!guard.ok) return guard.response;
     const { admin, facts, memberId } = guard.value;
-    const readAt = new Date().toISOString();
+    // The caller says how far it has shown the chat. Never later than now, never earlier than what is stored.
+    const now = Date.now();
+    let readAt = new Date(now).toISOString();
+    const read = await readJson(request);
+    const upTo = read.ok && read.body && typeof read.body === "object" ? (read.body as { upTo?: unknown }).upTo : undefined;
+    if (typeof upTo === "string" && upTo.length <= 40 && !Number.isNaN(Date.parse(upTo)) && Date.parse(upTo) <= now) readAt = upTo;
+    const before = await admin
+      .from("chat_reads")
+      .select("last_read_at")
+      .eq("house_id", facts.id)
+      .eq("member_id", memberId)
+      .maybeSingle();
+    if (before.error) return backendFailed("read chat read", before.error);
+    if (before.data && Date.parse(before.data.last_read_at) >= Date.parse(readAt)) return json({ readAt: before.data.last_read_at });
     const saved = await admin
       .from("chat_reads")
       .upsert({ house_id: facts.id, member_id: memberId, last_read_at: readAt }, { onConflict: "house_id,member_id" });

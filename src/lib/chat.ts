@@ -62,3 +62,9 @@ export function newestFromOthers(lines: ChatLine[], me: string | null): string |
   }
   return best;
 }
+
+/** The page title with the unread count in front: "(3) Title", "(9+) Title", or the title itself at zero. */
+export function titleWithUnread(base: string, unread: number): string {
+  if (unread <= 0) return base;
+  return `(${unread > 9 ? "9+" : unread}) ${base}`;
+}

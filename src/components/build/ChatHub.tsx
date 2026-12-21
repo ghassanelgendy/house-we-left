@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNames } from "@/components/house/names";
 import { useT } from "@/components/i18n/LocaleProvider";
-import { mergeLines, newestFromOthers, seenBy, unreadCount } from "@/lib/chat";
+import { mergeLines, newestFromOthers, seenBy, titleWithUnread, unreadCount } from "@/lib/chat";
 import type { ChatLine, ChatRead } from "@/lib/chat";
 import { memberColor } from "@/lib/plan/colors";
 import { CHAT_HOUSE } from "@/lib/plan/types";
@@ -171,6 +171,14 @@ export function ChatHub({ house, store, memberId, locale }: {
 
   // While the window is open, everything others wrote is read: say so (once per new line).
   const unread = unreadCount(lines, memberId, readAt);
+  // The browser tab says how many lines wait (updated while the tab is visible: polling stops when it is hidden); the original title comes back at zero or on leaving.
+  useEffect(() => {
+    const base = document.title.replace(/^\((\d+|9\+)\) /, "");
+    document.title = titleWithUnread(base, unread);
+    return () => {
+      document.title = base;
+    };
+  }, [unread]);
   useEffect(() => {
     if (open === null || !memberId || unread === 0) return;
     const newest = newestFromOthers(lines, memberId);
@@ -181,7 +189,9 @@ export function ChatHub({ house, store, memberId, locale }: {
     } catch {
       // Without storage the number simply comes back next visit.
     }
-    void store.markChatSeen?.(house.id).catch(() => undefined);
+    // What this screen has shown, from the database's own clock, so a line that landed after the last poll stays unread.
+    const shown = lines.reduce<string | null>((m, l) => (l.state || (m !== null && Date.parse(l.createdAt) <= Date.parse(m)) ? m : l.createdAt), null);
+    void store.markChatSeen?.(house.id, shown ?? undefined).catch(() => undefined);
   }, [open, unread, lines, memberId, house.id, store]);
 
   const deliver = useCallback(async (line: ChatLine, about: string | null) => {

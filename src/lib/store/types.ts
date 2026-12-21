@@ -53,8 +53,8 @@ export interface HouseStore {
    * makes a retry safe and lets the screen show the line before the server answers.
    */
   sendChat?(houseId: string, roomKey: string | null, text: string, id?: string): Promise<ChatMessage>;
-  /** Says the current member has seen the chat up to now. */
-  markChatSeen?(houseId: string): Promise<void>;
+  /** Says the current member has seen the chat. `upTo` is the newest line this screen has shown (its `createdAt`); without it, "now". */
+  markChatSeen?(houseId: string, upTo?: string): Promise<void>;
   /** When each member last looked at the chat. */
   chatReads?(houseId: string): Promise<{ memberId: string; readAt: string }[]>;
   /** A URL playable or showable right now. May be short-lived. */

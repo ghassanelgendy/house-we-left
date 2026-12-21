@@ -210,9 +210,9 @@ export function PinList({
                     {t("pins.confirmNo")}
                   </button>
                 </div>
-                {failed === pin.id ? <p className={styles.error} role="alert">{t("pins.deleteFailed")}</p> : null}
               </div>
             ) : null}
+            {failed === pin.id ? <p className={styles.error} role="alert">{t("pins.deleteFailed")}</p> : null}
           </li>
         );
       })}
