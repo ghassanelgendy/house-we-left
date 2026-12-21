@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { translate } from "@/lib/i18n";
 import type { House, Locale, Pin, Room } from "@/lib/plan/types";
+import { listSeparator } from "@/lib/i18n/locales";
 
 /** Arabic wording for content that is stored in one language (the demo house). */
 export interface Localize {
@@ -67,6 +68,6 @@ export function listNames(locale: Locale, items: string[]): string {
   try {
     return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(isolated);
   } catch {
-    return isolated.join(locale === "ar" ? "، " : ", ");
+    return isolated.join(listSeparator(locale));
   }
 }

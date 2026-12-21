@@ -11,6 +11,7 @@ import type { House, Locale, Pin } from "@/lib/plan/types";
 import { getStore } from "@/lib/store";
 import { printedVersion } from "./bundle";
 import styles from "./keep.module.css";
+import { intlTag, listSeparator } from "@/lib/i18n/locales";
 
 export interface PrintSheetProps {
   houseId: string;
@@ -119,7 +120,7 @@ function Sheet({ house, memberId, locale, share, qrSvg, localize }: SheetProps) 
     [plan, locale, names],
   );
   // The sheet mounts only in the browser, after the house is read, so the date is the reader's own.
-  const today = new Date().toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });
 
   const rooms = plan.rooms.map((room) => {
     const pins = house.pins.filter((p) => p.roomKey === room.key);
@@ -128,7 +129,7 @@ function Sheet({ house, memberId, locale, share, qrSvg, localize }: SheetProps) 
     return {
       key: room.key,
       name: names.room(room),
-      line: people.length > 0 ? `${count}${locale === "ar" ? "، " : ", "}${t("keep.fromNames", { names: listNames(locale, people) })}` : count,
+      line: people.length > 0 ? `${count}${listSeparator(locale)}${t("keep.fromNames", { names: listNames(locale, people) })}` : count,
       pins: pins.map((pin) => ({
         id: pin.id,
         author: names.member(pin.memberId),

@@ -10,6 +10,7 @@ import { forgetTried, hasUntried, syncLocalHouses } from "./syncLocal";
 import { useSession } from "@/lib/useSession";
 import { AuthFrame } from "./AuthFrame";
 import styles from "./auth.module.css";
+import { intlTag } from "@/lib/i18n/locales";
 
 type Cloud =
   | { status: "loading" }
@@ -38,7 +39,7 @@ export function HousesPage() {
   const busy = useRef(false);
 
   const date = useCallback(
-    (iso: string) => new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" }).format(new Date(iso)),
+    (iso: string) => new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium" }).format(new Date(iso)),
     [locale],
   );
 

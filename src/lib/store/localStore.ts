@@ -1,3 +1,4 @@
+import { isLocale } from "../i18n/locales.ts";
 import { validatePlan } from "../plan/graph.ts";
 import type { House, HouseSummary, Member, Pin, PlanVersion } from "../plan/types.ts";
 import { MAGIC_BYTES, allowedMediaType, matchesMagic } from "../media/mediaTypes.ts";
@@ -95,7 +96,7 @@ function houseProblem(h: unknown, id: string): string | null {
   if (!isObj(h)) return "The house is not an object.";
   if (h.id !== id) return "The house id does not match its storage key.";
   if (typeof h.title !== "string") return "The house has no title.";
-  if (h.locale !== "en" && h.locale !== "ar") return "The house has an unknown language.";
+  if (!isLocale(h.locale)) return "The house has an unknown language.";
   if (!isText(h.createdAt) || !isText(h.updatedAt)) return "The house has no dates.";
 
   if (!Array.isArray(h.members) || h.members.length === 0) return "The house has no members.";
@@ -293,7 +294,7 @@ export function createLocalStore(deps: LocalStoreDeps): HouseStore {
 
     async createHouse(input) {
       const plan = checkedPlan(input.plan);
-      if (input.locale !== "en" && input.locale !== "ar") {
+      if (!isLocale(input.locale)) {
         throw new StoreError("invalid", "The house needs a language.");
       }
       if (!oneOf(input.source, SOURCES)) throw new StoreError("invalid", "Unknown plan source.");

@@ -19,6 +19,7 @@ import { keepHints } from "./EditTab";
 import { ListDelete } from "@/components/keep/ListDelete";
 import { StageEmpty } from "./StageEmpty";
 import styles from "./BuildStart.module.css";
+import { intlTag } from "@/lib/i18n/locales";
 
 const MAX_OWNER_NAME = 60;
 
@@ -240,7 +241,7 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
     );
   }
 
-  const dates = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" });
+  const dates = new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium" });
   const last = saved.status === "ready" ? saved.last : null;
 
   return (

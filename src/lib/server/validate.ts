@@ -3,6 +3,7 @@
  * the cleaned value or a plain-English error; nothing here trusts a type the
  * client claims. Pure, so the same rules are tested without a server.
  */
+import { isLocale } from "../i18n/locales.ts";
 import { validatePlan } from "../plan/graph.ts";
 import { CHAT_HOUSE, MAX_CHAT_TEXT } from "../plan/types.ts";
 import type { Locale, Pin, Plan, PlanVersion } from "../plan/types.ts";
@@ -76,7 +77,7 @@ function parseSource(v: unknown): PlanVersion["source"] | null {
 }
 
 function parseLocale(v: unknown): Locale | null {
-  return v === "en" || v === "ar" ? v : null;
+  return isLocale(v) ? v : null;
 }
 
 /**

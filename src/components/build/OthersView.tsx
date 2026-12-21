@@ -12,6 +12,7 @@ import { alignPlan, alignTransform, bestFlip, unalignRect } from "@/lib/plan/ali
 import { memberColor } from "@/lib/plan/colors";
 import type { House, Locale, Plan, Room } from "@/lib/plan/types";
 import styles from "./OthersView.module.css";
+import { listSeparator } from "@/lib/i18n/locales";
 
 /** Press and hold this long on a phone to open the menu. */
 const HOLD_MS = 500;
@@ -155,7 +156,7 @@ export function OthersView({ house, memberId, plan, locale, names, header, panel
   };
 
   const label = (e: Entry) => t(e.part === "furniture" ? "build.othersFurnitureItem" : e.add ? "build.othersAddItem" : "build.othersUseItem", {
-    room: names.room(e.room), name: e.memberIds.map((id) => names.member(id)).join(locale === "ar" ? "، " : ", "),
+    room: names.room(e.room), name: e.memberIds.map((id) => names.member(id)).join(listSeparator(locale)),
   });
   const why = (e: Entry) => (e.result.ok ? null : t(`build.othersWhy_${e.result.why}`));
   const roomName = (key: string) => names.roomByKey(key);

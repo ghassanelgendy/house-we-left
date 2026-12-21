@@ -78,7 +78,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <span className={styles.brandText}>
               <span className={styles.wordmark}>{t("wordmark")}</span>
               <span className={styles.wordmarkSub}>
-                {locale === "ar" ? "أرشيف الذاكرة العائلية" : "MEMORY ARCHIVE · SHARED PLAN"}
+                {t("archiveTag")}
               </span>
             </span>
           </Link>
@@ -105,7 +105,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
           <div className={styles.heroText}>
             <div className={`stamp-badge ${styles.heroStamp} ${styles.load}`} data-hero-load style={order(0)}>
               <span className={styles.stampDot} aria-hidden="true" />
-              <span>{locale === "ar" ? "دفتر ميداني · مخطط عائلي مشترك" : "FIELD JOURNAL · SHARED FLOOR PLAN"}</span>
+              <span>{t("fieldJournal")}</span>
             </div>
             <h1 id="title" className={styles.h1}>
               <span className={styles.line}>
@@ -139,15 +139,15 @@ export function LandingPage({ locale }: { locale: Locale }) {
             <div className={styles.heroLegend} aria-hidden="true">
               <span className={styles.legendChip}>
                 <i className={styles.swatchFern} />
-                {locale === "ar" ? "غرفة متفق عليها" : "Consensus room"}
+                {t("legendConsensus")}
               </span>
               <span className={styles.legendChip}>
                 <i className={styles.swatchTerracotta} />
-                {locale === "ar" ? "جدار مختلف عليه" : "Contested wall"}
+                {t("legendContested")}
               </span>
               <span className={styles.legendChip}>
                 <i className={styles.swatchAmber} />
-                {locale === "ar" ? "دبوس صوت وصورة" : "Voice & photo pin"}
+                {t("legendPin")}
               </span>
             </div>
             <nav className={styles.heroNav} aria-label={t("navLabel")}>

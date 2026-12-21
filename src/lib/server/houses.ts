@@ -1,4 +1,5 @@
 import "server-only";
+import { localeOf } from "../i18n/locales.ts";
 import type { ChatMessage, House, HouseSummary, Member, Pin, Plan, PlanVersion } from "../plan/types.ts";
 import type { Database } from "../../db.types.ts";
 import type { Admin } from "./admin.ts";
@@ -97,7 +98,7 @@ export async function loadHouse(admin: Admin, houseId: string): Promise<House | 
   return {
     id: house.data.id,
     title: house.data.title,
-    locale: house.data.locale === "ar" ? "ar" : "en",
+    locale: localeOf(house.data.locale),
     members: memberList,
     versions: versionList,
     pins: (pins.data ?? []).map(toPin),

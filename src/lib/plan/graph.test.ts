@@ -62,7 +62,7 @@ test("things that are not graphs are refused", () => {
 
 test("graph shape and enum problems are all reported together", () => {
   const g = graph() as unknown as Record<string, unknown>;
-  g.language = "fr";
+  g.language = "de";
   g.rooms = [
     { id: "r1", name: "Hall", kind: "attic", size: "huge", shape: "round" },
     { id: "r1", name: "x".repeat(61), kind: "hall", size: "small", shape: "wide" },

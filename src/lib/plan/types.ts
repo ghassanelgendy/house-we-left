@@ -7,7 +7,8 @@
  */
 
 export type Unit = number;
-export type Locale = "en" | "ar";
+import type { Locale } from "../i18n/locales.ts";
+export type { Locale };
 
 export type RoomKind =
   | "hall" | "living" | "kitchen" | "bedroom" | "bathroom"
@@ -166,7 +167,7 @@ export interface Relation {
 }
 
 export interface RoomGraph {
-  language: "ar" | "en" | "mixed";
+  language: Locale | "mixed";
   entranceRoomId: string;
   rooms: GraphRoom[];
   relations: Relation[];

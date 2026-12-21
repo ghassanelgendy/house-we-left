@@ -3,8 +3,9 @@
  * names, the plan drawings and the README. ExportButton adds the media bytes.
  */
 import { translate } from "../../lib/i18n/index.ts";
+import { intlTag } from "../../lib/i18n/locales.ts";
 import { planToSvg } from "../../lib/plan/svg.ts";
-import type { House, Pin } from "../../lib/plan/types.ts";
+import type { House, Locale, Pin } from "../../lib/plan/types.ts";
 
 const EXTENSIONS: Record<string, string> = {
   "audio/mp4": "m4a",
@@ -70,11 +71,11 @@ export function zipName(house: House): string {
   return `${safeFileName(house.title, "house")}.zip`;
 }
 
-/** README.txt in English, then Arabic. `missing` lists archive paths that could not be fetched. */
+/** README.txt in English, then Arabic, then the house's own language if it is another. `missing` lists archive paths that could not be fetched. */
 export function readmeText(house: House, plans: string[], missing: string[], date: Date): string {
   const lines: string[] = [];
-  for (const locale of ["en", "ar"] as const) {
-    const day = date.toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+  for (const locale of [...new Set<Locale>(["en", "ar", house.locale])]) {
+    const day = date.toLocaleDateString(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });
     const t = (key: string, vars?: Record<string, string | number>) => translate(locale, `keep.${key}`, vars);
     lines.push(t("readmeTitle", { title: house.title, date: day }), "");
     lines.push(`- ${t("readmeHouse")}`);

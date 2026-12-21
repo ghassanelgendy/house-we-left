@@ -63,7 +63,8 @@ family of five relatives. No real family's data is in this repo.
 *   **Works without an account.** A house can be built and kept in the
     browser; an account is only needed to share it. When you do sign in, you
     are never asked for your name or to confirm a sync again.
-*   **Arabic and English**, right to left and left to right, throughout.
+*   **Eight languages** (English, Arabic, Spanish, French, Turkish, Persian,
+    Urdu, Hindi), right to left and left to right, throughout.
 *   Anything a model produces is labelled as a first guess.
 
 ## Architecture on AWS
@@ -127,7 +128,7 @@ list. Configuring `DESCRIBE_ENABLED`:
     repeated endlessly: the server cut its cursor to milliseconds while
     Postgres keeps microseconds, so a line was "newer than itself". The root
     cause, the fix and the tests are in [docs/build-log.md](docs/build-log.md).
-*   **Stable error codes**, translated into English and Arabic, instead of
+*   **Stable error codes**, translated into all eight languages, instead of
     raw server text.
 *   **Limits** on sizes and counts, an origin check on every write, and an
     8-second backend timeout so a slow database never hangs a page.
@@ -155,7 +156,7 @@ npm run smoke           # browser journeys against `next start`, no backend
 node e2e/policies.mjs   # row level security, with the local Amplify stack running
 ```
 
-`npm run check` passes with 425 unit tests (2026-12-21). Unit tests use Node's
+`npm run check` passes with 438 unit tests (2026-12-21). Unit tests use Node's
 built-in test runner and sit beside the code as `*.test.ts`; they cover the plan
 geometry, the permission rules, the chat merge, unread and seen logic, error
 codes and the ZIP writer.
@@ -177,7 +178,7 @@ last passed on 2026-12-11. The end-to-end scripts are described in
 | `src/lib/store` | The `HouseStore` interface and its demo, local and cloud stores |
 | `src/lib/plan`, `src/lib/geometry` | The plan model, grid rules and colours |
 | `src/lib/server` | Server-only code: `authorise`, guards, Postgres access, Bedrock |
-| `src/lib/i18n` | English and Arabic strings; every visible word lives here |
+| `src/lib/i18n` | Locale registry and translations for all eight languages; every visible word lives here |
 | `migrations` | Postgres schema with grants, RLS and policies, applied on deploy |
 | `docs` | Design, decisions, build log, deploy steps, submission checklist |
 | `e2e` | Browser smoke test and the row level security policy test |

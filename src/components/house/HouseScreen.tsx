@@ -21,6 +21,7 @@ import { StoreError } from "@/lib/store/types";
 import type { HouseStore } from "@/lib/store/types";
 import type { Localize, PanelProps } from "./names";
 import styles from "./HouseScreen.module.css";
+import { isRtl } from "@/lib/i18n/locales";
 
 /** A description and the saved model output for it, shown as "How it started". */
 export interface ReplayData {
@@ -435,8 +436,8 @@ export function HouseScreen({
   };
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = tabs.findIndex((item) => item.id === current);
-    const forward = locale === "ar" ? "ArrowLeft" : "ArrowRight";
-    const backKey = locale === "ar" ? "ArrowRight" : "ArrowLeft";
+    const forward = isRtl(locale) ? "ArrowLeft" : "ArrowRight";
+    const backKey = isRtl(locale) ? "ArrowRight" : "ArrowLeft";
     const to =
       e.key === forward ? (at + 1) % tabs.length
       : e.key === backKey ? (at - 1 + tabs.length) % tabs.length

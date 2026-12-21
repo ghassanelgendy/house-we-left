@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { errorText, translate } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
 import styles from "./share.module.css";
+import { dirOf, intlTag } from "@/lib/i18n/locales";
 
 interface InviteSummary {
   id: string;
@@ -67,7 +68,7 @@ export function InvitePanel({ houseId, locale, memberCount = 0 }: {
   const titleId = useId();
 
   const date = useCallback(
-    (iso: string) => new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" }).format(new Date(iso)),
+    (iso: string) => new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium" }).format(new Date(iso)),
     [locale],
   );
 
@@ -169,7 +170,7 @@ export function InvitePanel({ houseId, locale, memberCount = 0 }: {
   }
 
   return (
-    <section className={styles.panel} aria-labelledby={titleId} lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+    <section className={styles.panel} aria-labelledby={titleId} lang={locale} dir={dirOf(locale)}>
       <h2 id={titleId}>{t("share.panelTitle")}</h2>
       <p>{t("share.panelIntro")}</p>
       <div className={styles.row}>

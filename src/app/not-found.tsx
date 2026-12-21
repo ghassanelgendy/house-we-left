@@ -8,12 +8,13 @@ import { PlanView } from "@/components/plan/PlanView";
 import { APP_NAME } from "@/lib/brand";
 import { LOCALE_COOKIE, translate } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
+import { localeOf } from "@/lib/i18n/locales";
 
 export const metadata: Metadata = { title: `Page not found | ${APP_NAME}` };
 
 /** Any address with no page behind it. */
 export default async function NotFound() {
-  const locale: Locale = (await cookies()).get(LOCALE_COOKIE)?.value === "ar" ? "ar" : "en";
+  const locale: Locale = localeOf((await cookies()).get(LOCALE_COOKIE)?.value);
   const t = (key: string) => translate(locale, key);
   return (
     <main className={styles.split}>

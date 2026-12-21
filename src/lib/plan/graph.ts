@@ -1,3 +1,4 @@
+import { LOCALES } from "../i18n/locales.ts";
 import { clash, segmentOffset, sharedWall, wallPoint } from "../geometry/rect.ts";
 import type { WallSegment } from "../geometry/rect.ts";
 import { FURNITURE_KINDS, MAX_FURNITURE_LABEL, MAX_QUICK_ROOMS, MAX_ROOMS, ROOM_KINDS } from "./types.ts";
@@ -13,7 +14,7 @@ const MAX_NAME = 60;
 /** Slack for offsets that are fractions of a wall length. */
 const EPSILON = 1e-9;
 const WALL_NAMES: Record<Wall, string> = { n: "north", e: "east", s: "south", w: "west" };
-const LANGUAGES: readonly RoomGraph["language"][] = ["ar", "en", "mixed"];
+const LANGUAGES: readonly RoomGraph["language"][] = [...LOCALES.map((l) => l.code), "mixed"];
 const SIZES: readonly SizeClass[] = ["tiny", "small", "medium", "large", "unknown"];
 const SHAPES: readonly ShapeClass[] = ["square", "wide", "long", "narrow", "unknown"];
 const DIRECTIONS: readonly Direction[] = ["left", "right", "ahead", "behind", "unknown"];
@@ -61,7 +62,7 @@ export function validateRoomGraph(
   const errors: string[] = [];
 
   const language = g.language;
-  if (!oneOf(language, LANGUAGES)) errors.push('The language must be "ar", "en" or "mixed".');
+  if (!oneOf(language, LANGUAGES)) errors.push(`The language must be one of ${LANGUAGES.map((l) => `"${l}"`).join(", ")}.`);
 
   const rooms: GraphRoom[] = [];
   const ids = new Set<string>();

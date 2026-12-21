@@ -148,10 +148,10 @@ export function Stage({ data }: { data: StageData }) {
         <div className={styles.stageHeader} aria-hidden="true">
           <span className={styles.stagePill}>
             <span className={styles.stagePillDot} />
-            {locale === "ar" ? "مخطط تفاعلي · اضغط على أي غرفة" : "LIVE BLUEPRINT · TAP ANY ROOM"}
+            {t("landing.liveBlueprint")}
           </span>
           <span className={styles.stageScale}>
-            {locale === "ar" ? "مقياس الذاكرة" : "GRID · MEMORY SCALE"}
+            {t("landing.gridScale")}
           </span>
         </div>
         <div className={styles.planBox}>

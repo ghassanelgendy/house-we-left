@@ -3,6 +3,13 @@ import type { Dict } from "../index.ts";
 /** Every string of the landing page. Read on the server with `translate(locale, "landing.<key>")`. */
 export const landing: Dict = {
   en: {
+    archiveTag: "MEMORY ARCHIVE · SHARED PLAN",
+    fieldJournal: "FIELD JOURNAL · SHARED FLOOR PLAN",
+    legendConsensus: "Consensus room",
+    legendContested: "Contested wall",
+    legendPin: "Voice & photo pin",
+    liveBlueprint: "LIVE BLUEPRINT · TAP ANY ROOM",
+    gridScale: "GRID · MEMORY SCALE",
     wordmark: "The House We Left",
     h1a: "The house is gone.",
     h1b: "Walk through it.",
@@ -119,6 +126,13 @@ export const landing: Dict = {
     footRight: "2026 · MIT licence",
   },
   ar: {
+    archiveTag: "أرشيف الذاكرة العائلية",
+    fieldJournal: "دفتر ميداني · مخطط عائلي مشترك",
+    legendConsensus: "غرفة متفق عليها",
+    legendContested: "جدار مختلف عليه",
+    legendPin: "دبوس صوت وصورة",
+    liveBlueprint: "مخطط تفاعلي · اضغط على أي غرفة",
+    gridScale: "مقياس الذاكرة",
     wordmark: "البيت الذي تركناه",
     h1a: "البيت راح.",
     h1b: "تجوّل فيه.",

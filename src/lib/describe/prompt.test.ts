@@ -117,7 +117,8 @@ test("parseDescribeBody checks text and locale", () => {
   assert.equal(parseDescribeBody({ text: "\u0000\u0001", locale: "ar" }).ok, false);
   assert.equal(parseDescribeBody({ text: "a".repeat(MAX_DESCRIPTION + 1), locale: "en" }).ok, false);
   assert.equal(parseDescribeBody({ text: "a".repeat(MAX_DESCRIPTION), locale: "en" }).ok, true);
-  assert.equal(parseDescribeBody({ text: "hall", locale: "fr" }).ok, false);
+  assert.equal(parseDescribeBody({ text: "hall", locale: "fr" }).ok, true);
+  assert.equal(parseDescribeBody({ text: "hall", locale: "de" }).ok, false);
   assert.equal(parseDescribeBody({ text: 5, locale: "en" }).ok, false);
   assert.equal(parseDescribeBody(null).ok, false);
   assert.equal(parseDescribeBody(["hall"]).ok, false);

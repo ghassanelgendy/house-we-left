@@ -52,7 +52,7 @@ test("parseCreateHouse refuses bad fields", () => {
   assert.match(error(parseCreateHouse([])), /JSON object/);
   assert.match(error(parseCreateHouse({ ...house, title: "   " })), /name of 1 to 80/);
   assert.match(error(parseCreateHouse({ ...house, title: "x".repeat(81) })), /name of 1 to 80/);
-  assert.match(error(parseCreateHouse({ ...house, locale: "fr" })), /language/);
+  assert.match(error(parseCreateHouse({ ...house, locale: "de" })), /language/);
   assert.match(error(parseCreateHouse({ ...house, ownerName: "" })), /Your name/);
   assert.match(error(parseCreateHouse({ ...house, source: "magic" })), /source/);
   assert.match(error(parseCreateHouse({ ...house, id: "nope" })), /"id" must be a UUID/);

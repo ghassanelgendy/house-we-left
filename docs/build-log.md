@@ -172,3 +172,10 @@ Installed Google's Elephant-Goldfish Model plugin (`egm@egm`). Its skills do not
 - **Round 2** (the fixes) found nothing above a nit. Aha: the review caught the delete bug that my own tests could not, because the unit tests have no DOM.
 - Added: the unread count in the browser tab title (`titleWithUnread`, tested). 426 unit tests pass. Not yet deployed to production.
 - **Deployed 2026-12-21, owner's yes.** Preview `7j1rghfxpi`, then production `urgkncwskt` (code only, no migrations; 6 applied). Carries the Goldfish round 1 fixes and the tab-title badge. Watch item: about 1 in 10 `/api/health` calls on both preview and production took about 3 s and the production one hit the 3 s `HEALTH_TIMEOUT_MS` (503 "The database did not answer"). The health route and server code did not change in this release, so this looks like free-plan Postgres connection latency, not a regression; consider raising the health timeout (a daily uptime monitor would otherwise send false alarms).
+
+## 2026-12-21: Internationalisation (8 languages)
+
+Expanded the app from English and Arabic to eight languages: English (`en`), Arabic (`ar`), Spanish (`es`), French (`fr`), Turkish (`tr`), Persian (`fa`), Urdu (`ur`), and Hindi (`hi`), with RTL support for `ar`, `fa`, and `ur`.
+- Added central locale registry (`src/lib/i18n/locales.ts`), language picker (`LocaleProvider` and `ServerLanguageSwitch`), script fonts (Latin Extended for Turkish, Devanagari for Hindi, Arabic script for Arabic/Persian/Urdu), and six full translation files (`src/lib/i18n/translations/{es,fr,tr,fa,ur,hi}.ts`) validated for key and `{placeholder}` parity (`translations.test.ts` and `locales.test.ts`).
+- Added migration `migrations/20261221000002_more_locales.sql` widening `houses_locale_check` to all eight locales.
+- `npm run check`: 438 unit tests pass, typecheck, lint, and production build green.

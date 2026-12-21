@@ -74,6 +74,8 @@ h1, h2, h3 {
   line-height: 1.08;
   margin: 0;
 }
+html[lang="hi"] body { font-family: var(--font-devanagari), var(--font-pt-sans), sans-serif; line-height: 1.65; }
+html[lang="hi"] h1, html[lang="hi"] h2, html[lang="hi"] h3 { font-family: var(--font-devanagari), serif; font-weight: 700; line-height: 1.3; letter-spacing: 0; }
 [dir="rtl"] body { font-family: var(--font-arabic), var(--font-pt-sans), sans-serif; line-height: 1.7; }
 [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3 {
   font-family: var(--font-arabic-display), var(--font-arabic), serif;
@@ -184,6 +186,14 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .lang-toggle:active:not(:disabled) {
   transform: translate(1px, 1px);
   box-shadow: none;
+}
+
+/* The language picker: native names in any script, so the face is the reading face, not the mono one. */
+.lang-select {
+  font-family: var(--font-body), var(--font-arabic), var(--font-devanagari), system-ui, sans-serif;
+  letter-spacing: 0;
+  padding-inline: 10px;
+  appearance: auto;
 }
 
 .back-chip {

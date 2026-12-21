@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Locale } from "@/lib/plan/types";
 import { LOCALE_COOKIE, dirOf, translate } from "@/lib/i18n";
+import { LOCALES, localeOf } from "@/lib/i18n/locales";
 
 type Ctx = { locale: Locale; setLocale: (l: Locale) => void };
 const LocaleContext = createContext<Ctx>({ locale: "en", setLocale: () => {} });
@@ -34,12 +35,29 @@ export function useT(): (key: string, vars?: Record<string, string | number>) =>
   return useCallback((key, vars) => translate(locale, key, vars), [locale]);
 }
 
-export function LanguageSwitch() {
+/** The language picker: every language by its own name. `onChanged` runs after the choice is stored. */
+export function LanguagePicker({ onChanged }: { onChanged?: () => void }) {
   const { locale, setLocale } = useLocale();
-  const next: Locale = locale === "en" ? "ar" : "en";
+  const t = useT();
   return (
-    <button type="button" className="lang-toggle" lang={next} onClick={() => setLocale(next)}>
-      {next === "ar" ? "العربية" : "English"}
-    </button>
+    <select
+      className="lang-toggle lang-select"
+      aria-label={t("common.language")}
+      value={locale}
+      onChange={(e) => {
+        setLocale(localeOf(e.target.value));
+        onChanged?.();
+      }}
+    >
+      {LOCALES.map((l) => (
+        <option key={l.code} value={l.code} lang={l.code}>
+          {l.name}
+        </option>
+      ))}
+    </select>
   );
+}
+
+export function LanguageSwitch() {
+  return <LanguagePicker />;
 }

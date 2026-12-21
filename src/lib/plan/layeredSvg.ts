@@ -5,6 +5,7 @@
  */
 import { bounds } from "../geometry/rect.ts";
 import { translate } from "../i18n/index.ts";
+import { isRtl } from "../i18n/locales.ts";
 import { memberColor } from "./colors.ts";
 import { furniturePaths } from "./furnitureSvg.ts";
 import { escapeXml } from "./svg.ts";
@@ -39,7 +40,7 @@ export function houseToLayeredSvg(house: House, locale: Locale = house.locale): 
   const ox = (width - planW) / 2 - box.x * S;
   const oy = HEADER_H - box.y * S;
 
-  const rtl = locale === "ar";
+  const rtl = isRtl(locale);
   const dir = rtl ? ' dir="rtl"' : "";
   const titleX = rtl ? width - PAD_X : PAD_X;
   const anchor = rtl ? "end" : "start";

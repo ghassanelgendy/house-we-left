@@ -7,6 +7,7 @@
  * `record_rooms`, whose input schema is the RoomGraph; our own placer does
  * the drawing.
  */
+import { LOCALES, isLocale } from "../i18n/locales.ts";
 import { MAX_QUICK_ROOMS, ROOM_KINDS } from "../plan/types.ts";
 import type {
   Connection, Direction, Locale, RoomGraph, ShapeClass, SizeClass,
@@ -22,7 +23,7 @@ export const MAX_UNCLEAR = 10;
 export const MAX_TOKENS = 1500;
 export const TOOL_NAME = "record_rooms";
 
-export const LANGUAGES = ["ar", "en", "mixed"] as const satisfies readonly RoomGraph["language"][];
+export const LANGUAGES = [...LOCALES.map((l) => l.code), "mixed"] as readonly RoomGraph["language"][];
 export const SIZE_CLASSES = ["tiny", "small", "medium", "large", "unknown"] as const satisfies readonly SizeClass[];
 export const SHAPE_CLASSES = ["square", "wide", "long", "narrow", "unknown"] as const satisfies readonly ShapeClass[];
 export const DIRECTIONS = ["left", "right", "ahead", "behind", "unknown"] as const satisfies readonly Direction[];
@@ -32,8 +33,7 @@ export const CONNECTIONS = ["door", "open", "window", "none", "unknown"] as cons
 type Complete<All, Listed> = [Exclude<All, Listed>] extends [never] ? true : false;
 type Assert<T extends true> = T;
 export type ListsAreComplete = Assert<
-  Complete<RoomGraph["language"], (typeof LANGUAGES)[number]>
-  & Complete<SizeClass, (typeof SIZE_CLASSES)[number]>
+  Complete<SizeClass, (typeof SIZE_CLASSES)[number]>
   & Complete<ShapeClass, (typeof SHAPE_CLASSES)[number]>
   & Complete<Direction, (typeof DIRECTIONS)[number]>
   & Complete<Connection, (typeof CONNECTIONS)[number]>
@@ -42,6 +42,11 @@ export type ListsAreComplete = Assert<
 /** Marks around the description inside the user message. */
 export const OPEN_MARK = "<<<DESCRIPTION";
 export const CLOSE_MARK = "DESCRIPTION>>>";
+
+/** The language names the model is told, in English. */
+const ENGLISH_NAME: Record<Locale, string> = {
+  en: "English", ar: "Arabic", es: "Spanish", fr: "French", tr: "Turkish", fa: "Persian", ur: "Urdu", hi: "Hindi",
+};
 
 /* ---------- Converse request shape (the parts this app uses) ---------- */
 
@@ -165,7 +170,7 @@ export function cleanDescription(text: string): string {
  */
 export function buildDescribeRequest(text: string, locale: Locale, problems: string[] = []): DescribeRequest {
   const lines = [
-    `The person uses the app in ${locale === "ar" ? "Arabic" : "English"}. Here is their description of the house:`,
+    `The person uses the app in ${ENGLISH_NAME[locale]}. Here is their description of the house:`,
     OPEN_MARK,
     cleanDescription(text),
     CLOSE_MARK,
@@ -202,7 +207,7 @@ export function parseDescribeBody(
     return { ok: false, error: "The request must be a JSON object." };
   }
   const { text, locale } = body as Record<string, unknown>;
-  if (locale !== "en" && locale !== "ar") return { ok: false, error: 'The language must be "en" or "ar".' };
+  if (!isLocale(locale)) return { ok: false, error: `The language must be one of ${LOCALES.map((l) => `"${l.code}"`).join(", ")}.` };
   if (typeof text !== "string") return { ok: false, error: "The description must be text." };
   const length = [...text.trim()].length;
   if (length < 1) return { ok: false, error: "The description is empty." };
