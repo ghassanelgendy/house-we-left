@@ -1,13 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Noto_Naskh_Arabic, Noto_Sans_Arabic, Noto_Sans_Devanagari, PT_Sans, Source_Code_Pro } from "next/font/google";
-import { cookies, headers } from "next/headers";
 import { Splash } from "@/components/splash/Splash";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
-import { LOCALE_COOKIE, dirOf, ensureLocale } from "@/lib/i18n";
-import type { Locale } from "@/lib/plan/types";
 import "./globals.css";
-import { isLocale, localeFromAcceptLanguage } from "@/lib/i18n/locales";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -80,12 +76,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#111715" };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
-  const locale: Locale = isLocale(stored)
-    ? stored
-    : localeFromAcceptLanguage((await headers()).get("accept-language"));
-  const initialTranslations = await ensureLocale(locale);
+/** Runs before first paint so RTL/lang are right without forcing every route to SSR dynamically. */
+const LOCALE_BOOT = `(()=>{try{var c=document.cookie.match(/(?:^|; )hwl_locale=([^;]+)/);var l=c?decodeURIComponent(c[1]):"";var ok={en:1,ar:1,es:1,fr:1,tr:1,fa:1,ur:1,hi:1};if(!ok[l]){var langs=navigator.languages||[navigator.language||""];for(var i=0;i<langs.length;i++){var b=String(langs[i]).toLowerCase().split("-")[0];if(ok[b]){l=b;break;}}}if(!ok[l])l="en";document.documentElement.lang=l;document.documentElement.dir=(l==="ar"||l==="fa"||l==="ur")?"rtl":"ltr";}catch{}})();`;
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const fontClasses = [
     cormorant.variable,
     ptSans.variable,
@@ -95,10 +89,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     devanagari.variable,
   ].join(" ");
   return (
-    <html lang={locale} dir={dirOf(locale)} className={fontClasses}>
+    <html lang="en" dir="ltr" className={fontClasses} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOT }} />
+      </head>
       <body>
         <Splash />
-        <LocaleProvider initial={locale} initialTranslations={initialTranslations}>{children}</LocaleProvider>
+        <LocaleProvider initial="en">{children}</LocaleProvider>
       </body>
     </html>
   );

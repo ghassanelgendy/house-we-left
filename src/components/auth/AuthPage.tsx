@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
@@ -41,10 +41,13 @@ function messageKey(error: AuthErrorLike): string {
 }
 
 /** Sign in or make an account with email and password. */
-export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode; next?: string }) {
+export function AuthPage({ initialMode, next: nextProp }: { initialMode?: Mode; next?: string }) {
   const t = useT();
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>(initialMode);
+  const searchParams = useSearchParams();
+  const resolvedMode: Mode = initialMode ?? (searchParams.get("mode") === "sign-up" ? "sign-up" : "sign-in");
+  const next = nextProp ?? searchParams.get("next") ?? undefined;
+  const [mode, setMode] = useState<Mode>(resolvedMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
