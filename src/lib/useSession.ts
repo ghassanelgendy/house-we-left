@@ -20,17 +20,42 @@ export interface SessionState {
   refresh: () => void;
 }
 
+const CACHE_TTL_MS = 30_000;
+let cached: { status: "signed-in" | "signed-out"; user: SessionUser | null; at: number } | null = null;
+
+function freshCache() {
+  if (typeof window === "undefined" || !cached) return null;
+  if (Date.now() - cached.at > CACHE_TTL_MS) {
+    cached = null;
+    return null;
+  }
+  return cached;
+}
+
+/** Seeds the client session cache right after sign-in or sign-out so the next screen skips a redundant auth round-trip. */
+export function primeSession(user: SessionUser | null): void {
+  if (typeof window === "undefined") return;
+  cached = { status: user ? "signed-in" : "signed-out", user, at: Date.now() };
+}
+
 /**
  * Who is signed in, from the backend client. "unavailable" means the app was
  * built without a backend, or the backend could not be reached (status 0).
  */
 export function useSession(): SessionState {
-  const [status, setStatus] = useState<SessionStatus>("loading");
-  const [user, setUser] = useState<SessionUser | null>(null);
+  const initial = freshCache();
+  const [status, setStatus] = useState<SessionStatus>(initial ? initial.status : "loading");
+  const [user, setUser] = useState<SessionUser | null>(initial ? initial.user : null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
+    const hit = attempt === 0 ? freshCache() : null;
+    if (hit) {
+      return () => {
+        live = false;
+      };
+    }
     const client = backend();
     if (!client) {
       queueMicrotask(() => {
@@ -49,8 +74,10 @@ export function useSession(): SessionState {
           return;
         }
         const u = data?.session?.user;
-        setUser(u ? { id: u.id, email: u.email ?? null, name: u.name ?? null } : null);
-        setStatus(u ? "signed-in" : "signed-out");
+        const nextUser = u ? { id: u.id, email: u.email ?? null, name: u.name ?? null } : null;
+        primeSession(nextUser);
+        setUser(nextUser);
+        setStatus(nextUser ? "signed-in" : "signed-out");
       },
       () => {
         if (live) setStatus("unavailable");
@@ -64,11 +91,13 @@ export function useSession(): SessionState {
   const signOut = useCallback(async () => {
     const client = backend();
     if (client) await client.auth.signOut().catch(() => undefined);
+    primeSession(null);
     setUser(null);
     setStatus("signed-out");
   }, []);
 
   const refresh = useCallback(() => {
+    cached = null;
     setStatus("loading");
     setAttempt((n) => n + 1);
   }, []);

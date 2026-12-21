@@ -4,12 +4,14 @@ import Link from "next/link";
 import { ServerLanguageSwitch } from "@/components/keep/ServerLanguageSwitch";
 import styles from "@/components/keep/pages.module.css";
 import { APP_NAME } from "@/lib/brand";
-import { LOCALE_COOKIE, translate } from "@/lib/i18n";
+import { LOCALE_COOKIE, ensureLocale, translate } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
 import { localeOf } from "@/lib/i18n/locales";
 
 async function readLocale(): Promise<Locale> {
-  return localeOf((await cookies()).get(LOCALE_COOKIE)?.value);
+  const locale = localeOf((await cookies()).get(LOCALE_COOKIE)?.value);
+  await ensureLocale(locale);
+  return locale;
 }
 
 export async function generateMetadata(): Promise<Metadata> {

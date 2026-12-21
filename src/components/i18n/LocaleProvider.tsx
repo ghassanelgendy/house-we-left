@@ -2,13 +2,23 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Locale } from "@/lib/plan/types";
-import { LOCALE_COOKIE, dirOf, translate } from "@/lib/i18n";
+import { LOCALE_COOKIE, dirOf, ensureLocale, registerLocale, translate } from "@/lib/i18n";
+import type { Translations } from "@/lib/i18n/translations/types";
 import { LOCALES, localeOf } from "@/lib/i18n/locales";
 
 type Ctx = { locale: Locale; setLocale: (l: Locale) => void };
 const LocaleContext = createContext<Ctx>({ locale: "en", setLocale: () => {} });
 
-export function LocaleProvider({ initial, children }: { initial: Locale; children: React.ReactNode }) {
+export function LocaleProvider({
+  initial,
+  initialTranslations,
+  children,
+}: {
+  initial: Locale;
+  initialTranslations?: Translations;
+  children: React.ReactNode;
+}) {
+  if (initialTranslations) registerLocale(initial, initialTranslations);
   const [locale, setLocaleState] = useState<Locale>(initial);
 
   useEffect(() => {
@@ -18,7 +28,11 @@ export function LocaleProvider({ initial, children }: { initial: Locale; childre
 
   const setLocale = useCallback((next: Locale) => {
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-    setLocaleState(next);
+    if (next === "en" || next === "ar") {
+      setLocaleState(next);
+      return;
+    }
+    void ensureLocale(next).then(() => setLocaleState(next));
   }, []);
 
   const value = useMemo(() => ({ locale, setLocale }), [locale, setLocale]);

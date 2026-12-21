@@ -83,10 +83,10 @@ export function LandingPage({ locale }: { locale: Locale }) {
             </span>
           </Link>
           <div className={styles.mastheadActions}>
-            <Link className={`action-ghost ${styles.mastheadBtn}`} href="/join">
+            <Link className={`action-ghost ${styles.mastheadBtn}`} href="/join" prefetch={true}>
               {t("footJoinCode")}
             </Link>
-            <Link className={`action ${styles.mastheadBtn}`} href="/sign-in">
+            <Link className={`action ${styles.mastheadBtn}`} href="/sign-in" prefetch={true}>
               {t("ctaLogin")}
             </Link>
             <LanguageSwitch />
@@ -119,18 +119,18 @@ export function LandingPage({ locale }: { locale: Locale }) {
               {t("lead")}
             </p>
             <div className={`${styles.heroCtas} ${styles.load}`} data-hero-load style={order(4)}>
-              <Link className={`action ${styles.ctaPrimary}`} href="/build">
+              <Link className={`action ${styles.ctaPrimary}`} href="/build" prefetch={true}>
                 {t("ctaCreate")}
               </Link>
-              <Link className={`action-secondary ${styles.ctaSecondary}`} href="/join">
+              <Link className={`action-secondary ${styles.ctaSecondary}`} href="/join" prefetch={true}>
                 {t("ctaJoin")}
               </Link>
-              <Link className={`action-ghost ${styles.ctaLogin}`} href="/sign-in">
+              <Link className={`action-ghost ${styles.ctaLogin}`} href="/sign-in" prefetch={true}>
                 {t("ctaLogin")}
               </Link>
             </div>
             <p className={`${styles.demoRow} ${styles.load}`} data-hero-load style={order(5)}>
-              <Link className={styles.demoLink} href="/demo">
+              <Link className={styles.demoLink} href="/demo" prefetch={true}>
                 {t("action")} →
               </Link>
             </p>

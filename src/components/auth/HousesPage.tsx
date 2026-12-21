@@ -46,16 +46,18 @@ export function HousesPage() {
   useEffect(() => {
     if (session.status !== "signed-in") return;
     let live = true;
-    (async () => {
-      try {
-        const houses = await getStore("cloud").listHouses();
+    const cloudPromise = getStore("cloud")
+      .listHouses()
+      .then((houses) => {
         if (live) setCloud({ status: "ready", houses });
-      } catch {
+      })
+      .catch(() => {
         if (live) setCloud({ status: "error" });
-      }
-      const mine = await localHouses();
+      });
+    const localPromise = localHouses().then((mine) => {
       if (live) setLocal(mine);
-    })();
+    });
+    void Promise.all([cloudPromise, localPromise]);
     return () => {
       live = false;
     };

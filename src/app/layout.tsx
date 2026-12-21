@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { Splash } from "@/components/splash/Splash";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
-import { LOCALE_COOKIE, dirOf } from "@/lib/i18n";
+import { LOCALE_COOKIE, dirOf, ensureLocale } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
 import "./globals.css";
 import { isLocale, localeFromAcceptLanguage } from "@/lib/i18n/locales";
@@ -26,21 +26,25 @@ const sourceCode = Source_Code_Pro({
   weight: ["400", "500", "600"],
 });
 // Arabic: Noto Naskh for headings (a book hand that sits beside Cormorant), Noto Sans for reading text.
+// Script-specific faces load on demand via unicode-range so they do not compete with initial JS chunks.
 const arabic = Noto_Sans_Arabic({
   variable: "--font-arabic",
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
+  preload: false,
 });
 // Hindi: Devanagari letters; the Latin faces have none.
 const devanagari = Noto_Sans_Devanagari({
   variable: "--font-devanagari",
   subsets: ["devanagari"],
   weight: ["400", "500", "600", "700"],
+  preload: false,
 });
 const arabicDisplay = Noto_Naskh_Arabic({
   variable: "--font-arabic-display",
   subsets: ["arabic"],
   weight: ["500", "600", "700"],
+  preload: false,
 });
 
 const SITE_URL = "https://house-we-left.amplify.app";
@@ -81,6 +85,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const locale: Locale = isLocale(stored)
     ? stored
     : localeFromAcceptLanguage((await headers()).get("accept-language"));
+  const initialTranslations = await ensureLocale(locale);
   const fontClasses = [
     cormorant.variable,
     ptSans.variable,
@@ -93,7 +98,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={locale} dir={dirOf(locale)} className={fontClasses}>
       <body>
         <Splash />
-        <LocaleProvider initial={locale}>{children}</LocaleProvider>
+        <LocaleProvider initial={locale} initialTranslations={initialTranslations}>{children}</LocaleProvider>
       </body>
     </html>
   );

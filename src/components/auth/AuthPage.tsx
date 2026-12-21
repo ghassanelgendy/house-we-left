@@ -8,6 +8,7 @@ import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
 import { backend, backendConfigured } from "@/lib/backend";
 import { safeNext } from "@/lib/safeNext";
 import { useHydrated } from "@/lib/useHydrated";
+import { primeSession } from "@/lib/useSession";
 import { AuthFrame } from "./AuthFrame";
 import styles from "./auth.module.css";
 
@@ -93,11 +94,13 @@ export function AuthPage({ initialMode = "sign-in", next }: { initialMode?: Mode
         setMode("sign-in");
         return;
       }
+      // Seed the client session cache so /houses starts loading houses immediately without another getSession() hop.
+      const u = result.data?.session?.user;
+      if (u) primeSession({ id: u.id, email: u.email ?? null, name: u.name ?? null });
       // Only paths on this site are followed after sign-in.
       // The houses page saves this browser's houses to the account, so the build screen hands over to it.
       const target = safeNext(next, window.location.origin);
       router.push(target === "/build" ? "/houses" : target);
-      router.refresh();
     } catch {
       setError(t("account.errGeneric"));
     } finally {

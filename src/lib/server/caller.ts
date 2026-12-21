@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
+import { cookies } from "next/headers";
 import type { Admin } from "./admin.ts";
 import { backendEnv } from "./admin.ts";
 import type { Caller } from "./authorise.ts";
@@ -25,22 +26,43 @@ export function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
-/** The signed-in user's id, from the session cookie; null when signed out or unreachable. */
+/**
+ * The signed-in user's id, from the session cookie; null when signed out or
+ * unreachable. Also writes back any session cookie the auth backend extends,
+ * so routes do one auth round-trip instead of needing a separate proxy hop.
+ */
 async function signedInUser(request: Request): Promise<string | null> {
   const env = backendEnv();
   if (!env) return null;
-  const cookies = request.headers.get("cookie");
-  if (!cookies) return null;
+  const cookieHeader = request.headers.get("cookie");
+  if (!cookieHeader || !/session/.test(cookieHeader)) return null;
+  let jar: Awaited<ReturnType<typeof cookies>> | null = null;
+  try {
+    jar = await cookies();
+  } catch {
+    // Outside a Next.js request context.
+  }
   try {
     const auth = createServerAuth({
       baseUrl: `${env.url}/auth`,
       publishableKey: env.publishableKey,
-      cookies,
+      cookies: cookieHeader,
       // A slow auth service must not hold the request until the platform's limit.
       fetch: timedFetch(BACKEND_TIMEOUT_MS),
+      setCookies: jar
+        ? (list) => {
+            for (const c of list) {
+              try {
+                jar.set(c.name, c.value, c.options);
+              } catch {
+                // Read-only context: ignore.
+              }
+            }
+          }
+        : undefined,
     });
-    const { data } = await auth.getUser();
-    return data.user?.id ?? null;
+    const { data } = await auth.getSession();
+    return data.session?.user?.id ?? null;
   } catch {
     return null;
   }

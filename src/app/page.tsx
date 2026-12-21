@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { LandingPage } from "@/components/landing/LandingPage";
-import { LOCALE_COOKIE } from "@/lib/i18n";
+import { LOCALE_COOKIE, ensureLocale } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
 import { localeOf } from "@/lib/i18n/locales";
 
@@ -8,5 +8,6 @@ import { localeOf } from "@/lib/i18n/locales";
 export default async function Home() {
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
   const locale: Locale = localeOf(stored);
+  await ensureLocale(locale);
   return <LandingPage locale={locale} />;
 }
