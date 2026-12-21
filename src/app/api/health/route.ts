@@ -4,9 +4,10 @@ import { bucketReachable, mediaStorage } from "@/lib/server/media";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 15;
 
 /** The health check answers within this long, or says the backend did not answer. */
-const HEALTH_TIMEOUT_MS = 3000;
+const HEALTH_TIMEOUT_MS = 7000;
 
 /**
  * One real database query. An outside monitor calls this daily so the free

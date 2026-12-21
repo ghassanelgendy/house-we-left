@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LOCALES, dirOf, intlTag, isLocale, isRtl, listSeparator, localeName, localeOf } from "./locales.ts";
+import { LOCALES, dirOf, intlTag, isLocale, isRtl, listSeparator, localeFromAcceptLanguage, localeName, localeOf } from "./locales.ts";
 import { translate } from "./index.ts";
 import { readFileSync, readdirSync } from "node:fs";
 
@@ -39,4 +39,16 @@ test("the database check accepts exactly the languages in the registry", () => {
   const sql = readFileSync(new URL(latest, dir), "utf8");
   const listed = [...sql.matchAll(/'([a-z]{2})'/g)].map((m) => m[1]).sort();
   assert.deepEqual(listed, LOCALES.map((l) => l.code).sort());
+});
+
+test("Accept-Language picks the highest-priority supported language and falls back to English", () => {
+  assert.equal(localeFromAcceptLanguage("ar-EG,ar;q=0.9,en;q=0.8"), "ar");
+  assert.equal(localeFromAcceptLanguage("de-DE,de;q=0.9,fr-CA;q=0.8,en;q=0.7"), "fr");
+  assert.equal(localeFromAcceptLanguage("tr;q=0.5,fa-IR;q=0.9"), "fa");
+  assert.equal(localeFromAcceptLanguage("ur-PK,en;q=0.5"), "ur");
+  assert.equal(localeFromAcceptLanguage("hi-IN"), "hi");
+  assert.equal(localeFromAcceptLanguage("ja,ko;q=0.9"), "en");
+  assert.equal(localeFromAcceptLanguage("es;q=0,fr;q=0.5"), "fr");
+  assert.equal(localeFromAcceptLanguage(null), "en");
+  assert.equal(localeFromAcceptLanguage(""), "en");
 });

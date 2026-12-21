@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Noto_Naskh_Arabic, Noto_Sans_Arabic, Noto_Sans_Devanagari, PT_Sans, Source_Code_Pro } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Splash } from "@/components/splash/Splash";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
 import { LOCALE_COOKIE, dirOf } from "@/lib/i18n";
 import type { Locale } from "@/lib/plan/types";
 import "./globals.css";
-import { localeOf } from "@/lib/i18n/locales";
+import { isLocale, localeFromAcceptLanguage } from "@/lib/i18n/locales";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -43,17 +43,44 @@ const arabicDisplay = Noto_Naskh_Arabic({
   weight: ["500", "600", "700"],
 });
 
+const SITE_URL = "https://house-we-left.amplify.app";
+const DESCRIPTION =
+  "A family rebuilds a home that no longer exists: one floor plan, each relative's version kept as a layer, and voice notes that play as you walk through the rooms.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: `${APP_NAME}: ${TAGLINE}`,
-  description:
-    "A family rebuilds a home that no longer exists: one floor plan, each relative's version kept as a layer, and voice notes that play as you walk through the rooms.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: APP_NAME,
+    title: `${APP_NAME}: ${TAGLINE}`,
+    description: DESCRIPTION,
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "The House We Left: Teta Aida's floor plan beside the headline 'The house is gone. Walk through it.'",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME}: ${TAGLINE}`,
+    description: DESCRIPTION,
+    images: ["/og-image.jpg"],
+  },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#111715" };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const stored = (await cookies()).get(LOCALE_COOKIE)?.value;
-  const locale: Locale = localeOf(stored);
+  const locale: Locale = isLocale(stored)
+    ? stored
+    : localeFromAcceptLanguage((await headers()).get("accept-language"));
   const fontClasses = [
     cormorant.variable,
     ptSans.variable,

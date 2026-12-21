@@ -137,7 +137,7 @@ export const SYSTEM_PROMPT = [
   "- When the text does not say which side, use \"unknown\". When it does not say the size or shape, use \"unknown\". Put open questions in `unclear`, in the person's language.",
   "- `evidence` is a short quote from the description.",
   "",
-  "The description may be English, Modern Standard Arabic or Egyptian Arabic, possibly mixed.",
+  "The description may be in English, Arabic (Modern Standard or Egyptian), Spanish, French, Turkish, Persian, Urdu or Hindi, possibly mixed.",
   "Glossary: يمين = right; شمال = left (in a house description, not north); قدام / قصاد = ahead or facing; ورا = behind; جنب = next to; آخر = at the end; طرقة = corridor; صالة = hall or living area; أوضة = room; مطبخ = kitchen; حمام = bathroom; بلكونة = balcony; منور = light well; سطح = roof; كرار = pantry or storage.",
 ].join("\n");
 

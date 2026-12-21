@@ -1,7 +1,7 @@
 # Article draft: The House We Left
 
-For AWS Builder Center. Draft written 2026-12-11, updated 2026-12-15 to match the live app:
-Bedrock verified, live and repo links filled in. Everything in square brackets is a
+For AWS Builder Center. Draft written 2026-12-11, updated 2026-12-21 to match the live app:
+Bedrock verified and live in production, 8 languages with LTR/RTL, family chat with read receipts, live and repo links filled in. Everything in square brackets is a
 placeholder the owner must fill or confirm before publishing. Delete this
 header block and two of the three titles before publishing.
 
@@ -68,11 +68,15 @@ the front door, what is next to it. An editor then lets you drag, resize,
 rename and undo, by touch or keyboard. The house stays in your browser, with
 no account.
 
-**Share.** To bring relatives in, you sign in and open the Share tab: an
+**Share & chat.** To bring relatives in, you sign in and open the Share tab: an
 invite link with a QR code, a switch to turn a link off, and a way to remove
 a relative. A relative types their name, with no account, and taps "Start my
-version". The live app is at https://house-we-left.amplify.app and the
-example house needs no account.
+version". Relatives can also adopt a room (and its furniture) from another
+person's version and talk inside a house-wide chat with unread badges and
+"Seen by" read receipts. The app speaks eight languages (English, Arabic,
+Spanish, French, Turkish, Persian, Urdu, and Hindi), with automatic browser
+language detection and full right-to-left support. The live app is at
+https://house-we-left.amplify.app and the example house needs no account.
 
 **Keep.** Print gives one A4 page: the plan, the rooms, who remembered what,
 and a QR code to an invite link. "Download everything" builds a ZIP in the
@@ -111,7 +115,8 @@ with automatic tool choice and extracts the room graph cleanly. The example
 house replays a recorded Nova Lite response for Teta Aida's Arabic
 description, so the demo makes no model call and costs nothing to run.
 
-Also: 388 unit tests (15 Dec), and a browser test of 16 journeys at phone
+Also: 439 unit tests (21 Dec, including full translation key and placeholder
+parity across all eight languages), and a browser test of 16 journeys at phone
 and desktop sizes (11 Dec).
 
 ## How I used the AWS Amplify skill

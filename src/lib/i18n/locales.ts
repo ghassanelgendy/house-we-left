@@ -27,6 +27,31 @@ export function localeOf(value: unknown): Locale {
   return isLocale(value) ? value : DEFAULT_LOCALE;
 }
 
+/**
+ * Picks the highest-priority supported language from an HTTP `Accept-Language`
+ * header (e.g. `"fr-CA,fr;q=0.9,en;q=0.8"` → `"fr"`). Falls back to English.
+ */
+export function localeFromAcceptLanguage(header: string | null | undefined): Locale {
+  if (!header) return DEFAULT_LOCALE;
+  const ranked = header
+    .split(",")
+    .map((part, index) => {
+      const [rawTag, ...params] = part.trim().split(";");
+      const tag = rawTag?.trim().toLowerCase() ?? "";
+      const qParam = params.find((p) => p.trim().toLowerCase().startsWith("q="));
+      const q = qParam ? Number.parseFloat(qParam.trim().slice(2)) : 1;
+      return { tag, q: Number.isFinite(q) ? q : 0, index };
+    })
+    .filter((item) => item.tag.length > 0 && item.q > 0)
+    .sort((a, b) => b.q - a.q || a.index - b.index);
+
+  for (const { tag } of ranked) {
+    const primary = tag.split("-")[0];
+    if (isLocale(primary)) return primary;
+  }
+  return DEFAULT_LOCALE;
+}
+
 function entry(locale: Locale) {
   return LOCALES.find((l) => l.code === locale) ?? LOCALES[0];
 }
