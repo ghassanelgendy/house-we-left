@@ -68,6 +68,13 @@ family of five relatives. No real family's data is in this repo.
 
 ## Architecture on AWS
 
+![AWS architecture: users reach Amazon CloudFront and AWS WAF, then AWS Amplify Hosting running Next.js in eu-north-1, which uses Amplify Auth, Amplify Postgres, Amazon S3 and Amazon Bedrock; a developer deploys with the AWS CLI to preview and then production](docs/images/aws-architecture.svg)
+
+The tiles use AWS category colours and service names; the glyphs are drawn for
+this repo, not the official AWS Architecture Icons.
+
+Inside the app, in more detail:
+
 ![Architecture: the browser reaches CloudFront and the Next.js app on Amplify Gen 3, whose route handlers call Amplify Auth, Postgres with row level security, S3 and Bedrock](docs/images/architecture.svg)
 
 Every screen reads a house through one interface (`HouseStore`) with three
