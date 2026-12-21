@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500" role="img" aria-label="Sequence: Sara's message shows at once, is stored, appears once as a pop-up for Omar, and Omar's reading turns into Seen by Omar for Sara.">
+<style>
+svg{font-family:Helvetica,Arial,sans-serif;font-size:12px}
+.bg{fill:#f4f2ec}
+.box{fill:#fffdf8;stroke:#1d2523;stroke-width:1.5}
+.aws{fill:#fbe8d4;stroke:#c25b0a;stroke-width:1.75}
+.tea{fill:#d9eeea;stroke:#0f6b62;stroke-width:1.75}
+.region{fill:none;stroke:#c25b0a;stroke-width:1.5;stroke-dasharray:7 5}
+.t{fill:#1d2523}.tm{fill:#5d6865}.tb{font-weight:600}
+.mono{font-family:Menlo,Consolas,monospace;font-size:11px}
+.h{font-weight:600;font-size:13px}
+.flow{stroke:#1d2523;stroke-width:1.5;fill:none}
+.dash{stroke-dasharray:5 4}
+.life{stroke:#5d6865;stroke-width:1;stroke-dasharray:3 5}
+.num{fill:#c25b0a}.numt{fill:#fffdf8;font-weight:600;font-size:11px}
+</style>
+<rect class="bg" width="1000" height="500"/>
+
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d2523"/></marker>
+    </defs>
+    <g>
+      <rect class="tea" x="40" y="14" width="160" height="40" rx="4"/><text class="tb t" x="120" y="38" text-anchor="middle">Sara's browser</text>
+      <rect class="aws" x="300" y="14" width="160" height="40" rx="4"/><text class="tb t" x="380" y="38" text-anchor="middle">/api/…/chat</text>
+      <rect class="aws" x="560" y="14" width="160" height="40" rx="4"/><text class="tb t" x="640" y="38" text-anchor="middle">Postgres</text>
+      <rect class="tea" x="800" y="14" width="160" height="40" rx="4"/><text class="tb t" x="880" y="38" text-anchor="middle">Omar's browser</text>
+    </g>
+    <path class="life" d="M120 54V490M380 54V490M640 54V490M880 54V490"/>
+
+    <path class="flow" marker-end="url(#a)" d="M120 100H378"/><text class="mono t" x="130" y="92">POST {id, text}</text>
+    <circle class="num" cx="104" cy="100" r="9"/><text class="numt" x="104" y="104" text-anchor="middle">1</text>
+    <text class="tm" x="130" y="120">line shows at once, "Sending…"</text>
+
+    <path class="flow" marker-end="url(#a)" d="M380 160H638"/><text class="mono t" x="392" y="152">insert room_messages</text>
+    <circle class="num" cx="364" cy="160" r="9"/><text class="numt" x="364" y="164" text-anchor="middle">2</text>
+    <path class="flow dash" marker-end="url(#a)" d="M378 188H122"/><text class="tm" x="140" y="182">saved: "Sending…" disappears</text>
+
+    <path class="flow" marker-end="url(#a)" d="M880 240H382"/><text class="mono t" x="520" y="232">GET ?after=cursor · every 3 to 6 s</text>
+    <circle class="num" cx="864" cy="240" r="9"/><text class="numt" x="864" y="244" text-anchor="middle">3</text>
+    <path class="flow dash" marker-end="url(#a)" d="M382 268H878"/><text class="tm" x="560" y="262">new line, not yet read</text>
+    <text class="tm" x="640" y="288">one pop-up, once per id</text>
+
+    <path class="flow" marker-end="url(#a)" d="M880 330H382"/><text class="mono t" x="500" y="322">POST chat/seen · window opened</text>
+    <circle class="num" cx="864" cy="330" r="9"/><text class="numt" x="864" y="334" text-anchor="middle">4</text>
+    <path class="flow" marker-end="url(#a)" d="M380 370H638"/><text class="mono t" x="392" y="362">upsert chat_reads</text>
+
+    <path class="flow" marker-end="url(#a)" d="M120 420H378"/><text class="mono t" x="130" y="412">GET chat/seen</text>
+    <circle class="num" cx="104" cy="420" r="9"/><text class="numt" x="104" y="424" text-anchor="middle">5</text>
+    <path class="flow dash" marker-end="url(#a)" d="M378 450H122"/><text class="tm" x="140" y="444">Omar read it after you wrote it</text>
+    <text class="tb t" x="140" y="472">"Seen by Omar"</text>
+  </svg>
