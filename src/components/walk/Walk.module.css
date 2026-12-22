@@ -2,11 +2,9 @@
 
 .controls { display: grid; gap: 6px; inline-size: 100%; }
 .progress {
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
   color: var(--paper-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 .absent {
   font-family: var(--font-display);
@@ -70,12 +68,10 @@
   box-shadow: var(--shadow-ink);
 }
 .quickAddLabel {
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
   color: var(--paper-muted);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 .quickAdd { display: flex; flex-wrap: wrap; gap: 8px; }
 .quickBtn { min-height: 42px; padding: 0 14px; font-size: var(--step-small); background: var(--paper-card); }

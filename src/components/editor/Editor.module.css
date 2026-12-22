@@ -57,7 +57,7 @@
 /* The column's gap already spaces the header from the tools; its own bottom margin would double it. */
 .head > header { margin-block-end: 0; }
 .tools { display: grid; gap: 14px; }
-.status { min-block-size: 1.5em; font-family: var(--font-mono); font-size: var(--step-mono); color: var(--fern); font-weight: 600; }
+.status { min-block-size: 1.5em; font-family: var(--font-body); font-size: var(--step-small); color: var(--fern); font-weight: 600; }
 .help { color: var(--paper-muted); font-size: var(--step-small); }
 
 /* On a phone the tools come first, right under the plan, where thumbs reach them. */

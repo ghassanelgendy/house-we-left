@@ -1,25 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Noto_Naskh_Arabic, Noto_Sans_Arabic, Noto_Sans_Devanagari, PT_Sans, Source_Code_Pro } from "next/font/google";
+import { Cormorant_Garamond, Noto_Naskh_Arabic, Noto_Sans_Arabic, Noto_Sans_Devanagari, PT_Sans } from "next/font/google";
 import { Splash } from "@/components/splash/Splash";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
+import { LOCALE_COOKIE } from "@/lib/i18n";
+import { LOCALES } from "@/lib/i18n/locales";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
-  subsets: ["latin", "latin-ext"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
+  subsets: ["latin"],
+  weight: ["600"],
 });
 const ptSans = PT_Sans({
   variable: "--font-pt-sans",
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   weight: ["400", "700"],
-});
-const sourceCode = Source_Code_Pro({
-  variable: "--font-source-code",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600"],
 });
 // Arabic: Noto Naskh for headings (a book hand that sits beside Cormorant), Noto Sans for reading text.
 // Script-specific faces load on demand via unicode-range so they do not compete with initial JS chunks.
@@ -76,14 +72,17 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#111715" };
 
-/** Runs before first paint so RTL/lang are right without forcing every route to SSR dynamically. */
-const LOCALE_BOOT = `(()=>{try{var c=document.cookie.match(/(?:^|; )hwl_locale=([^;]+)/);var l=c?decodeURIComponent(c[1]):"";var ok={en:1,ar:1,es:1,fr:1,tr:1,fa:1,ur:1,hi:1};if(!ok[l]){var langs=navigator.languages||[navigator.language||""];for(var i=0;i<langs.length;i++){var b=String(langs[i]).toLowerCase().split("-")[0];if(ok[b]){l=b;break;}}}if(!ok[l])l="en";document.documentElement.lang=l;document.documentElement.dir=(l==="ar"||l==="fa"||l==="ur")?"rtl":"ltr";}catch{}})();`;
+/**
+ * Runs before first paint. Picks the language (the address, then the saved
+ * choice, then the browser's list), sends a non-English visitor from "/" to
+ * their own prerendered front page, and lets the opening drawing play once per visit.
+ */
+const BOOT = `(()=>{var d=document.documentElement;try{var ok=${JSON.stringify(Object.fromEntries(LOCALES.map((l) => [l.code, l.dir])))};var k="${LOCALE_COOKIE}";var p=location.pathname.slice(1);var l="";if(ok[p]&&p!=="en"){l=p;document.cookie=k+"="+l+"; path=/; max-age=31536000; samesite=lax";}else{var c=document.cookie.match(new RegExp("(?:^|; )"+k+"=([^;]+)"));l=c?decodeURIComponent(c[1]):"";if(!ok[l]){l="en";var n=navigator.languages||[navigator.language||""];for(var i=0;i<n.length;i++){var b=String(n[i]).toLowerCase().split("-")[0];if(ok[b]){l=b;break;}}}if(p===""&&l!=="en"){d.style.visibility="hidden";location.replace("/"+l+location.search+location.hash);}}d.lang=l;d.dir=ok[l];}catch(e){}try{if(sessionStorage.getItem("hwl_seen"))d.setAttribute("data-seen","");sessionStorage.setItem("hwl_seen","1");}catch(e){}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const fontClasses = [
     cormorant.variable,
     ptSans.variable,
-    sourceCode.variable,
     arabic.variable,
     arabicDisplay.variable,
     devanagari.variable,
@@ -91,7 +90,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" dir="ltr" className={fontClasses} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       <body>
         <Splash />

@@ -219,7 +219,8 @@ interface Label { lines: string[]; size: number; rtl: boolean }
 /** Fits a room name inside its room: one line, else two, else smaller type. */
 function fitLabel(text: string, room: Room, base: number): Label {
   const rtl = ARABIC.test(text);
-  const per = rtl ? 0.46 : 0.5;
+  // Average glyph width over size for PT Sans and Noto Sans Arabic, with a little to spare.
+  const per = rtl ? 0.5 : 0.56;
   const room_w = room.w * S - 14;
   const widthOf = (line: string, size: number) => Math.max(line.length, 2) * size * per;
   let lines = [text];
@@ -234,10 +235,29 @@ function fitLabel(text: string, room: Room, base: number): Label {
     if (best) lines = best;
   }
   const widest = Math.max(...lines.map((l) => widthOf(l, base)));
-  const size = widest > room_w ? Math.max(base * 0.62, (base * room_w) / widest) : base;
+  const size = widest > room_w ? Math.max(base * 0.5, (base * room_w) / widest) : base;
   return { lines, size: n2(size), rtl };
 }
 
+
+const PIN_R = 5.5;
+
+/**
+ * Where a pin's dot is drawn. A dot that would sit on the room's name moves
+ * straight down (or up, when there is no room below) until it is clear of it.
+ */
+function pinSpot(pin: Pin, room: Room, label: Label): { cx: number; cy: number } {
+  const cx = (room.x + pin.u * room.w) * S;
+  const cy = (room.y + pin.v * room.h) * S;
+  const midX = (room.x + room.w / 2) * S;
+  const midY = (room.y + room.h / 2) * S;
+  const halfW = (Math.max(...label.lines.map((l) => l.length)) * label.size * 0.5) / 2 + PIN_R + 2;
+  const halfH = (label.lines.length * label.size * 1.1) / 2 + PIN_R + 2;
+  if (Math.abs(cx - midX) >= halfW || Math.abs(cy - midY) >= halfH) return { cx: n2(cx), cy: n2(cy) };
+  const below = midY + halfH;
+  const fits = below + PIN_R + WALL <= (room.y + room.h) * S;
+  return { cx: n2(cx), cy: n2(fits && (cy >= midY || room.h * S < halfH * 4) ? below : midY - halfH) };
+}
 
 interface ResizeDrag {
   pointerId: number;
@@ -457,9 +477,8 @@ export function PlanView({
           return (
             <circle
               key={pin.id}
-              cx={n2((room.x + pin.u * room.w) * S)}
-              cy={n2((room.y + pin.v * room.h) * S)}
-              r={5.5}
+              {...pinSpot(pin, room, fitLabel(nameOf(room), room, base))}
+              r={PIN_R}
               style={fade(pin.roomKey, pinColor ? { fill: pinColor(pin) } : undefined)}
             />
           );

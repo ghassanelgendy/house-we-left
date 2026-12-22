@@ -4,8 +4,8 @@ import { useState } from "react";
 import styles from "./Splash.module.css";
 
 /**
- * A house drawn line by line on the blueprint stage, shown for about a second
- * on a full page load. Pure CSS, so it plays before the page is interactive and
+ * A house drawn line by line on the blueprint stage, shown for about half a second
+ * on the first page load of a visit. Pure CSS, so it plays before the page is interactive and
  * leaves the DOM when the fade ends. It never takes clicks, and reduced motion skips it.
  */
 export function Splash() {

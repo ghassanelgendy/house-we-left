@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
@@ -119,7 +120,7 @@ export function AuthPage({ initialMode, next: nextProp }: { initialMode?: Mode; 
   return (
     <AuthFrame>
       <div className={styles.bar}>
-        <Link className="back-chip" href="/">{t("account.home")}</Link>
+        <HomeLink className="back-chip">{t("account.home")}</HomeLink>
         <LanguageSwitch />
       </div>
       {off ? (

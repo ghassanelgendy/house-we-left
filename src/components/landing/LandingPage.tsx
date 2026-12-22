@@ -4,6 +4,7 @@ import { LanguageSwitch } from "@/components/i18n/LocaleProvider";
 import { PlanView } from "@/components/plan/PlanView";
 import { bounds } from "@/lib/geometry/rect";
 import { translate } from "@/lib/i18n";
+import { homePath } from "@/lib/i18n/locales";
 import type { Locale, Room } from "@/lib/plan/types";
 import { landingData, roomName } from "./data";
 import { Motion } from "./Motion";
@@ -68,88 +69,50 @@ export function LandingPage({ locale }: { locale: Locale }) {
   return (
     <div className={styles.page} data-landing suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: FLAG }} />
-      <Motion />
+      <Motion pageLocale={locale} />
 
       <header className={styles.masthead}>
         <div className="tile-strip" aria-hidden="true" />
         <div className={styles.mastheadBar}>
-          <Link href="/" className={styles.brand}>
+          <Link href={homePath(locale)} className={styles.brand}>
             <BrandMark />
-            <span className={styles.brandText}>
-              <span className={styles.wordmark}>{t("wordmark")}</span>
-              <span className={styles.wordmarkSub}>
-                {t("archiveTag")}
-              </span>
-            </span>
+            <span className={styles.wordmark}>{t("wordmark")}</span>
           </Link>
           <div className={styles.mastheadActions}>
-            <Link className={`action-ghost ${styles.mastheadBtn}`} href="/join" prefetch={true}>
-              {t("footJoinCode")}
-            </Link>
-            <Link className={`action ${styles.mastheadBtn}`} href="/sign-in" prefetch={true}>
+            <Link className={`action-ghost ${styles.mastheadBtn}`} href="/sign-in">
               {t("ctaLogin")}
             </Link>
             <LanguageSwitch />
           </div>
         </div>
-        <div className={styles.scrollProgress} data-scroll-progress aria-hidden="true" />
+        <div className={styles.scrollProgress} aria-hidden="true" />
       </header>
 
       <main className={styles.main}>
         <section className={styles.hero} data-stage-state="0" aria-labelledby="title">
-          <span className={`${styles.corner} ${styles.cornerTL}`} aria-hidden="true" />
-          <span className={`${styles.corner} ${styles.cornerTR}`} aria-hidden="true" />
-          <span className={`${styles.corner} ${styles.cornerBL}`} aria-hidden="true" />
-          <span className={`${styles.corner} ${styles.cornerBR}`} aria-hidden="true" />
 
           <div className={styles.heroText}>
-            <div className={`stamp-badge ${styles.heroStamp} ${styles.load}`} data-hero-load style={order(0)}>
-              <span className={styles.stampDot} aria-hidden="true" />
-              <span>{t("fieldJournal")}</span>
-            </div>
             <h1 id="title" className={styles.h1}>
               <span className={styles.line}>
-                <span data-hero-line style={order(0)}>{t("h1a")}</span>
+                <span style={order(0)}>{t("h1a")}</span>
               </span>{" "}
               <span className={styles.line}>
-                <span data-hero-line style={order(1)}>{t("h1b")}</span>
+                <span style={order(1)}>{t("h1b")}</span>
               </span>
             </h1>
-            <p className={`${styles.lead} ${styles.load}`} data-hero-load style={order(3)}>
+            <p className={`${styles.lead} ${styles.load}`} style={order(3)}>
               {t("lead")}
             </p>
-            <div className={`${styles.heroCtas} ${styles.load}`} data-hero-load style={order(4)}>
-              <Link className={`action ${styles.ctaPrimary}`} href="/build" prefetch={true}>
+            <div className={`${styles.heroCtas} ${styles.load}`} style={order(4)}>
+              <Link className={`action ${styles.ctaPrimary}`} href="/demo">
+                {t("action")}
+              </Link>
+              <Link className={`action-secondary ${styles.ctaSecondary}`} href="/build">
                 {t("ctaCreate")}
               </Link>
-              <Link className={`action-secondary ${styles.ctaSecondary}`} href="/join" prefetch={true}>
-                {t("ctaJoin")}
-              </Link>
-              <Link className={`action-ghost ${styles.ctaLogin}`} href="/sign-in" prefetch={true}>
-                {t("ctaLogin")}
-              </Link>
             </div>
-            <p className={`${styles.demoRow} ${styles.load}`} data-hero-load style={order(5)}>
-              <Link className={styles.demoLink} href="/demo" prefetch={true}>
-                {t("action")} →
-              </Link>
-            </p>
           </div>
-          <div className={`${styles.heroFoot} ${styles.load}`} data-hero-load style={order(6)}>
-            <div className={styles.heroLegend} aria-hidden="true">
-              <span className={styles.legendChip}>
-                <i className={styles.swatchFern} />
-                {t("legendConsensus")}
-              </span>
-              <span className={styles.legendChip}>
-                <i className={styles.swatchTerracotta} />
-                {t("legendContested")}
-              </span>
-              <span className={styles.legendChip}>
-                <i className={styles.swatchAmber} />
-                {t("legendPin")}
-              </span>
-            </div>
+          <div className={`${styles.heroFoot} ${styles.load}`} style={order(6)}>
             <nav className={styles.heroNav} aria-label={t("navLabel")}>
               <a className={styles.link} href="#how">
                 {t("navHow")}
@@ -157,8 +120,8 @@ export function LandingPage({ locale }: { locale: Locale }) {
               <a className={styles.link} href="#keep">
                 {t("navKeep")}
               </a>
-              <Link className={styles.link} href="/demo">
-                {t("footDemo")}
+              <Link className={styles.link} href="/join">
+                {t("footJoinCode")}
               </Link>
             </nav>
           </div>
@@ -185,7 +148,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
                       <strong className={styles.figure}>{t("agreeFigure", { agree: kitchen.agree, total: kitchen.total })}</strong>{" "}
                       <span>{t("agreeRest")}</span>
                     </p>
-                    <div className={styles.kitchens} data-reveal data-reveal-plan style={order(1)}>
+                    <div className={styles.kitchens} data-reveal style={order(1)}>
                       <div className={styles.kitchenPlan} data-ui style={{ aspectRatio: aspect([...kitchen.plan.rooms, ...kitchen.ghosts.flatMap((g) => g.plan.rooms)]) }}>
                         <PlanView
                           plan={kitchen.plan}
@@ -217,11 +180,11 @@ export function LandingPage({ locale }: { locale: Locale }) {
           </ol>
         </section>
 
-        <section className={styles.show} data-stage-state="3" data-parallax-show aria-labelledby="show-title">
+        <section className={styles.show} data-stage-state="3" aria-labelledby="show-title">
           {/* First in reading order; the grid lays it across both halves. */}
           <h2 id="show-title" className={styles.showTitle}>
-            <span className={styles.showA} data-parallax-split="a">{t("showA")}</span>{" "}
-            <span className={styles.showB} data-parallax-split="b">{t("showB")}</span>
+            <span className={styles.showA}>{t("showA")}</span>{" "}
+            <span className={styles.showB}>{t("showB")}</span>
           </h2>
           <figure className={styles.said} aria-label={t("showInputLabel")}>
             <blockquote className={styles.saidAr} lang="ar" dir="rtl" data-reveal style={order(0)}>
@@ -253,7 +216,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
         </section>
 
         <section id="keep" className={styles.keep} data-stage-state="3" aria-labelledby="keep-title">
-          <div className={styles.sheet} data-parallax-sheet style={{ clipPath: zigzag(22, 9) }}>
+          <div className={styles.sheet} style={{ clipPath: zigzag(22, 9) }}>
             <h2 id="keep-title" className={styles.h2} data-reveal>
               {t("keepTitle")}
             </h2>
@@ -315,11 +278,11 @@ export function LandingPage({ locale }: { locale: Locale }) {
             </p>
             <p data-reveal style={order(1)}>
               <Link className="text-button" href="/build">
-                {t("closeBuild")}
+                {t("ctaCreate")}
               </Link>
             </p>
           </div>
-          <div className={styles.card} data-ui data-reveal data-reveal-card style={order(2)} aria-label={t("closeCardLabel")} role="group">
+          <div className={styles.card} data-ui data-reveal style={order(2)} aria-label={t("closeCardLabel")} role="group">
             <p className={styles.cardHead}>
               <strong>{t("closeCardTitle")}</strong>
               <span>{t("closeCardStep", { total: door.total })}</span>
@@ -361,7 +324,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
               {t("footDemo")}
             </Link>
             <Link className={styles.link} href="/build">
-              {t("footBuild")}
+              {t("ctaCreate")}
             </Link>
             <Link className={styles.link} href="/join">
               {t("footJoinCode")}

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { LanguageSwitch, useT } from "@/components/i18n/LocaleProvider";
@@ -75,7 +75,7 @@ export function CodeJoinPage() {
       <header className={styles.pageTop}>
         <div className="tile-strip" aria-hidden="true" />
         <div className={styles.bar}>
-          <Link className="back-chip" href="/">{t("account.home")}</Link>
+          <HomeLink className="back-chip">{t("account.home")}</HomeLink>
           <LanguageSwitch />
         </div>
       </header>

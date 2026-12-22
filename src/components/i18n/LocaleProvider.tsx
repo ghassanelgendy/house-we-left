@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/lib/plan/types";
 import { LOCALE_COOKIE, dirOf, ensureLocale, registerLocale, translate } from "@/lib/i18n";
 import type { Translations } from "@/lib/i18n/translations/types";
@@ -60,7 +60,14 @@ export function LocaleProvider({
     };
   }, [initial]);
 
+  // The boot script in layout.tsx has set both before the first paint. Setting them again from the
+  // prerendered "en" would turn a right-to-left page around and back, so only a change is written.
+  const mounted = useRef(false);
   useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
     document.documentElement.lang = locale;
     document.documentElement.dir = dirOf(locale);
   }, [locale]);

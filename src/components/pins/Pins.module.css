@@ -31,8 +31,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
   color: var(--paper-muted);
 }
 .chip { flex: none; inline-size: 14px; block-size: 14px; fill: var(--bg); }
@@ -58,7 +58,7 @@
 }
 
 .player { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; inline-size: 100%; }
-.time { font-family: var(--font-mono); font-size: var(--step-mono); color: var(--paper-muted); font-variant-numeric: tabular-nums; }
+.time { font-family: var(--font-body); font-size: var(--step-small); color: var(--paper-muted); font-variant-numeric: tabular-nums; }
 .track {
   flex: 1 0 100%;
   block-size: 6px;
@@ -188,7 +188,7 @@
 
 .recorder { display: grid; gap: 12px; justify-items: start; inline-size: 100%; }
 .recorder audio { display: none; }
-.timer { font-family: var(--font-mono); font-size: var(--step-lead); font-variant-numeric: tabular-nums; }
+.timer { font-family: var(--font-body); font-size: var(--step-lead); font-variant-numeric: tabular-nums; }
 .meter {
   display: block;
   inline-size: 100%;

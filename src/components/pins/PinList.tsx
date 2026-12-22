@@ -9,6 +9,7 @@ import { memberColor } from "@/lib/plan/colors";
 import type { House, Locale, Pin } from "@/lib/plan/types";
 import type { HouseStore } from "@/lib/store/types";
 import type { PinMediaMap } from "./usePinMedia";
+import { useReadAloud } from "./useReadAloud";
 import styles from "./Pins.module.css";
 
 export interface PinListProps {
@@ -35,6 +36,7 @@ export function PinList({
   const t = (key: string, vars?: Record<string, string | number>) => translate(locale, key, vars);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const aloud = useReadAloud();
   /** Memories deleted a moment ago: gone from the list at once, back if the server refuses. */
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const keepButton = useRef<HTMLButtonElement | null>(null);
@@ -166,6 +168,22 @@ export function PinList({
                   ) : null}
                 </div>
                 <p className={styles.voiceCardNote}>{t("walk.pending")}</p>
+                {aloud.available(text, locale) ? (
+                  <>
+                    <button
+                      type="button"
+                      className="action-secondary"
+                      onClick={() => {
+                        if (aloud.reading === pin.id) return aloud.stop();
+                        audio.pause();
+                        aloud.read(pin.id, text, locale);
+                      }}
+                    >
+                      {t(aloud.reading === pin.id ? "walk.readStop" : "walk.readAloud")}
+                    </button>
+                    <p className={styles.voiceCardNote}><bdi>{t("walk.readNote", { name: author })}</bdi></p>
+                  </>
+                ) : null}
               </div>
             ) : null}
 

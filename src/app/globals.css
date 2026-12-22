@@ -22,7 +22,6 @@
   --paper-outline: #2c332f;
 
   /* Fluid Editorial Scale */
-  --step-mono: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
   --step-small: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
   --step-body: clamp(1rem, 0.96rem + 0.16vw, 1.0625rem);
   --step-lead: clamp(1.1875rem, 1.08rem + 0.45vw, 1.5rem);
@@ -31,7 +30,6 @@
   /* Typography */
   --font-display: var(--font-cormorant), var(--font-arabic-display), Georgia, "Times New Roman", serif;
   --font-body: var(--font-pt-sans), var(--font-arabic), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-source-code), ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-text: var(--font-body);
 
   --radius: 2px;
@@ -171,8 +169,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
   border: 2px solid var(--paper-ink);
   border-radius: var(--radius);
   box-shadow: var(--shadow-ink);
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
   font-weight: 600;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -188,9 +186,9 @@ button, a, input, select, textarea { touch-action: manipulation; }
   box-shadow: none;
 }
 
-/* The language picker: native names in any script, so the face is the reading face, not the mono one. */
+/* Native names in many scripts: the device draws the ones PT Sans lacks, so the picker never pulls in three more web fonts. */
 .lang-select {
-  font-family: var(--font-body), var(--font-arabic), var(--font-devanagari), system-ui, sans-serif;
+  font-family: var(--font-pt-sans), system-ui, sans-serif;
   letter-spacing: 0;
   padding-inline: 10px;
   appearance: auto;
@@ -313,12 +311,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
   background: var(--paper-alt);
   border: 1.5px solid var(--paper-outline);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
   font-weight: 500;
   color: var(--paper-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .journal-card {

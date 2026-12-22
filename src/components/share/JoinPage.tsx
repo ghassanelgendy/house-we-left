@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -95,7 +96,7 @@ export function JoinPage({ token, partyCode, view }: { token?: string; partyCode
     <header className={styles.pageTop}>
       <div className="tile-strip" aria-hidden="true" />
       <div className={styles.bar}>
-        <Link className="back-chip" href="/">{t("account.home")}</Link>
+        <HomeLink className="back-chip">{t("account.home")}</HomeLink>
         <LanguageSwitch />
       </div>
     </header>

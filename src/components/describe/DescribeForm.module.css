@@ -23,14 +23,14 @@
   font-size: max(16px, 1em);
 }
 
-.counter { font-family: var(--font-mono); color: var(--paper-muted); font-size: max(14px, var(--step-mono)); text-align: start; }
-.over { font-family: var(--font-mono); font-weight: 700; color: var(--terracotta); text-align: start; }
+.counter { font-family: var(--font-body); color: var(--paper-muted); font-size: max(14px, var(--step-small)); text-align: start; }
+.over { font-family: var(--font-body); font-weight: 700; color: var(--terracotta); text-align: start; }
 
 .guess { text-align: start; color: var(--paper-muted); font-size: var(--step-small); }
 
 .row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-block-start: 6px; }
 
-.status { font-family: var(--font-mono); font-size: var(--step-mono); color: var(--fern); text-align: start; }
+.status { font-family: var(--font-body); font-size: var(--step-small); color: var(--fern); text-align: start; }
 .status:empty { display: none; }
 .error {
   font-weight: 700;

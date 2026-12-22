@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -217,7 +218,7 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
   const sessionStatus = session.status;
   const bar = (
     <div className={styles.bar}>
-      <Link className="back-chip" href="/">{t("common.home")}</Link>
+      <HomeLink className="back-chip">{t("common.home")}</HomeLink>
       <div className={styles.barActions}>
         <Link className="action-ghost" href="/join">{t("landing.footJoinCode")}</Link>
         <Link className="action-ghost" href={sessionStatus === "signed-in" ? "/houses" : "/sign-in"}>

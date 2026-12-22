@@ -4,7 +4,7 @@
   height: 100%;
   overflow: visible;
   direction: ltr;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
 }
 
 .ghost { fill: none; stroke-width: 3.5; opacity: 0.45; }
@@ -38,9 +38,8 @@
   stroke-linejoin: round;
   transition: transform 240ms ease-out;
   fill: var(--ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 500;
-  letter-spacing: 0.04em;
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;

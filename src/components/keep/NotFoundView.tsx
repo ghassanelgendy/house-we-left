@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { EMPTY_PLAN } from "@/components/keep/emptyPlan";
 import styles from "@/components/keep/pages.module.css";
@@ -17,7 +18,7 @@ export function NotFoundView() {
       </div>
       <div className={styles.body}>
         <div className={styles.bar}>
-          <Link className="back-chip" href="/">{t("common.home")}</Link>
+          <HomeLink className="back-chip">{t("common.home")}</HomeLink>
           <LanguageSwitch />
         </div>
         <h1 className={styles.title}>{t("common.pageNotFoundTitle")}</h1>
