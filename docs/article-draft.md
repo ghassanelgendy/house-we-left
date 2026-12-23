@@ -123,7 +123,7 @@ description, so the demo makes no model call and costs nothing to run.
 
 Also: 441 unit tests, including full translation key and placeholder parity
 across all eight languages, and a browser test of 16 journeys at phone and
-desktop sizes. Both passed on 22 December.
+desktop sizes. Both passed on 23 December.
 
 On Amplify, on a simulated slow phone, the front page paints its largest element
 in 1.1 seconds and so does the example house (medians of five runs on the live
@@ -187,7 +187,8 @@ A passing test only covers what it knew about. My access test still passed after
 I added the family chat and 5-digit house codes, because nobody had told it
 about them. When I extended it, the chat was private, but codes could be guessed
 without limit: 400 tries out of 400 went through. Now the whole app allows 300
-tries a day, counted in Postgres, and the test proves it.
+tries a day, counted in Postgres, and the test proves it. When they run out,
+links and QR codes still work.
 
 Next time I would check the AWS account's service quotas on day one, and put
 a real family in front of the app sooner. [WHAT HAPPENED WHEN A REAL FAMILY

@@ -57,7 +57,7 @@ then every voice note shows its words, and your device can read them aloud.
 | **Walk** | Step through the doors and read, see and hear the notes, photos and recordings each relative pinned there. |
 | **Layers** | Every version at once, who agrees on which room, and questions to ask on the next family call. |
 | **Build** | Answer questions, or describe the house in words and let Amazon Bedrock list the rooms. Then drag, resize, rename, undo, by touch or keyboard. |
-| **Share** | Invite links with a QR code that can be switched off; relatives join with only a name. |
+| **Share** | Invite links with a QR code and a 5-digit house code, which can be switched off; relatives join with only a name. |
 | **Chat** | One family chat with unread counts and "Seen by". |
 | **Eight languages** | English, Arabic, Spanish, French, Turkish, Persian, Urdu and Hindi, right to left where needed. |
 | **Keep** | Print one A4 page, download everything as a ZIP, or delete the house for good. |
@@ -73,7 +73,7 @@ labelled a first guess. The family can take or delete everything at any time.
 1.  The browser asks CloudFront, with AWS managed WAF rules in front.
 2.  Amplify Hosting serves the front page (in all eight languages), the example house, sign-in and join as prerendered pages; `/api`, private houses and a few small pages run on the server.
 3.  Each API route finds out who is asking: owner, member, or guest with an invite cookie.
-4.  `authorise(caller, action, target)` decides, and only then is Postgres touched. Row level security is the second lock.
+4.  `authorise(caller, action, target)` decides, and only then is Postgres touched. The server's own database client bypasses row level security, so this check runs first on every house request. Row level security guards the other door: anyone who calls the database directly.
 5.  For "Describe your house", Nova Lite returns a list of rooms and how they connect. **The model never draws a wall:** plain, tested code places the rooms, so they cannot overlap.
 
 <details>
@@ -90,8 +90,9 @@ browser.
 **One path for permissions.** Every route that reads or
 changes a house calls `authorise(caller, action, target)` first; joining and
 "Describe your house" have their own checks. The caller is the
-owner (signed in), a member, or a guest (an invite cookie). The database
-adds row level security as a second lock, and the chat tables have no client
+owner (signed in), a member, or a guest (an invite cookie). Row level
+security covers direct calls to the database, where a signed-in person can read
+only their own houses, and the chat tables have no client
 grant at all: only the server, after `authorise`, can read or write them.
 
 </details>
@@ -115,7 +116,7 @@ plan. Lines carry a client-made id, so a retry never duplicates one.
 | Postgres + RLS + migrations | Houses, versions, pins, members, chat lines and read marks. Every table has row level security; every change is a file in `migrations/`, applied by the deploy. |
 | Email sign-in | Accounts for people who share a house; invited relatives join as guests. |
 | Media | Photos and recordings sit in Postgres today, served only through the app. The code also supports a private S3 bucket; none is attached. |
-| Bedrock integration + `var set` | "Describe your house" via `amazon.nova-lite-v1:0` (verified for English and Arabic); `DESCRIBE_ENABLED` switches it on. |
+| Bedrock integration + `var set` | "Describe your house" via `amazon.nova-lite-v1:0` (verified for English and Arabic); on in the live app for signed-in people, off in a fresh deploy until `DESCRIBE_ENABLED` is set. |
 | Preview environment | Every schema change was deployed and linted on `preview` before production. |
 | The AWS Amplify & Bedrock skills (AWS Agent Toolkit) | Used throughout the build for Amplify Gen 3 and Bedrock Converse decisions; see [docs/agent-toolkit-proof.md](docs/agent-toolkit-proof.md) and [docs/build-log.md](docs/build-log.md). |
 
