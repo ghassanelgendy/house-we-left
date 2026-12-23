@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { centre, rectsOverlap, sharedWall, wallPoint } from "../lib/geometry/rect.ts";
@@ -209,7 +209,7 @@ test("pins are 14, well formed, and spread over rooms and members", () => {
       assert.equal(p.consent, true);
       assert.equal(p.mediaType, "audio/mp4");
       assert.match(p.mediaKey ?? "", /^audio\/[a-z-]+\.m4a$/);
-      assert.ok(p.durationSec !== undefined && p.durationSec >= 10 && p.durationSec <= 25);
+      assert.ok(p.durationSec !== undefined && p.durationSec >= 5 && p.durationSec <= 30);
     } else if (p.kind === "photo") {
       assert.equal(p.mediaType, "image/svg+xml");
       assert.match(p.mediaKey ?? "", /^photos\/[a-z-]+\.svg$/);
@@ -230,15 +230,17 @@ test("pins are 14, well formed, and spread over rooms and members", () => {
   assert.ok(kitchenMembers.size >= 2);
 });
 
-test("every media key is listed, audio is pending, and ready files exist", () => {
+test("every media key is listed, and every ready file exists", () => {
   const used = demoHouse.pins.flatMap((p) => (p.mediaKey ? [p.mediaKey] : []));
   assert.equal(new Set(used).size, used.length);
   assert.deepEqual([...used].sort(), Object.keys(demoMedia).sort());
   for (const [key, { status }] of Object.entries(demoMedia)) {
-    if (key.startsWith("audio/")) assert.equal(status, "pending", key);
     if (key.startsWith("photos/")) assert.equal(status, "ready", key);
     // Pending files are the owner's recordings; they are skipped until supplied.
-    if (status === "ready") assert.ok(existsSync(PUBLIC_DEMO + key), `${key} exists`);
+    if (status === "ready") {
+      assert.ok(existsSync(PUBLIC_DEMO + key), `${key} exists`);
+      assert.ok(statSync(PUBLIC_DEMO + key).size <= 1024 * 1024, `${key} is at most 1 MB`);
+    }
   }
 });
 

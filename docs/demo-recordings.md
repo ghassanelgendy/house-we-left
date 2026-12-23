@@ -20,7 +20,7 @@ speaker and keep their yes in writing (a message is fine).
     welcome; send the final wording so the caption can match.
 *   Arabic is preferred (the captions exist in both languages). English also
     works.
-*   Keep each clip under 30 seconds and under 1 MB.
+*   Keep each clip between 5 and 30 seconds and under 1 MB.
 *   Export as M4A (AAC). iPhone Voice Memos already does. On Android, pick
     M4A or AAC in the recorder's settings.
 
@@ -89,10 +89,10 @@ kitchen on the white ones only.
 ## After recording
 
 1.  Put the six files in `public/demo/audio/`.
-2.  In `src/demo/house.ts`, change each file's entry in `demoMedia` from
-    `"pending"` to `"ready"`, and set each pin's `durationSec` to the real
-    length.
-3.  Run `npm run check`. The demo test fails if a file marked ready is
-    missing.
+2.  Run `npm run add-voices`. It checks each file, says in plain words what to
+    fix, and switches the good ones on with their real length. You can add the
+    clips a few at a time; the rest keep saying they are still to come.
+3.  If a speaker changed the wording, update the caption in `src/demo/house.ts`
+    (English in `pins`, Arabic in `demoPinTextAr`). Then run `npm run check`.
 4.  Do not play any music in the background of a clip: the competition does
     not allow copyrighted music in the video.

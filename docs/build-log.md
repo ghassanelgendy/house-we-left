@@ -208,3 +208,10 @@ Nothing deployed. Amplify skill read again for the managed firewall and platform
 - **The walk now works from the keyboard alone.** Pressing "Start the walk" removed the button that held the focus, so a keyboard visitor was sent back to the top of the page, and a screen reader heard "Room 1 of 7" without the room's name. Focus now moves to the button that carries the walk on, and each room is announced by name. Checked in English and Arabic: Enter alone goes from the start through all seven rooms and back.
 - If a language file cannot be loaded, the page now goes back to the language it has; Persian and Urdu visitors would have seen English in a right-to-left layout.
 - Speed on a simulated slow phone, largest element shown, median of 5, same script and hour: this version on the build machine 0.94 s (front page) and 1.08 s (example house); the live version 2.39 s and 4.35 s. The first pair is not from Amplify Hosting, so measure again on the preview deploy before quoting it.
+
+## 2026-12-23: Judge-ready version on preview
+
+- `aws amplifygen3 deploy -e preview` with the Amplify skill: 1 min 04 s, no new migrations. 16 of 16 journeys pass on the preview URL, and the keyboard walk works there.
+- Largest element shown on a simulated slow phone, median of 5, both on Amplify Hosting in the same hour: front page 0.97 s on preview and 2.37 s on production; example house 1.08 s and 4.35 s. Page weight: 331 KB and 1,069 KB; 354 KB and 805 KB.
+- Production still runs the 2026-12-21 version. Signing in and cloud houses were not retested on this preview; no server code changed.
+- **Adding the voice notes is now one command.** `npm run add-voices` checks the recordings, explains what is wrong with a bad one, and switches the good ones on. Trying the written steps first showed they would have failed: a test insisted that every clip was still pending, and refused clips over 25 s while the guide allowed 30. Playback, pause and the "could not be played" message were checked in a browser with stand-in sound, then the stand-ins were removed.
