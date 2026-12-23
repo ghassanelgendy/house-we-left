@@ -23,6 +23,13 @@
   color: var(--paper-muted);
 }
 
+/* Way back, help and language stay on one row on a phone, in every language. */
+@media (max-width: 479.98px) {
+  .bar { gap: 8px; }
+  .bar > :global(.back-chip) { padding-inline: 8px; }
+  .bar :global(.lang-select) { padding-inline: 6px; max-inline-size: 92px; }
+}
+
 /* Stitch rugged boxed tab bar */
 .tabs {
   view-transition-name: tabs;
@@ -51,7 +58,7 @@
   border-radius: 0;
   padding: 0 16px;
   cursor: pointer;
-  min-block-size: 42px;
+  min-block-size: 44px;
   white-space: nowrap;
   font-weight: 700;
   font-size: var(--step-small);
@@ -75,7 +82,7 @@
   color: var(--paper);
 }
 @media (max-width: 599.98px) {
-  .tab, .tabOn { padding: 0 13px; min-block-size: 40px; }
+  .tab, .tabOn { padding: 0 13px; min-block-size: 44px; }
 }
 
 /* On a phone the tabs are a bar at the bottom of the screen, where a thumb reaches, and they never scroll away. */

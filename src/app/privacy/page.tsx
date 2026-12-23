@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { ServerLanguageSwitch } from "@/components/keep/ServerLanguageSwitch";
 import styles from "@/components/keep/pages.module.css";
 import { APP_NAME } from "@/lib/brand";
@@ -43,7 +44,7 @@ export default async function PrivacyPage() {
     <main className={styles.page}>
       <div className={styles.column}>
         <div className={styles.bar}>
-          <Link className="back-chip" href="/">{t("common.home")}</Link>
+          <HomeLink className="back-chip">{t("common.home")}</HomeLink>
           <ServerLanguageSwitch />
         </div>
         <header className={styles.head}>
@@ -67,7 +68,7 @@ export default async function PrivacyPage() {
         })}
         <div className={styles.links}>
           <Link className="action" href="/demo">{t("privacy.demo")}</Link>
-          <Link className="text-button" href="/">{t("privacy.back")}</Link>
+          <HomeLink className="text-button">{t("privacy.back")}</HomeLink>
         </div>
       </div>
     </main>

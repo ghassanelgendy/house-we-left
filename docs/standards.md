@@ -19,7 +19,7 @@ How we work on this project. Change a standard here first, then follow the new v
 
 ## 3. AWS and Amplify
 
-- AWS CLI profile `hackathon`, Region `eu-north-1`.
+- AWS CLI profile `hwl` (it owns the live app; the `hackathon` account has no app), Region `eu-north-1`. Pass `--region eu-north-1` every time: the profile defaults to us-east-1.
 - Use the **AWS Amplify skill** for all Amplify work and record it in [build-log.md](build-log.md).
 - Amplify Gen 3, staying on the free tier. Never mix Gen 2 and Gen 3 commands.
 - Ask before creating anything that can cost money. Record running costs in the build log.

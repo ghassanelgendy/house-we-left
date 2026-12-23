@@ -2,11 +2,9 @@
 
 .controls { display: grid; gap: 6px; inline-size: 100%; }
 .progress {
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
   color: var(--paper-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 .absent {
   font-family: var(--font-display);
@@ -70,15 +68,13 @@
   box-shadow: var(--shadow-ink);
 }
 .quickAddLabel {
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
   color: var(--paper-muted);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 .quickAdd { display: flex; flex-wrap: wrap; gap: 8px; }
-.quickBtn { min-height: 42px; padding: 0 14px; font-size: var(--step-small); background: var(--paper-card); }
+.quickBtn { min-height: 44px; padding: 0 14px; font-size: var(--step-small); background: var(--paper-card); }
 .quickIcon { flex: none; inline-size: 16px; block-size: 16px; }
 @media (max-width: 479.98px) {
   .quickAdd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -99,4 +95,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .room { animation: none; }
+}
+
+/* Three to a row on a phone: the icon goes above its words, so a long language still fits. */
+@media (max-width: 479.98px) {
+  .quickBtn { flex-direction: column; gap: 4px; padding: 8px 6px; line-height: 1.25; text-align: center; }
 }

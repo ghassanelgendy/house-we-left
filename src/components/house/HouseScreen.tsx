@@ -21,7 +21,8 @@ import { StoreError } from "@/lib/store/types";
 import type { HouseStore } from "@/lib/store/types";
 import type { Localize, PanelProps } from "./names";
 import styles from "./HouseScreen.module.css";
-import { isRtl } from "@/lib/i18n/locales";
+import { homePath, isRtl } from "@/lib/i18n/locales";
+import { DEMO_HOUSE_ID, demoHouse } from "@/demo/house";
 
 /** A description and the saved model output for it, shown as "How it started". */
 export interface ReplayData {
@@ -172,19 +173,23 @@ const TOUR_SEEN = "hwl.tour.seen";
 /** What each tab's tour says; a stop whose part is not on the screen is left out. */
 const TOURS: Record<string, TourStep[]> = {
   edit: [
-    { target: '[data-tour="plan"]', title: "tour.editPlanTitle", body: "tour.editPlanBody" },
+    { target: '[data-tour="plan"]', title: "tour.editPlanTitle", body: "tour.editPlanBody", first: true },
     { target: '[data-tour="add"]', title: "tour.editAddTitle", body: "tour.editAddBody" },
     { target: '[data-tour="room"]', title: "tour.editRoomTitle", body: "tour.editRoomBody" },
     { target: '[data-tour="doors"]', title: "tour.editDoorsTitle", body: "tour.editDoorsBody" },
     { target: '[data-tour="furniture"]', title: "tour.editFurnitureTitle", body: "tour.editFurnitureBody" },
-    { target: '[data-tour="memory"]', title: "tour.editMemoryTitle", body: "tour.editMemoryBody" },
-    { target: '[data-tour="tabs"]', title: "tour.editTabsTitle", body: "tour.editTabsBody" },
+    { target: '[data-tour="memory"]', title: "tour.editMemoryTitle", body: "tour.editMemoryBody", first: true },
+    { target: '[data-tour="tabs"]', title: "tour.editTabsTitle", body: "tour.editTabsBody", first: true },
   ],
   walk: [
-    { target: '[data-tour="plan"]', title: "tour.walkPlanTitle", body: "tour.walkPlanBody" },
-    { target: '[data-tour="tabs"]', title: "tour.walkTabsTitle", body: "tour.walkTabsBody" },
+    { target: '[data-tour="plan"]', title: "tour.walkPlanTitle", body: "tour.walkPlanBody", first: true },
+    { target: '[data-tour="tabs"]', title: "tour.walkTabsTitle", body: "tour.walkTabsBody", first: true },
   ],
 };
+/** The tour that opens by itself on a first visit is short; "How to use" shows every stop. */
+const FIRST_TOURS: Record<string, TourStep[]> = Object.fromEntries(
+  Object.entries(TOURS).map(([tab, steps]) => [tab, steps.filter((s) => s.first)]),
+);
 
 const BUILT_IN = [
   { id: "walk", label: "common.tabWalk" },
@@ -197,6 +202,13 @@ type Load =
   | { status: "ready"; house: House; store: HouseStore; memberId: string | null }
   | { status: HouseProblem };
 
+/** The example house ships with the app, so it is there on the first paint; every other house is read first. */
+function firstLoad(mode: HouseScreenProps["mode"], houseId: string): Load {
+  return mode === "demo" && houseId === DEMO_HOUSE_ID
+    ? { status: "ready", house: demoHouse, store: getStore("demo"), memberId: null }
+    : { status: "loading" };
+}
+
 /**
  * The one screen for a house, whatever keeps it: tabs Walk and Layers, plus
  * "How it started" for the demo, any tabs the page adds, and Keep (print,
@@ -208,12 +220,12 @@ export function HouseScreen({
 }: HouseScreenProps) {
   const t = useT();
   const { locale } = useLocale();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [load, setLoad] = useState<Load>(() => firstLoad(mode, houseId));
   const [attempt, setAttempt] = useState(0);
   /** Null until the house has loaded when the first tab depends on it. */
   const [tab, setTab] = useState<string | null>(typeof initialTab === "function" ? null : initialTab ?? "walk");
   const firstTab = useRef(initialTab);
-  const [touring, setTouring] = useState(false);
+  const [touring, setTouring] = useState<false | "first" | "all">(false);
   const endTour = useCallback(() => {
     setTouring(false);
     try {
@@ -230,6 +242,8 @@ export function HouseScreen({
   const [news, setNews] = useState("");
   /** The house as last shown, to compare a re-read with. */
   const [roomKey, setRoomKey] = useState<string | null>(null);
+  /** The room named in the address on arrival; the walk starts again from it once it is known. */
+  const [arrival, setArrival] = useState<string | null>(null);
   const handleRoomChange = useCallback((nextKey: string | null) => {
     setRoomKey(nextKey);
     writeRoomParam(nextKey);
@@ -283,16 +297,18 @@ export function HouseScreen({
       // An answer older than one already on screen must not replace it.
       if (!live || !reads.accept(n)) return;
       if (next.status === "ready") {
-        setRoomKey((cur) => cur ?? readRoomParam());
+        const asked = readRoomParam();
+        setRoomKey((cur) => cur ?? asked);
+        setArrival(asked);
         const pick = firstTab.current;
         if (typeof pick === "function") setTab((was) => was ?? pick(next.house));
       }
-      setLoad(next);
+      setLoad((cur) => (mode === "demo" && cur.status === "ready" ? cur : next));
     });
     return () => {
       live = false;
     };
-  }, [read, attempt, reads]);
+  }, [read, attempt, reads, mode]);
 
   /**
    * Puts a re-read on screen. The house object changes, but every view keeps
@@ -414,7 +430,7 @@ export function HouseScreen({
       // Without storage the tour could never be remembered, so it is not forced on anyone.
     }
     if (seen) return;
-    const timer = window.setTimeout(() => setTouring(true), 700);
+    const timer = window.setTimeout(() => setTouring("first"), 700);
     return () => window.clearTimeout(timer);
   }, [loaded, mode, tourSteps, current]);
   const hasEdit = tabs.some((item) => item.id === "edit");
@@ -461,9 +477,9 @@ export function HouseScreen({
   const header = (
     <header className={styles.header}>
       <div className={styles.bar}>
-        <Link className="back-chip" href={backTo?.href ?? "/"}>{backTo?.label ?? t("common.home")}</Link>
+        <Link className="back-chip" href={backTo?.href ?? homePath(locale)}>{backTo?.label ?? t("common.home")}</Link>
         {load.status === "ready" && tourSteps ? (
-          <button type="button" className="text-button" onClick={() => setTouring(true)}>{t("tour.open")}</button>
+          <button type="button" className="text-button" onClick={() => setTouring("all")}>{t("tour.open")}</button>
         ) : null}
         <LanguageSwitch />
       </div>
@@ -528,7 +544,7 @@ export function HouseScreen({
           onOpenMemories={openRoomInWalk}
           onEdit={() => choose("edit")}
         />
-        {touring && tourSteps ? <Tour key={current} steps={tourSteps} onClose={endTour} /> : null}
+        {touring && tourSteps ? <Tour key={current} steps={touring === "first" ? (FIRST_TOURS[current] ?? tourSteps) : tourSteps} onClose={endTour} /> : null}
         {extra ? (
           extra.render({ ...ctx, header, panel })
         ) : current === "keep" ? (
@@ -556,7 +572,7 @@ export function HouseScreen({
           </Replay>
         ) : (
           <Walk
-            key={house.id}
+            key={`${house.id} ${arrival ?? ""}`}
             house={house}
             store={store}
             locale={locale}

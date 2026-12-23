@@ -15,7 +15,7 @@ Summary of the competition rules and overview (kept in the team repo, not publis
 | Gate 3: 10 winners | Week of Feb 8 |
 | Winners announced | Week of Feb 22 |
 
-Status as of 2026-12-15. A tick means it is done in the repo and can be
+Status as of 2026-12-22. A tick means it is done in the repo and can be
 checked there. For the video and the article, a tick means the script or
 draft covers the item; the recording and publishing are separate open items.
 Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
@@ -39,9 +39,8 @@ Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
   https://house-we-left.amplify.app (homepage, /demo and /api/health
   checked 2026-12-15; health returned ok with db true on recheck)
 
-**Status:** live. 388 unit tests pass (2026-12-15). On 2026-12-11
-`npm run check` passed, the smoke test passed 16 of 16, and the policy
-test passed 191 of 191 on the local stack. Keep a daily /api/health ping
+**Status:** live; the judge-ready version was deployed on 2026-12-23. The 441 unit tests and the smoke test (16 of 16, on the live site) passed; the policy
+test passed on 2026-12-23 (237 of 237, local stack). Keep a daily /api/health ping
 running through judging so the free-plan backend never pauses unnoticed
 (owner-todo 12).
 
@@ -55,16 +54,16 @@ running through judging so the free-plan backend never pauses unnoticed
 
 ## Demo video
 
-- [x] Under 3 minutes, showing the app working (script: about 2:47, every shot a real screen recording)
+- [x] Under 3 minutes, showing the app working (script: about 2:51, every shot a real screen recording)
 - [x] Says the competition name aloud (script, shot 2)
 - [x] Description **starts** with `#AWSAmplifyCompetition` (script, "YouTube description")
 - [ ] Recorded and cut, under 3:00
 - [ ] Public on YouTube, Vimeo, Facebook Video or Youku
 - [ ] No third-party trademarks, copyrighted music or material without permission (rules in the script; checked on the final cut)
 
-**Status:** script ready in [video-script.md](video-script.md). Recording
-waits for the deploy and the real demo voice notes (owner-todo 4, by
-Dec 28). The owner records, uploads and checks the final cut (owner-todo 8).
+**Status:** script ready in [video-script.md](video-script.md); 11 of its 13
+shots are filmed by `scripts/film.mjs`. Shots 11 and 12 and the narration are
+left, and a second filming once the voice notes are in (owner-todo 4, by Dec 28). The owner records, uploads and checks the final cut (owner-todo 8).
 
 ## Article (published on AWS Builder Center)
 

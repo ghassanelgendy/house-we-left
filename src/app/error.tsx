@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
 import { EMPTY_PLAN } from "@/components/keep/emptyPlan";
 import styles from "@/components/keep/pages.module.css";
@@ -21,7 +22,7 @@ export default function ErrorPage({ retry, reset }: { error: unknown; retry?: ()
       </div>
       <div className={styles.body}>
         <div className={styles.bar}>
-          <Link className="text-button" href="/">{t("common.home")}</Link>
+          <HomeLink className="text-button">{t("common.home")}</HomeLink>
           <LanguageSwitch />
         </div>
         <h1 className={styles.title}>{t("common.pageErrorTitle")}</h1>
@@ -31,7 +32,7 @@ export default function ErrorPage({ retry, reset }: { error: unknown; retry?: ()
             <button type="button" className="action" onClick={() => again()}>{t("common.retry")}</button>
           ) : null}
           <Link className="text-button" href="/demo">{t("common.demoLink")}</Link>
-          <Link className="text-button" href="/">{t("common.home")}</Link>
+          <HomeLink className="text-button">{t("common.home")}</HomeLink>
         </div>
       </div>
     </main>

@@ -29,16 +29,14 @@
 .doors { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
 .legend {
   padding: 0;
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--paper-muted);
   margin-block-end: 4px;
 }
 .doorList { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.door { display: inline-flex; align-items: center; gap: 10px; min-block-size: 42px; cursor: pointer; font-weight: 700; font-size: var(--step-small); }
+.door { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; cursor: pointer; font-weight: 700; font-size: var(--step-small); }
 
 .furnHint { color: var(--paper-muted); font-size: var(--step-small); margin-block: 4px 10px; }
 .furnCatalog {
@@ -77,8 +75,8 @@
   border: 2px solid var(--paper-ink);
   border-radius: var(--radius);
   background: var(--paper-alt);
-  font-family: var(--font-mono);
-  font-size: var(--step-mono);
+  font-family: var(--font-body);
+  font-size: var(--step-small);
 }
 .furnAction {
   display: inline-flex;

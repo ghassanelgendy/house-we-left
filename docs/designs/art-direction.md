@@ -27,9 +27,13 @@ hear) what the family remembers there.
 
 ## Type
 
-Boska (Fontshare, weights 400 and 500), linked from Fontshare because its licence does not allow redistribution in a public repo.
-Display: weight 400, tracking -0.02em, leading 0.95. Text: 17 to 19px,
-leading 1.5. Arabic text uses Noto Naskh Arabic. Four size steps:
+Two typefaces only (changed 2026-12-22). Display: Cormorant Garamond, weight 600.
+Everything else, room names on the plan included: PT Sans, 400 and 700. Arabic
+script uses the Noto Arabic faces and Hindi uses Noto Sans Devanagari, loaded only
+when a page needs them. One exception (2026-12-23, asked for by the owner): Teta
+Aida's own Arabic description is set in Amiri (`--font-voice`), after the type of
+Cairo's Bulaq press, a size up, so it reads as her words and not as interface. No monospace, no all-caps, no added tracking.
+Text: 17 to 19px, leading 1.5. Four size steps:
 
 ```css
 --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);

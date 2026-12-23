@@ -58,7 +58,7 @@ export function RoomPanel({ name, roomKey, memberId, onChanged, ...list }: RoomP
       {store.readOnly ? (
         <div className={styles.demoHint}>
           <p>{t("pins.demoAttachHint")}</p>
-          <Link className="action-secondary" href="/build">{t("pins.demoAttachCta")}</Link>
+          <Link className="action-secondary" href="/build">{t("landing.ctaCreate")}</Link>
         </div>
       ) : adding ? (
         <AddPin

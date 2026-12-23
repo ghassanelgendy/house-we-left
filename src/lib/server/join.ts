@@ -4,6 +4,7 @@ import { backendError } from "./houses.ts";
 import { INVITE_COLUMNS, inviteState } from "./invites.ts";
 import type { InviteRow } from "./invites.ts";
 import { hashToken, isToken } from "./secrets.ts";
+import { bumpUsage } from "./usage.ts";
 
 export type InviteLookup =
   | { state: "missing" }
@@ -50,6 +51,20 @@ export async function lookupInvite(admin: Admin, token: string): Promise<InviteL
   if (invite.error) throw backendError("find invite", invite.error);
   if (!invite.data) return { state: "missing" };
   return buildLookup(admin, invite.data);
+}
+
+/** Tries of 5-digit codes in a day, right or wrong, from everyone together. */
+const CODE_TRIES_PER_DAY = 300;
+export const CODES_SPENT = "Too many code attempts today. Ask your relative for the link or QR code.";
+
+/**
+ * Counts one try of a 5-digit code; false when the day's tries are used up.
+ * There are only 100,000 codes, so every route that takes one asks this first.
+ * The count is for the whole app: a caller's address can be forged in
+ * x-forwarded-for, and links and QR codes go on working without it.
+ */
+export async function takeCodeTry(admin: Admin): Promise<boolean> {
+  return (await bumpUsage(admin, "code:all", "code_try", CODE_TRIES_PER_DAY)) !== null;
 }
 
 /** What a 5-digit party code opens, read with the service-role client. */

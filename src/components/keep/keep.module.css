@@ -1,6 +1,6 @@
 /* ---------- The Keep tab (Stitch Screen 11 archive cards) ---------- */
 
-.stage { display: grid; place-items: center; }
+.stage { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 
 .panel { display: grid; gap: 20px; }
 .panel > * { min-inline-size: 0; }
@@ -31,14 +31,14 @@
 .field { display: grid; gap: 6px; inline-size: 100%; }
 
 .stack { display: grid; gap: 12px; justify-items: start; inline-size: 100%; }
-.status { font-family: var(--font-mono); font-size: var(--step-mono); color: var(--fern); font-weight: 600; }
+.status { font-family: var(--font-body); font-size: var(--step-small); color: var(--fern-text); font-weight: 600; }
 .status:empty, .error:empty { display: none; }
 .error { color: var(--terracotta); font-weight: 700; }
 
 .confirm { display: grid; gap: 10px; inline-size: 100%; justify-items: start; }
 .confirm > :global(.field) { margin-block-start: 2px; }
 .label { display: block; font-size: var(--step-small); }
-.titleToType { font-family: var(--font-mono); font-weight: 600; overflow-wrap: anywhere; }
+.titleToType { font-family: var(--font-body); font-weight: 600; overflow-wrap: anywhere; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-block-start: 6px; }
 .danger {
   background: var(--terracotta);

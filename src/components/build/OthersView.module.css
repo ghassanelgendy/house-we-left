@@ -4,7 +4,7 @@
 .panel { display: grid; gap: 12px; }
 .heading { font-family: var(--font-display); font-size: var(--step-lead); line-height: 1.15; }
 .hint { color: var(--paper-muted); font-size: var(--step-small); }
-.said { min-block-size: 1.5em; font-weight: 700; color: var(--fern); }
+.said { min-block-size: 1.5em; font-weight: 700; color: var(--fern-text); }
 .list, .menuList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .list li { display: grid; gap: 2px; }
 .list :global(.text-button) { justify-content: flex-start; text-align: start; gap: 10px; }

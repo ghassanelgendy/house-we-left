@@ -10,11 +10,9 @@
 .plan { inline-size: min(64%, 340px); opacity: 0.42; }
 .plan svg { display: block; inline-size: 100%; block-size: auto; }
 .caption {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   color: var(--accent);
-  font-size: var(--step-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--step-small);
   line-height: 1.5;
   text-align: center;
   text-wrap: balance;

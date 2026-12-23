@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ListDelete } from "@/components/keep/ListDelete";
 import { LanguageSwitch, useLocale, useT } from "@/components/i18n/LocaleProvider";
@@ -95,7 +96,7 @@ export function HousesPage() {
 
   const header = (
     <div className={styles.bar}>
-      <Link className="back-chip" href="/">{t("account.home")}</Link>
+      <HomeLink className="back-chip">{t("account.home")}</HomeLink>
       <div className={styles.barActions}>
         {session.status === "signed-in" ? (
           <button type="button" className="action-ghost" onClick={() => void session.signOut()}>{t("account.signOut")}</button>

@@ -219,7 +219,8 @@ interface Label { lines: string[]; size: number; rtl: boolean }
 /** Fits a room name inside its room: one line, else two, else smaller type. */
 function fitLabel(text: string, room: Room, base: number): Label {
   const rtl = ARABIC.test(text);
-  const per = rtl ? 0.46 : 0.5;
+  // Average glyph width over size for PT Sans and Noto Sans Arabic, with a little to spare.
+  const per = rtl ? 0.5 : 0.56;
   const room_w = room.w * S - 14;
   const widthOf = (line: string, size: number) => Math.max(line.length, 2) * size * per;
   let lines = [text];
@@ -234,10 +235,40 @@ function fitLabel(text: string, room: Room, base: number): Label {
     if (best) lines = best;
   }
   const widest = Math.max(...lines.map((l) => widthOf(l, base)));
-  const size = widest > room_w ? Math.max(base * 0.62, (base * room_w) / widest) : base;
+  const size = widest > room_w ? Math.max(base * 0.5, (base * room_w) / widest) : base;
   return { lines, size: n2(size), rtl };
 }
 
+const PIN_R = 5.5;
+
+/** How far a room's name steps up while the walk's marker stands at the room's centre. */
+function labelLift(label: Label, room: Room): number {
+  const half = (label.lines.length * label.size * 1.1) / 2;
+  return Math.max(Math.min(half + MARKER_R + 12, (room.h * S) / 2 - half - 6), 0);
+}
+
+/**
+ * Where a pin's dot is drawn. A dot that would sit on the room's name (or on
+ * the marker, when it stands in this room) moves straight down, or up when
+ * there is no room below, until it is clear of both.
+ */
+function pinSpot(pin: Pin, room: Room, label: Label, marked: boolean): { cx: number; cy: number } {
+  const cx = (room.x + pin.u * room.w) * S;
+  const cy = (room.y + pin.v * room.h) * S;
+  const midX = (room.x + room.w / 2) * S;
+  const midY = (room.y + room.h / 2) * S;
+  const clear = PIN_R + 2;
+  const halfW = (Math.max(...label.lines.map((l) => l.length)) * label.size * 0.5) / 2 + clear;
+  const halfH = (label.lines.length * label.size * 1.1) / 2 + clear;
+  const nameY = midY - (marked ? labelLift(label, room) : 0);
+  const top = nameY - halfH;
+  const bottom = marked ? Math.max(nameY + halfH, midY + MARKER_R + clear) : nameY + halfH;
+  if (Math.abs(cx - midX) >= halfW || cy <= top || cy >= bottom) return { cx: n2(cx), cy: n2(cy) };
+  const fitsBelow = bottom + PIN_R + WALL <= (room.y + room.h) * S;
+  const fitsAbove = top - PIN_R - WALL >= room.y * S;
+  const down = fitsBelow && (cy >= nameY || !fitsAbove);
+  return { cx: n2(cx), cy: n2(down || !fitsAbove ? bottom : top) };
+}
 
 interface ResizeDrag {
   pointerId: number;
@@ -457,9 +488,8 @@ export function PlanView({
           return (
             <circle
               key={pin.id}
-              cx={n2((room.x + pin.u * room.w) * S)}
-              cy={n2((room.y + pin.v * room.h) * S)}
-              r={5.5}
+              {...pinSpot(pin, room, fitLabel(nameOf(room), room, base), marker != null && room.key === selectedKey)}
+              r={PIN_R}
               style={fade(pin.roomKey, pinColor ? { fill: pinColor(pin) } : undefined)}
             />
           );
@@ -474,8 +504,7 @@ export function PlanView({
           // The marker stands at the room's centre, so the name steps up clear of it:
           // half the name's height, the marker's radius and a gap, kept inside the room.
           const lifted = marker != null && room.key === selectedKey;
-          const half = (label.lines.length * label.size * 1.1) / 2;
-          const lift = Math.max(Math.min(half + MARKER_R + 12, (room.h * S) / 2 - half - 6), 0);
+          const lift = labelLift(label, room);
           return (
             <text
               key={room.key}

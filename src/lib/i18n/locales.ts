@@ -18,6 +18,16 @@ export type Locale = (typeof LOCALES)[number]["code"];
 
 export const DEFAULT_LOCALE: Locale = "en";
 
+/** The front page in a language: English at "/", the others at "/ar", "/es" and so on. */
+export function homePath(locale: Locale): string {
+  return locale === DEFAULT_LOCALE ? "/" : `/${locale}`;
+}
+
+/** hreflang entries for the front page. */
+export function languageAlternates(): Record<string, string> {
+  return { ...Object.fromEntries(LOCALES.map((l) => [l.code, homePath(l.code)])), "x-default": "/" };
+}
+
 export function isLocale(value: unknown): value is Locale {
   return LOCALES.some((l) => l.code === value);
 }

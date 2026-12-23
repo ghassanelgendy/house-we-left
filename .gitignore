@@ -30,3 +30,6 @@ npm-debug.log*
 # EGM working files
 egm_lite_*
 *_report.md
+
+# Screen footage made by scripts/film.mjs
+/video/

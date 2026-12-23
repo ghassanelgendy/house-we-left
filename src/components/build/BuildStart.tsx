@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HomeLink } from "@/components/i18n/HomeLink";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -208,6 +209,8 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
       }
       const house = await getStore("local").createHouse(input);
       keepHints(house.id, hints);
+      // The wizard may be scrolled down; the drawing opens from its top.
+      window.scrollTo(0, 0);
       router.push(`/build/${house.id}`);
     } catch {
       setPhase("failed");
@@ -217,9 +220,8 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
   const sessionStatus = session.status;
   const bar = (
     <div className={styles.bar}>
-      <Link className="back-chip" href="/">{t("common.home")}</Link>
+      <HomeLink className="back-chip">{t("common.home")}</HomeLink>
       <div className={styles.barActions}>
-        <Link className="action-ghost" href="/join">{t("landing.footJoinCode")}</Link>
         <Link className="action-ghost" href={sessionStatus === "signed-in" ? "/houses" : "/sign-in"}>
           {sessionStatus === "signed-in" ? t("account.housesTitle") : t("landing.ctaLogin")}
         </Link>
@@ -275,6 +277,7 @@ export function BuildStart({ describeEnabled = false }: BuildStartProps) {
             {describeEnabled && saved.status !== "off" ? (
               <DescribeChoice onStart={() => startWith("describe")} />
             ) : null}
+            <Link className="text-button" href="/join">{t("landing.footJoinCode")}</Link>
 
             {saved.status === "ready" && saved.houses.length + saved.unreadable.length > 0 ? (
               <section className={styles.saved} aria-labelledby="saved-houses">

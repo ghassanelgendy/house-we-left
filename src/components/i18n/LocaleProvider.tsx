@@ -19,6 +19,36 @@ function detectClientLocale(): Locale {
   return "en";
 }
 
+/** The language asked for last. A slower load of an earlier choice must not win over it. */
+let wanted: Locale | null = null;
+
+/** Marks the page as being in a language, and shows it if it was waiting for one. */
+function markPage(locale: Locale) {
+  const html = document.documentElement;
+  html.lang = locale;
+  html.dir = dirOf(locale);
+  html.removeAttribute("data-wait");
+}
+
+/**
+ * Loads a language, then tells every provider on the page, so they never disagree.
+ * When it cannot be loaded, a page still waiting for it is shown in `shown`, the language it has.
+ */
+async function announce(next: Locale, shown?: Locale) {
+  wanted = next;
+  try {
+    await ensureLocale(next);
+  } catch {
+    if (shown && wanted === next) markPage(shown);
+    return;
+  }
+  if (wanted !== next) return;
+  // The boot script in layout.tsx set these before the first paint; only a change is written here,
+  // because writing the prerendered "en" first would turn a right-to-left page around and back.
+  markPage(next);
+  window.dispatchEvent(new CustomEvent<Locale>(LOCALE_EVENT, { detail: next }));
+}
+
 export function LocaleProvider({
   initial,
   initialTranslations,
@@ -31,51 +61,21 @@ export function LocaleProvider({
   if (initialTranslations) registerLocale(initial, initialTranslations);
   const [locale, setLocaleState] = useState<Locale>(initial);
 
-  // On statically prerendered routes (where RootLayout defaults to "en"),
-  // sync immediately with the visitor's saved/detected locale on mount.
+  // Static pages are prerendered in `initial`; the visitor's own language is announced on mount.
   useEffect(() => {
-    let live = true;
-    const detected = detectClientLocale();
-    if (detected !== initial) {
-      if (detected === "en" || detected === "ar") {
-        queueMicrotask(() => {
-          if (live) setLocaleState(detected);
-        });
-      } else {
-        void ensureLocale(detected).then(() => {
-          if (live) setLocaleState(detected);
-        });
-      }
-    }
     const onSync = (e: Event) => {
       const next = (e as CustomEvent<Locale>).detail;
-      if (!isLocale(next)) return;
-      if (next === "en" || next === "ar") setLocaleState(next);
-      else void ensureLocale(next).then(() => setLocaleState(next));
+      if (isLocale(next)) setLocaleState(next);
     };
     window.addEventListener(LOCALE_EVENT, onSync);
-    return () => {
-      live = false;
-      window.removeEventListener(LOCALE_EVENT, onSync);
-    };
+    const detected = detectClientLocale();
+    if (detected !== initial) void announce(detected, initial);
+    return () => window.removeEventListener(LOCALE_EVENT, onSync);
   }, [initial]);
-
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    document.documentElement.dir = dirOf(locale);
-  }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-    const apply = () => {
-      setLocaleState(next);
-      window.dispatchEvent(new CustomEvent<Locale>(LOCALE_EVENT, { detail: next }));
-    };
-    if (next === "en" || next === "ar") {
-      apply();
-      return;
-    }
-    void ensureLocale(next).then(apply);
+    void announce(next);
   }, []);
 
   const value = useMemo(() => ({ locale, setLocale }), [locale, setLocale]);

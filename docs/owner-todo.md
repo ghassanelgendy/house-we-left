@@ -5,9 +5,21 @@ submission does. Newest status at the top of each item.
 
 Rows are in the order they must happen. The `#` is a fixed id that other
 documents use (for example "owner-todo 2" in [deploy-day.md](deploy-day.md)),
-so it is not renumbered. Last reviewed 2026-12-15. Items 2, 6 and 7 are
+so it is not renumbered. Last reviewed 2026-12-22. Items 2, 6 and 7 are
 partly done in practice: the app is live and the repo is public. What
 remains open in each row is the account and entrant question in item 1.
+
+## Next five, as of 2026-12-22
+
+1.  **Decide the one entry (#1).** The rules allow one per person or team. If
+    another repo of yours is also meant to be entered, pick one.
+2.  **Sign in and approve a deploy.** `aws login --profile hwl`, then say
+    yes to preview, and to production after checking it. The live site does not
+    have the 2026-12-22 improvements.
+3.  **Record the six voice notes (#4)**, by Dec 28.
+4.  **One real family session (#13)**, by Jan 8. It is the only proof of
+    usefulness the entry still lacks.
+5.  **Video, article, submit (#8, #9, #15)**, by Jan 12 to 15.
 
 ## Open, in order
 
@@ -20,7 +32,7 @@ remains open in each row is the account and entrant question in item 1.
 | 12 | Set a free uptime monitor to call `<live URL>/api/health` daily and e-mail you on failure. If it fails: `aws amplifygen3 backend resume` ([deploy-day.md](deploy-day.md) step 14) | Judge traffic to the demo does not touch the backend, so it can pause unnoticed. A pause caused by running out of the monthly compute allowance cannot be resumed until the 1st | Day of the production deploy | Open |
 | 7 | Approve the production deploy: say yes to Claude, or run [deploy-day.md](deploy-day.md) step 16 yourself, then put the production URL in the README (`[LIVE URL]`) | Standards: production needs the owner's yes. Steps 1 to 15 of deploy-day first | After the preview checks; before recording the video | Open |
 | 5 | Confirm the name, "The House We Left" or "The House We Remember", and tell Claude (one constant in `src/lib/brand.ts`) | The name is said in the video and printed on every page | Before the recordings (Dec 28) | Open |
-| 4 | Record the demo voice notes: 6 clips, 10 to 25 seconds, by people who agree in writing to be published, following [demo-recordings.md](demo-recordings.md). Put them in `public/demo/audio/`, mark them `ready` in `src/demo/house.ts` (or hand them to Claude), run `npm run check` | The walk-through is strongest with voices in the rooms | **Dec 28** | Open. The recording guide with the six scripts in Arabic and English now exists |
+| 4 | Record the demo voice notes: 6 clips, 10 to 25 seconds, by people who agree in writing to be published, following [demo-recordings.md](demo-recordings.md). Put them in `public/demo/audio/`, run `npm run add-voices` (it checks them and switches them on), then `npm run check` | The walk-through is strongest with voices in the rooms | **Dec 28** | Open. The recording guide with the six scripts in Arabic and English now exists |
 | 14 | Read the demand threads the research could not open (Reddit, ThriftyFun) and tell Claude what they say | Needed before quoting demand in the article | Before the article (Jan 8) | Open |
 | 13 | Run one real family session: three relatives rebuild one real house on the live app. Ask for written permission to quote them; send Claude their words and what went wrong | Scoring asks for proof the app helps. Their words fill the article's "[WHAT HAPPENED WHEN A REAL FAMILY USED IT]" | **Jan 8** | Open |
 | 6 | Create the public GitHub repo and push the code; send Claude the URL | The build VM has no git credentials. The README, video description and article need `[REPO URL]` | Before the video upload (about Jan 10) | Open |

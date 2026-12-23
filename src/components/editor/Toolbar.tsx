@@ -38,7 +38,7 @@ export interface ToolbarProps {
   onRemoveFurniture?: (id: string) => void;
   onOpenRoomMemories?: () => void;
   onChatRoom?: () => void;
-  /** Why chat is not available, shown with a disabled chat button. */
+  /** Why chat is not available, shown as one quiet line. */
   chatWhy?: string;
   /** A button that cannot act right now was pressed; `why` is its reason. */
   onBlocked: (why: string) => void;
@@ -123,12 +123,10 @@ export function Toolbar({
   onAdd, onAddInside, onUndo, onRedo, onRename, onRemove, onToggleDoor, onAddFurniture, onRotateFurniture, onRemoveFurniture, onOpenRoomMemories, onChatRoom, chatWhy, onBlocked,
 }: ToolbarProps) {
   const t = useT();
-  const none = selected ? null : t("editor.whyNoSelection");
   return (
     <div className={styles.toolbar} role="group" aria-label={t("editor.toolbarLabel")}>
       <div className={styles.bar} data-tour="add">
         <Tool label={t("editor.add")} why={addWhy} primary onPress={onAdd} onBlocked={onBlocked} />
-        <Tool label={t("editor.addInside")} why={addWhy ?? (onAddInside ? null : t("editor.whyNoSelection"))} onPress={onAddInside ?? (() => undefined)} onBlocked={onBlocked} />
         <Tool label={t("editor.undo")} why={undoWhy} onPress={onUndo} onBlocked={onBlocked} />
         <Tool label={t("editor.redo")} why={redoWhy} onPress={onRedo} onBlocked={onBlocked} />
       </div>
@@ -142,22 +140,23 @@ export function Toolbar({
         {selected
           ? <p className={styles.roomName}><bdi>{selected.label}</bdi></p>
           : <p className={styles.hint}>{t("editor.chooseRoom")}</p>}
-        <div className={styles.bar}>
+        {selected ? <div className={styles.bar}>
           <Tool
             label={t("editor.rename")}
-            why={none}
+            why={null}
             onPress={onRename}
             onBlocked={onBlocked}
-            expanded={selected ? sheetOpen : undefined}
-            controls={selected && sheetOpen ? sheetId : undefined}
+            expanded={sheetOpen}
+            controls={sheetOpen ? sheetId : undefined}
           />
           <Tool
             label={t("editor.remove")}
-            why={none ?? selected?.removeWhy ?? null}
+            why={selected.removeWhy}
             onPress={onRemove}
             onBlocked={onBlocked}
           />
-        </div>
+          {onAddInside ? <Tool label={t("editor.addInside")} why={addWhy} onPress={onAddInside} onBlocked={onBlocked} /> : null}
+        </div> : null}
         {selected ? (
           <details className={styles.more} data-tour="doors">
             <summary className={styles.summary}>{t("editor.doorsLegend", { name: selected.label })}</summary>
@@ -219,10 +218,7 @@ export function Toolbar({
           </div>
         ) : null}
         {!onChatRoom && chatWhy ? (
-          <div className={styles.memoryJump}>
-            <button type="button" className="action-secondary" aria-disabled="true" onClick={() => undefined}>{t("chat.open")}</button>
-            <p>{chatWhy}</p>
-          </div>
+          <p className={styles.hint}>{chatWhy}</p>
         ) : null}
         {selected && onOpenRoomMemories ? (
           <div className={styles.memoryJump} data-tour="memory">

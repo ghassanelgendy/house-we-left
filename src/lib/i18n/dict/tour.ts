@@ -33,7 +33,7 @@ export const tour: Dict = {
     editTabsBody: "When you are done, open Walk to add memories.",
   },
   ar: {
-    open: "كيف أستخدمه؟",
+    open: "مساعدة",
     stepOf: "{n} من {total}",
     next: "التالي",
     back: "السابق",

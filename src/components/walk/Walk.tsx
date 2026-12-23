@@ -99,6 +99,9 @@ export function Walk({
   const plan = useMemo(() => versions.find((v) => v.memberId === personId)?.plan ?? null, [versions, personId]);
   const [morph, setMorph] = useState<Morph | null>(null);
   const frame = useRef(0);
+  /** The button that carries the walk on: start, next room, finish or back to the start. */
+  const onward = useRef<HTMLButtonElement>(null);
+  const stepped = useRef(false);
   const order = useMemo(() => (plan ? walkOrder(plan) : []), [plan]);
   const rooms = useMemo(() => new Map((plan?.rooms ?? []).map((r) => [r.key, r])), [plan]);
 
@@ -271,6 +274,7 @@ export function Walk({
   };
 
   const restart = () => {
+    stepped.current = true;
     setNotice("");
     clearTimers();
     stopMorph();
@@ -283,9 +287,24 @@ export function Walk({
   };
 
   const finish = () => {
+    stepped.current = true;
     audio.pause();
     setFinished(true);
   };
+
+  /** Moves to a room from the walk's own buttons, which may go away once it is reached. */
+  const stepTo = (key: string | undefined) => {
+    if (!key) return;
+    stepped.current = true;
+    goTo(key);
+  };
+  // A button that was pressed and is now gone or off hands the focus to the one that carries on.
+  useEffect(() => {
+    if (!stepped.current) return;
+    stepped.current = false;
+    const held = document.activeElement;
+    if (!held || held === document.body || held.matches(":disabled")) onward.current?.focus({ preventScroll: true });
+  }, [currentKey, finished]);
 
   const index = currentKey ? order.indexOf(currentKey) : -1;
   /** False when the visitor stands in a room this person's version does not have. */
@@ -335,6 +354,15 @@ export function Walk({
         <p role="status" className={notice ? styles.notice : "visually-hidden"}>
           <bdi>{notice}</bdi>
         </p>
+        {/* Always on the page, so a screen reader hears each room as the walk reaches it. */}
+        <p role="status" className="visually-hidden">
+          {plan && currentKey !== null && !finished ? (
+            <bdi>
+              {names.roomByKey(currentKey)}. {t("walk.asPerson", { name: versionOwner })}
+              {remembered ? `. ${t("walk.progress", { n: index + 1, total: order.length })}` : null}
+            </bdi>
+          ) : null}
+        </p>
         {!plan ? (
           <p>{t("walk.noPlan")}</p>
         ) : finished ? (
@@ -342,7 +370,7 @@ export function Walk({
             <h2 className={styles.roomName}>{t("walk.endTitle")}</h2>
             <p>{t("walk.endBody")}</p>
             <p>
-              <button type="button" className="text-button" onClick={restart}>
+              <button ref={onward} type="button" className="text-button" onClick={restart}>
                 {t("walk.backToStart")}
               </button>
             </p>
@@ -354,7 +382,7 @@ export function Walk({
             </h2>
             {people}
             <p>
-              <button type="button" className="action" onClick={() => order[0] && goTo(order[0])}>
+              <button ref={onward} type="button" className="action" onClick={() => stepTo(order[0])}>
                 {t("walk.start")}
               </button>
             </p>
@@ -364,7 +392,7 @@ export function Walk({
           <>
             {people}
             <nav className={styles.controls} aria-label={t("walk.controls")}>
-              <p className={styles.progress} aria-live="polite">
+              <p className={styles.progress}>
                 <bdi>{t("walk.asPerson", { name: versionOwner })}</bdi>
                 {remembered ? ` · ${t("walk.progress", { n: index + 1, total: order.length })}` : null}
               </p>
@@ -375,11 +403,11 @@ export function Walk({
               )}
               <div className={styles.buttons}>
                 {index < order.length - 1 && order.length > 0 ? (
-                  <button type="button" className="action" onClick={() => goTo(order[index + 1] as string)}>
+                  <button ref={onward} type="button" className="action" onClick={() => stepTo(order[index + 1])}>
                     {t("walk.next")}
                   </button>
                 ) : (
-                  <button type="button" className="action" onClick={finish}>
+                  <button ref={onward} type="button" className="action" onClick={finish}>
                     {t("walk.finish")}
                   </button>
                 )}
@@ -387,7 +415,7 @@ export function Walk({
                   type="button"
                   className="text-button"
                   disabled={index <= 0}
-                  onClick={() => goTo(order[index - 1] as string)}
+                  onClick={() => stepTo(order[index - 1])}
                 >
                   {t("walk.previous")}
                 </button>
@@ -411,7 +439,7 @@ export function Walk({
             <p className={styles.note}>
               <bdi>{t("walk.trayBody", { name: versionOwner })}</bdi>
             </p>
-            <PinList pins={strays} onDeleted={() => void onChanged?.()} {...shared} />
+            <PinList key={currentKey ?? "start"} pins={strays} onDeleted={() => void onChanged?.()} {...shared} />
           </section>
         ) : null}
         </div>

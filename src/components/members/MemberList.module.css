@@ -16,7 +16,7 @@
   box-shadow: var(--shadow-ink-md);
 }
 .name { font-family: var(--font-display); font-size: clamp(1.2rem, 1.05rem + 0.4vw, 1.45rem); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
-.meta { font-family: var(--font-mono); font-size: var(--step-mono); color: var(--paper-muted); }
+.meta { font-family: var(--font-body); font-size: var(--step-small); color: var(--paper-muted); }
 
 .confirm {
   display: grid;

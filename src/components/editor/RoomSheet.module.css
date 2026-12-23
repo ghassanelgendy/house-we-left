@@ -22,6 +22,6 @@
 .kinds { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
 .legend { padding: 0; margin-block-end: 6px; font-weight: 700; font-size: var(--step-small); }
 .kindGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
-.kind { display: flex; align-items: center; gap: 10px; min-block-size: 42px; cursor: pointer; font-size: var(--step-small); }
+.kind { display: flex; align-items: center; gap: 10px; min-block-size: 44px; cursor: pointer; font-size: var(--step-small); }
 
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
