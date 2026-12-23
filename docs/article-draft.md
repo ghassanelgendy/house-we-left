@@ -1,6 +1,6 @@
 # Article draft: The House We Left
 
-For AWS Builder Center. Draft written 2026-12-11, updated 2026-12-21 to match the live app:
+For AWS Builder Center. Draft written 2026-12-11, updated 2026-12-22 to match the live app:
 Bedrock verified and live in production, 8 languages with LTR/RTL, family chat with read receipts, live and repo links filled in. Everything in square brackets is a
 placeholder the owner must fill or confirm before publishing. Delete this
 header block and two of the three titles before publishing.
@@ -27,7 +27,11 @@ only in a few heads, slightly different in each one.
 The House We Left is a web app for that moment. A family draws the home
 together. Each relative keeps their own version of the plan. Memories,
 photos and voice notes sit inside the rooms. Then anyone can walk
-through the house from the front door and hear the people who lived there.
+through the house from the front door and hear the people who lived there. A
+model can turn a spoken-style description into a list of rooms, but it never
+draws a wall: plain code does that.
+
+[WHY YOU BUILT THIS: ONE OR TWO TRUE SENTENCES FROM THE OWNER]
 
 I built it for the AWS Amplify your Ideas competition, category
 #personal-expression.
@@ -53,12 +57,13 @@ memory in it are invented for the example.**
 
 **Walk.** Start at the front door and tap "Next room". A marker moves through
 the doors. Each room shows written memories, photos and voice notes with
-captions. Mid-walk, switch to Karim's version: the walls glide to where he
+captions. Where a recording is missing, your device can read the words aloud,
+clearly labelled as its own voice and not the relative's. Mid-walk, switch to Karim's version: the walls glide to where he
 remembers them.
 
 **Layers.** All versions are lined up on the front door as coloured outlines.
-For each room the app takes the median rectangle across versions; a version
-agrees when its room covers at least half of it. The result reads "3 of 5
+For each room the app finds the middle position across everyone's versions; if
+your room covers at least half of that, you agree. The result reads "3 of 5
 remember the kitchen here". A pantry only Teta Aida drew is kept and marked
 "Only Teta Aida remembers this room". Nobody is corrected. The biggest
 differences become neutral questions for the next family call.
@@ -82,8 +87,8 @@ https://house-we-left.amplify.app and the example house needs no account.
 and a QR code to an invite link. "Download everything" builds a ZIP in the
 browser. Deleting a house needs its title typed out.
 
-One rule holds everywhere: anything a model draws is labelled as a first
-guess. A voice note is saved only after the person recording ticks that the
+Two rules hold everywhere. Any room list a model suggests is labelled as a
+first guess. A voice note is saved only after the person recording ticks that the
 speaker agreed.
 
 ## How it is built
@@ -99,25 +104,30 @@ role can insert, update or delete. Every write goes through a route handler
 that asks one `authorise(caller, action, target)` function and validates the
 whole plan.
 
-A policy test runs 191 checks against a local copy of the Amplify stack, and
-all pass. Another family and a signed-out caller read nothing. A guest can
+A policy test runs 191 checks against a local copy of the Amplify stack; all
+passed on 11 December. Another family and a signed-out caller read nothing. A guest can
 change only their own pins and version, and a revoked link locks them out.
 An upload typed as XML, or whose first bytes do not match its type, is
 refused. Photos and voice notes, at most 4 MB each, go through the app into
-a database table, because Gen 3 has no storage feature.
+a database table, because Gen 3 has no built-in
+storage feature; an S3 bucket can be attached later.
 
 To describe a house in words, the app asks Amazon Bedrock, Nova Lite
 (amazon.nova-lite-v1:0), through Converse, for a room graph: rooms, and how
 they relate. My code places the rooms, so the model never draws a wall.
-This is verified for English and Arabic. Arabic needed a fallback: when a
-forced tool choice produced an invalid ToolUse sequence, the app retries
-with automatic tool choice and extracts the room graph cleanly. The example
+This is verified for English and Arabic. Arabic needed a fallback: when forcing the model to answer through a tool gave
+a malformed answer, the app asks again and lets the model choose. The example
 house replays a recorded Nova Lite response for Teta Aida's Arabic
 description, so the demo makes no model call and costs nothing to run.
 
-Also: 439 unit tests (21 Dec, including full translation key and placeholder
-parity across all eight languages), and a browser test of 16 journeys at phone
-and desktop sizes (11 Dec).
+Also: 441 unit tests, including full translation key and placeholder parity
+across all eight languages, and a browser test of 16 journeys at phone and
+desktop sizes. Both passed on 22 December.
+
+[AFTER THE NEXT DEPLOY: MEASURE THE LIVE SITE AGAIN.] In a lab test of a local
+production build, on a simulated slow phone, the front page paints its largest
+element in 1.7 seconds and the example house in 1.8 (medians of nine runs), with
+no layout shift.
 
 ## How I used the AWS Amplify skill
 
@@ -139,7 +149,7 @@ would cover them. The skill showed that Gen 3 has no anonymous sign-in, and
 that `auth.uid()` returns text, not a UUID. Relatives became guests with a
 per-house secret in an HttpOnly cookie, and every user id column became
 text. Learning that from the docs took minutes.
-Learning it from a failing build would have cost a day.
+Learning it from a failing build would have cost far longer.
 
 The second came from a review. Five separate reviewers, each starting fresh,
 read the code. The security reviewer found that my media check accepted any
@@ -150,6 +160,11 @@ check of each file's first bytes, and a sandbox on every media answer.
 Other reviews found a way to lose memories when moving a house into an
 account, an open redirect, and three ways autosave could overwrite newer
 work. All were fixed.
+
+The third was a page that turned around. In Arabic, the front page loaded left
+to right, then flipped. One effect was setting the default direction on its
+first run, before the real language arrived. Skipping that one run took the
+layout shift score from 0.597 to 0.004.
 
 ## A tip for the community
 

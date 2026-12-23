@@ -31,7 +31,7 @@
 .field { display: grid; gap: 6px; inline-size: 100%; }
 
 .stack { display: grid; gap: 12px; justify-items: start; inline-size: 100%; }
-.status { font-family: var(--font-body); font-size: var(--step-small); color: var(--fern); font-weight: 600; }
+.status { font-family: var(--font-body); font-size: var(--step-small); color: var(--fern-text); font-weight: 600; }
 .status:empty, .error:empty { display: none; }
 .error { color: var(--terracotta); font-weight: 700; }
 

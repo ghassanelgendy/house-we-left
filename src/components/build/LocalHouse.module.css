@@ -42,7 +42,7 @@
   display: inline-block;
   font-family: var(--font-body);
   font-size: var(--step-small);
-  color: var(--fern);
+  color: var(--fern-text);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -68,7 +68,7 @@
   font-weight: 600;
 }
 .toastText { min-inline-size: 0; }
-.toastButton { flex: none; min-block-size: 40px; padding-inline: 14px; }
+.toastButton { flex: none; min-block-size: 44px; padding-inline: 14px; }
 
 .hints {
   display: grid;

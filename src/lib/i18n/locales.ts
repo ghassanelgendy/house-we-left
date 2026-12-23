@@ -25,7 +25,7 @@ export function homePath(locale: Locale): string {
 
 /** hreflang entries for the front page. */
 export function languageAlternates(): Record<string, string> {
-  return Object.fromEntries(LOCALES.map((l) => [l.code, homePath(l.code)]));
+  return { ...Object.fromEntries(LOCALES.map((l) => [l.code, homePath(l.code)])), "x-default": "/" };
 }
 
 export function isLocale(value: unknown): value is Locale {

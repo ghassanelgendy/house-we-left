@@ -173,19 +173,23 @@ const TOUR_SEEN = "hwl.tour.seen";
 /** What each tab's tour says; a stop whose part is not on the screen is left out. */
 const TOURS: Record<string, TourStep[]> = {
   edit: [
-    { target: '[data-tour="plan"]', title: "tour.editPlanTitle", body: "tour.editPlanBody" },
+    { target: '[data-tour="plan"]', title: "tour.editPlanTitle", body: "tour.editPlanBody", first: true },
     { target: '[data-tour="add"]', title: "tour.editAddTitle", body: "tour.editAddBody" },
     { target: '[data-tour="room"]', title: "tour.editRoomTitle", body: "tour.editRoomBody" },
     { target: '[data-tour="doors"]', title: "tour.editDoorsTitle", body: "tour.editDoorsBody" },
     { target: '[data-tour="furniture"]', title: "tour.editFurnitureTitle", body: "tour.editFurnitureBody" },
-    { target: '[data-tour="memory"]', title: "tour.editMemoryTitle", body: "tour.editMemoryBody" },
-    { target: '[data-tour="tabs"]', title: "tour.editTabsTitle", body: "tour.editTabsBody" },
+    { target: '[data-tour="memory"]', title: "tour.editMemoryTitle", body: "tour.editMemoryBody", first: true },
+    { target: '[data-tour="tabs"]', title: "tour.editTabsTitle", body: "tour.editTabsBody", first: true },
   ],
   walk: [
-    { target: '[data-tour="plan"]', title: "tour.walkPlanTitle", body: "tour.walkPlanBody" },
-    { target: '[data-tour="tabs"]', title: "tour.walkTabsTitle", body: "tour.walkTabsBody" },
+    { target: '[data-tour="plan"]', title: "tour.walkPlanTitle", body: "tour.walkPlanBody", first: true },
+    { target: '[data-tour="tabs"]', title: "tour.walkTabsTitle", body: "tour.walkTabsBody", first: true },
   ],
 };
+/** The tour that opens by itself on a first visit is short; "How to use" shows every stop. */
+const FIRST_TOURS: Record<string, TourStep[]> = Object.fromEntries(
+  Object.entries(TOURS).map(([tab, steps]) => [tab, steps.filter((s) => s.first)]),
+);
 
 const BUILT_IN = [
   { id: "walk", label: "common.tabWalk" },
@@ -221,7 +225,7 @@ export function HouseScreen({
   /** Null until the house has loaded when the first tab depends on it. */
   const [tab, setTab] = useState<string | null>(typeof initialTab === "function" ? null : initialTab ?? "walk");
   const firstTab = useRef(initialTab);
-  const [touring, setTouring] = useState(false);
+  const [touring, setTouring] = useState<false | "first" | "all">(false);
   const endTour = useCallback(() => {
     setTouring(false);
     try {
@@ -426,7 +430,7 @@ export function HouseScreen({
       // Without storage the tour could never be remembered, so it is not forced on anyone.
     }
     if (seen) return;
-    const timer = window.setTimeout(() => setTouring(true), 700);
+    const timer = window.setTimeout(() => setTouring("first"), 700);
     return () => window.clearTimeout(timer);
   }, [loaded, mode, tourSteps, current]);
   const hasEdit = tabs.some((item) => item.id === "edit");
@@ -475,7 +479,7 @@ export function HouseScreen({
       <div className={styles.bar}>
         <Link className="back-chip" href={backTo?.href ?? homePath(locale)}>{backTo?.label ?? t("common.home")}</Link>
         {load.status === "ready" && tourSteps ? (
-          <button type="button" className="text-button" onClick={() => setTouring(true)}>{t("tour.open")}</button>
+          <button type="button" className="text-button" onClick={() => setTouring("all")}>{t("tour.open")}</button>
         ) : null}
         <LanguageSwitch />
       </div>
@@ -540,7 +544,7 @@ export function HouseScreen({
           onOpenMemories={openRoomInWalk}
           onEdit={() => choose("edit")}
         />
-        {touring && tourSteps ? <Tour key={current} steps={tourSteps} onClose={endTour} /> : null}
+        {touring && tourSteps ? <Tour key={current} steps={touring === "first" ? (FIRST_TOURS[current] ?? tourSteps) : tourSteps} onClose={endTour} /> : null}
         {extra ? (
           extra.render({ ...ctx, header, panel })
         ) : current === "keep" ? (

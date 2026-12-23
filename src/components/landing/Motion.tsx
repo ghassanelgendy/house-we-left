@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useLocale } from "@/components/i18n/LocaleProvider";
 import { homePath } from "@/lib/i18n/locales";
 import type { Locale } from "@/lib/plan/types";
@@ -15,8 +15,13 @@ export function Motion({ pageLocale }: { pageLocale: Locale }) {
   const router = useRouter();
   const { locale } = useLocale();
 
+  // The inline script marks a loaded page; one reached by a link inside the app needs it done here.
+  useLayoutEffect(() => {
+    document.querySelector("[data-landing]")?.setAttribute("data-js", "");
+  }, []);
+
   useEffect(() => {
-    if (locale !== pageLocale) router.replace(homePath(locale), { scroll: false });
+    if (locale !== pageLocale) router.replace(`${homePath(locale)}${location.search}${location.hash}`, { scroll: false });
   }, [locale, pageLocale, router]);
 
   useEffect(() => {

@@ -22,7 +22,6 @@ export const editor: Dict = {
     noNeighbours: "No other room shares a wall with this one, so it can't have a door yet.",
     chooseRoom: "Choose a room on the plan to rename it, give it doors or delete it.",
 
-    whyNoSelection: "Choose a room on the plan first.",
     whyNoUndo: "There is nothing to undo yet.",
     whyNoRedo: "There is nothing to redo.",
     whyFull: "A house can have up to {max} rooms.",
@@ -131,7 +130,6 @@ export const editor: Dict = {
     noNeighbours: "لا توجد غرفة أخرى تشاركها جدارًا، فلا يمكن فتح باب لها الآن.",
     chooseRoom: "اختر غرفة من المخطط لتغيير اسمها أو فتح أبواب لها أو حذفها.",
 
-    whyNoSelection: "اختر غرفة من المخطط أولًا.",
     whyNoUndo: "لا يوجد ما تتراجع عنه بعد.",
     whyNoRedo: "لا يوجد ما يُعاد.",
     whyFull: "أقصى عدد للغرف في البيت {max} غرفة.",

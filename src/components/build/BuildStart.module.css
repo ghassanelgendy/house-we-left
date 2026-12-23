@@ -1,5 +1,10 @@
 .column { display: grid; gap: 20px; align-content: start; justify-items: start; }
 .column > * { min-inline-size: 0; }
+/* One measure for the whole column, so a button starts where the text above it starts. */
+.column { --side: max(var(--margin), calc((100% - 48ch) / 2)); padding-inline: var(--side); }
+.column > *:not(:first-child), .column > .bar { margin-inline: 0; }
+.column { padding-block-start: calc(8px + clamp(16px, 2.5vw, 24px)); }
+.column::before { position: absolute; inset: 0 0 auto; margin: 0; }
 
 .bar {
   display: flex;
@@ -12,9 +17,9 @@
   border-bottom: 2px solid var(--paper-ink);
 }
 .barActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.barActions :global(.action-ghost) { min-height: 40px; padding: 0 12px; font-size: var(--step-small); }
+.barActions :global(.action-ghost) { min-height: 44px; padding: 0 12px; font-size: var(--step-small); }
 
-.heading { font-family: var(--font-display); font-size: var(--step-head); text-align: start; text-wrap: balance; }
+.heading { inline-size: 100%; font-family: var(--font-display); font-size: var(--step-head); text-align: start; text-wrap: balance; }
 .sub {
   font-family: var(--font-body);
   font-size: var(--step-small);
@@ -39,14 +44,14 @@
 .houseLink {
   display: inline-flex;
   align-items: center;
-  min-block-size: 40px;
+  min-block-size: 44px;
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 1.1rem + 0.4vw, 1.5rem);
   font-weight: 600;
   line-height: 1.15;
   text-decoration: none;
 }
-.houseLink:hover { color: var(--fern); text-decoration: underline; text-underline-offset: 0.2em; }
+.houseLink:hover { color: var(--fern-text); text-decoration: underline; text-underline-offset: 0.2em; }
 .remove { padding-block: 0; }
 
 .form {
@@ -89,4 +94,13 @@
 
 @media (max-width: 800px) {
   .wizardHead .bar { display: none; }
+}
+
+/* Way back, account and language stay on one row on a phone. */
+@media (max-width: 479.98px) {
+  .bar, .barActions { gap: 8px; }
+  .bar > :global(.back-chip), .barActions :global(.action-ghost) { padding-inline: 8px; }
+  .barActions { flex-wrap: nowrap; }
+  .barActions :global(.action-ghost) { white-space: nowrap; }
+  .barActions :global(.lang-select) { padding-inline: 6px; max-inline-size: 92px; }
 }

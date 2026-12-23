@@ -159,7 +159,7 @@
 .item a[data-edge="amber"] { border-inline-start-color: var(--amber); }
 .item a:hover { background: #f5f2ea; }
 .item a:active { transform: translate(1px, 1px); box-shadow: none; }
-.item a:hover .itemTitle, .item a:focus-visible .itemTitle { color: var(--fern); }
+.item a:hover .itemTitle, .item a:focus-visible .itemTitle { color: var(--fern-text); }
 
 .itemBody { display: grid; gap: 6px; min-inline-size: 0; }
 .itemTitle { overflow-wrap: anywhere; font-family: var(--font-display); font-size: clamp(1.25rem, 1.1rem + 0.4vw, 1.5rem); font-weight: 600; line-height: 1.15; }
@@ -180,7 +180,7 @@
   .modeTabs { display: grid; grid-template-columns: 1fr 1fr; inline-size: 100%; }
 }
 .modeTab {
-  min-block-size: 42px;
+  min-block-size: 44px;
   padding: 0 18px;
   border: 0;
   background: transparent;

@@ -75,6 +75,8 @@ export function PinList({
 
   /** The example house's "photos" are drawings, and say so. */
   const demo = store.mode === "demo";
+  /** Its words exist in English and Arabic only, whatever language the page is in. */
+  const spoken: Locale = demo ? "en" : locale;
 
   return (
     <ul className={styles.pins}>
@@ -125,7 +127,11 @@ export function PinList({
                   type="button"
                   className="action"
                   aria-label={t(playing ? "walk.pauseAria" : "walk.playAria", { name: author })}
-                  onClick={() => (playing ? audio.pause() : onPlay(pin))}
+                  onClick={() => {
+                    aloud.stop();
+                    if (playing) audio.pause();
+                    else onPlay(pin);
+                  }}
                 >
                   {t(playing ? "walk.pause" : "walk.play")}
                 </button>
@@ -168,7 +174,7 @@ export function PinList({
                   ) : null}
                 </div>
                 <p className={styles.voiceCardNote}>{t("walk.pending")}</p>
-                {aloud.available(text, locale) ? (
+                {aloud.available(text, spoken) ? (
                   <>
                     <button
                       type="button"
@@ -176,7 +182,7 @@ export function PinList({
                       onClick={() => {
                         if (aloud.reading === pin.id) return aloud.stop();
                         audio.pause();
-                        aloud.read(pin.id, text, locale);
+                        aloud.read(pin.id, text, spoken);
                       }}
                     >
                       {t(aloud.reading === pin.id ? "walk.readStop" : "walk.readAloud")}

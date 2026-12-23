@@ -15,7 +15,7 @@ Summary of the competition rules and overview (kept in the team repo, not publis
 | Gate 3: 10 winners | Week of Feb 8 |
 | Winners announced | Week of Feb 22 |
 
-Status as of 2026-12-15. A tick means it is done in the repo and can be
+Status as of 2026-12-22. A tick means it is done in the repo and can be
 checked there. For the video and the article, a tick means the script or
 draft covers the item; the recording and publishing are separate open items.
 Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
@@ -39,9 +39,9 @@ Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
   https://house-we-left.amplify.app (homepage, /demo and /api/health
   checked 2026-12-15; health returned ok with db true on recheck)
 
-**Status:** live. 388 unit tests pass (2026-12-15). On 2026-12-11
-`npm run check` passed, the smoke test passed 16 of 16, and the policy
-test passed 191 of 191 on the local stack. Keep a daily /api/health ping
+**Status:** live, but the 2026-12-22 improvements are not deployed yet. On
+2026-12-22 the 441 unit tests and the smoke test (16 of 16) passed; the policy
+test last passed on 2026-12-11 (191 of 191, local stack). Keep a daily /api/health ping
 running through judging so the free-plan backend never pauses unnoticed
 (owner-todo 12).
 

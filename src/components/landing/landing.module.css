@@ -71,6 +71,7 @@
 
 .brand {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   gap: 10px;
   text-decoration: none;
@@ -105,7 +106,7 @@
 }
 .mastheadBtn {
   white-space: nowrap;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
   font-size: var(--step-small);
 }
@@ -172,7 +173,7 @@
   transition: color 120ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .link:hover { color: var(--fern); }
+  .link:hover { color: var(--fern-text); }
 }
 
 /* ---------- How it works: three statements beside the changing plan ---------- */
@@ -335,7 +336,7 @@
   font-family: var(--font-body);
   font-size: var(--step-small);
   font-weight: 600;
-  color: var(--fern);
+  color: var(--fern-text);
   line-height: 1.2;
 }
 .row {
@@ -419,6 +420,7 @@
 .footer { position: relative; z-index: 3; background: var(--paper); border-top: 2px solid var(--paper-ink); }
 .footLine { display: grid; gap: 8px; padding: 48px var(--pad) 28px; font-size: var(--step-small); color: var(--paper-muted); }
 .footNav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; color: var(--paper-ink); }
+.footNav a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 
 /* ---------- Arabic RTL ---------- */
 
@@ -510,8 +512,8 @@
     animation: rise 520ms var(--ease-expo) forwards;
     animation-delay: calc(var(--i) * 70ms);
   }
+  /* Readable from the first frame: these words only slide, they never start invisible. */
   .page[data-js] .load {
-    opacity: 0;
     transform: translateY(14px);
     animation: arrive 420ms var(--ease-out) forwards;
     animation-delay: calc(60ms + var(--i) * 50ms);
@@ -531,4 +533,4 @@
 }
 
 @keyframes rise { to { transform: none; } }
-@keyframes arrive { to { opacity: 1; transform: none; } }
+@keyframes arrive { to { transform: none; } }

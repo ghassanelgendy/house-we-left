@@ -6,7 +6,7 @@
 | [designs/house-we-left-review.md](designs/house-we-left-review.md) | Independent review findings and what was decided |
 | [designs/art-direction.md](designs/art-direction.md) | Look, type, colour, house rules |
 | [images/aws-architecture.svg](images/aws-architecture.svg) | The AWS view: services, Region and the deploy path |
-| [images/architecture.svg](images/architecture.svg), [images/chat-flow.svg](images/chat-flow.svg) | The AWS architecture and the chat sequence, as shown in the README |
+| [images/architecture.svg](images/architecture.svg), [images/chat-flow.svg](images/chat-flow.svg) | The app in detail and the chat sequence, as shown in the README |
 | [standards.md](standards.md) | How we work |
 | [requirements-checklist.md](requirements-checklist.md) | Everything the submission needs, and dates |
 | [owner-todo.md](owner-todo.md) | Actions only the owner can take |

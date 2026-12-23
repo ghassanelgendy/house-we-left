@@ -10,6 +10,8 @@ export interface TourStep {
   /** Dictionary keys, so the words follow the reader's language. */
   title: string;
   body: string;
+  /** Part of the short tour that opens by itself. */
+  first?: boolean;
 }
 
 const GAP = 12;

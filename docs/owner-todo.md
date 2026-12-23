@@ -5,9 +5,21 @@ submission does. Newest status at the top of each item.
 
 Rows are in the order they must happen. The `#` is a fixed id that other
 documents use (for example "owner-todo 2" in [deploy-day.md](deploy-day.md)),
-so it is not renumbered. Last reviewed 2026-12-15. Items 2, 6 and 7 are
+so it is not renumbered. Last reviewed 2026-12-22. Items 2, 6 and 7 are
 partly done in practice: the app is live and the repo is public. What
 remains open in each row is the account and entrant question in item 1.
+
+## Next five, as of 2026-12-22
+
+1.  **Decide the one entry (#1).** The rules allow one per person or team. If
+    another repo of yours is also meant to be entered, pick one.
+2.  **Sign in and approve a deploy.** `aws login --profile hwl`, then say
+    yes to preview, and to production after checking it. The live site does not
+    have the 2026-12-22 improvements.
+3.  **Record the six voice notes (#4)**, by Dec 28.
+4.  **One real family session (#13)**, by Jan 8. It is the only proof of
+    usefulness the entry still lacks.
+5.  **Video, article, submit (#8, #9, #15)**, by Jan 12 to 15.
 
 ## Open, in order
 
