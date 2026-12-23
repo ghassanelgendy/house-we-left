@@ -9,10 +9,11 @@ version of it, and their memories in the rooms.
 
 [**Walk through the example house**](https://house-we-left.amplify.app/demo) (no sign-up)
 &nbsp;·&nbsp; [Live app](https://house-we-left.amplify.app)
-&nbsp;·&nbsp; Video: [VIDEO URL]
-&nbsp;·&nbsp; Article: [ARTICLE URL]
+&nbsp;·&nbsp; [Architecture](#architecture-on-aws)
+&nbsp;·&nbsp; [Run it](#run-it)
+<!-- Owner: add the video and article links here before submitting. -->
 
-AWS Amplify your Ideas competition · `#personal-expression` · Amplify Gen 3, free plan · MIT
+AWS Amplify your Ideas competition · `#personal-expression` · AWS Amplify Gen 3 · MIT
 
 </div>
 
@@ -45,7 +46,7 @@ lived there can still describe it.
 
 | Walk | Layers | Arabic, right to left |
 | :---: | :---: | :---: |
-| <img src="docs/images/phone-walk.jpg" width="220" alt="On a phone: standing in the kitchen of the example house, with Teta Aida's memory of cardamom coffee"> | <img src="docs/images/layers.jpg" width="440" alt="Five relatives' outlines over one floor plan, with rooms coloured by whether the family agrees"> | <img src="docs/images/phone-arabic.jpg" width="220" alt="The same screen in Arabic, laid out right to left while the plan keeps its true orientation"> |
+| <img src="docs/images/phone-walk.jpg" width="220" alt="On a phone: standing in the kitchen of the example house, with Teta Aida's memory of cardamom coffee"> | <img src="docs/images/layers.jpg" width="440" alt="Five relatives' outlines over one floor plan. The kitchen is chosen: 3 of 5 remember it here, Karim and Laila remember it somewhere else"> | <img src="docs/images/phone-arabic.jpg" width="220" alt="The same screen in Arabic, laid out right to left while the plan keeps its true orientation"> |
 
 The example family is invented, and its recordings are still to be added. Until
 then every voice note shows its words, and your device can read them aloud.
@@ -76,8 +77,7 @@ labelled a first guess. The family can take or delete everything at any time.
 4.  `authorise(caller, action, target)` decides, and only then is Postgres touched. The server's own database client bypasses row level security, so this check runs first on every house request. Row level security guards the other door: anyone who calls the database directly.
 5.  For "Describe your house", Nova Lite returns a list of rooms and how they connect. **The model never draws a wall:** plain, tested code places the rooms, so they cannot overlap.
 
-<details>
-<summary><b>Inside the app: stores, routes and tables</b></summary>
+### Inside the app
 
 ![Detail: the browser's three stores, the Next.js routes, and the Amplify Auth, Postgres, optional S3 and Bedrock services they call](docs/images/architecture.svg)
 
@@ -95,18 +95,49 @@ security covers direct calls to the database, where a signed-in person can read
 only their own houses, and the chat tables have no client
 grant at all: only the server, after `authorise`, can read or write them.
 
-</details>
+### From words to rooms
 
-<details>
-<summary><b>How a chat line travels</b></summary>
+```mermaid
+sequenceDiagram
+    actor P as Signed-in person
+    participant A as /api/describe
+    participant D as Amplify Postgres
+    participant B as Bedrock Nova Lite
+    participant C as Our code
+    P->>A: "On your left, the kitchen..."
+    A->>D: Count this try (10 a person, 150 in all, per day)
+    A->>B: Converse API, one tool: list the rooms
+    B-->>A: Rooms and how they connect, no coordinates
+    A->>C: Check the list
+    C-->>P: Place the rooms on the grid, none overlapping
+    P->>P: Correct the first guess by hand
+```
+
+### What the database holds
+
+```mermaid
+erDiagram
+    USER ||--o{ HOUSES : owns
+    HOUSES ||--o{ INVITES : "is shared by"
+    HOUSES ||--o{ MEMBERS : "is remembered by"
+    INVITES |o--o{ MEMBERS : "lets in"
+    MEMBERS ||--o| PLAN_VERSIONS : "draws their own"
+    MEMBERS ||--o{ PINS : "leaves memories"
+    HOUSES ||--o{ MEDIA : "keeps photos and voices"
+    MEMBERS ||--o{ ROOM_MESSAGES : writes
+    MEMBERS ||--o| CHAT_READS : "has read up to"
+```
+
+Each person has a plan row of their own (one per house, enforced by the
+database), so versions sit side by side instead of replacing each other. A `usage` table counts daily limits.
+
+### How a chat line travels
 
 ![Sequence: a message shows at once, is stored, appears once as a pop-up for the other person, and their reading becomes "Seen by" for the sender](docs/images/chat-flow.svg)
 
 Chat uses short polling (3 s while the chat is open, 6 s while closed, and only
 while the tab is visible) instead of websockets, which keeps it inside the free
 plan. Lines carry a client-made id, so a retry never duplicates one.
-
-</details>
 
 ### How Amplify is used
 
@@ -186,7 +217,7 @@ variables), resuming a paused backend and switching on "Describe your house":
 
 ## Licence and credits
 
-MIT. See [LICENSE](LICENSE). Cormorant Garamond, PT Sans and the Noto Arabic and
-Devanagari faces are used under the SIL Open Font License. The architecture
+MIT. See [LICENSE](LICENSE). Cormorant Garamond, PT Sans, Amiri and the Noto
+Arabic and Devanagari faces are used under the SIL Open Font License. The architecture
 diagram uses the official AWS Architecture Icons. Built with Next.js, React and
 the AWS Amplify skill from the AWS Agent Toolkit.

@@ -42,7 +42,7 @@ svg{font-family:Helvetica,Arial,sans-serif;font-size:12px}
 
     <!-- AWS region -->
     <rect class="region" x="276" y="14" width="808" height="572" rx="8"/>
-    <text class="h" x="292" y="36" style="fill:#c25b0a">AWS · eu-north-1 · Amplify Gen 3 · free plan</text>
+    <text class="h" x="292" y="36" style="fill:#c25b0a">AWS · eu-north-1 · Amplify Gen 3</text>
 
     <!-- Hosting -->
     <rect class="aws" x="300" y="68" width="320" height="50" rx="4"/>
@@ -67,7 +67,7 @@ svg{font-family:Helvetica,Arial,sans-serif;font-size:12px}
     <text class="tm" x="328" y="496">owner: house, invites, members</text>
     <text class="tm" x="328" y="512">member: own version, own pins, chat</text>
     <text class="tm" x="328" y="528">guest: same routes, own cookie</text>
-    <text class="tm" x="328" y="543">checked on every write</text>
+    <text class="tm" x="328" y="543">checked before every house query</text>
 
     <!-- Backend -->
     <rect class="aws" x="720" y="68" width="340" height="76" rx="4"/>
@@ -78,7 +78,7 @@ svg{font-family:Helvetica,Arial,sans-serif;font-size:12px}
     <text class="mono tm" x="734" y="218">plan_versions (jsonb) · pins</text>
     <text class="mono tm" x="734" y="234">room_messages · chat_reads</text>
     <text class="mono tm" x="734" y="250">usage · media (in use today)</text>
-    <text class="tm" x="734" y="274">Writes use the service role, after authorise().</text>
+    <text class="tm" x="734" y="274">The server uses the service role, after authorise().</text>
     <text class="tm" x="734" y="290">Clients get select only, on their own houses.</text>
     <text class="tm" x="734" y="306">Chat tables have no client grant at all.</text>
     <text class="tm" x="734" y="330">Schema = migration files, applied on deploy.</text>
@@ -86,13 +86,13 @@ svg{font-family:Helvetica,Arial,sans-serif;font-size:12px}
     <rect class="aws" x="720" y="382" width="340" height="78" rx="4"/>
     <text class="tb t" x="734" y="403">S3 bucket "media" (optional, not attached)</text><text class="tm" x="734" y="421">photos (1600 px) and voice notes, 4 MB cap</text><text class="tm" x="734" y="437">random keys, 200 MB per house</text>
     <rect class="aws" x="720" y="476" width="340" height="78" rx="4"/>
-    <text class="tb t" x="734" y="497">Amazon Bedrock · Nova Lite</text><text class="tm" x="734" y="515">turns words into a room graph</text><text class="tm" x="734" y="531">forced tool call, off unless enabled</text>
+    <text class="tb t" x="734" y="497">Amazon Bedrock · Nova Lite</text><text class="tm" x="734" y="515">turns words into a room graph</text><text class="tm" x="734" y="531">forced tool call; on in the live app</text>
 
     <!-- Flows -->
     <path class="flow" marker-end="url(#a)" d="M250 93H298"/><text class="tm" x="256" y="84">HTTPS</text>
     <path class="flow" d="M250 252H274"/><path class="flow" d="M274 93V252"/>
     <path class="flow dash" marker-end="url(#a)" d="M250 44H890V66"/>
-    <path class="flow" marker-end="url(#a)" d="M620 106H718"/><text class="tm" x="632" y="100">session</text>
+    <path class="flow" marker-end="url(#a)" d="M620 156H660V106H718"/><text class="tm" x="668" y="100">session</text>
     <path class="flow" marker-end="url(#a)" d="M620 250H718"/><text class="tm" x="632" y="244">queries</text>
     <path class="flow" marker-end="url(#a)" d="M620 420H718" stroke-dasharray="5 4"/><text class="tm" x="632" y="414">files</text>
     <path class="flow" marker-end="url(#a)" d="M620 515H718"/><text class="tm" x="632" y="509">describe</text>
