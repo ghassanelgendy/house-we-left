@@ -134,7 +134,7 @@ list. Configuring `DESCRIBE_ENABLED`:
 | --- | --- | --- |
 | Unit tests | 441 pass (2026-12-22) | `npm test` |
 | Browser journeys | 16 of 16, on phone and desktop sizes (2026-12-22) | `npm run smoke` |
-| Database access rules | 191 of 191 checks (2026-12-11, local Amplify stack) | `node e2e/policies.mjs` |
+| Database access rules | 237 of 237 checks (2026-12-23, local Amplify stack) | `node e2e/policies.mjs` |
 | Largest paint, front page | 1.7 s, median of 9 runs on a slowed-down phone | see below |
 | Largest paint, example house | 1.8 s, median of 9 runs on a slowed-down phone | see below |
 | Layout shift, both pages | 0 | see below |

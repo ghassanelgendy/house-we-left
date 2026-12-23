@@ -104,8 +104,9 @@ role can insert, update or delete. Every write goes through a route handler
 that asks one `authorise(caller, action, target)` function and validates the
 whole plan.
 
-A policy test runs 191 checks against a local copy of the Amplify stack; all
-passed on 11 December. Another family and a signed-out caller read nothing. A guest can
+A policy test runs 237 checks against a local copy of the Amplify stack; all
+passed on 23 December. Another family and a signed-out caller read nothing,
+the family chat included. A guest can
 change only their own pins and version, and a revoked link locks them out.
 An upload typed as XML, or whose first bytes do not match its type, is
 refused. Photos and voice notes, at most 4 MB each, go through the app into
@@ -124,10 +125,10 @@ Also: 441 unit tests, including full translation key and placeholder parity
 across all eight languages, and a browser test of 16 journeys at phone and
 desktop sizes. Both passed on 22 December.
 
-[AFTER THE NEXT DEPLOY: MEASURE THE LIVE SITE AGAIN.] In a lab test of a local
-production build, on a simulated slow phone, the front page paints its largest
-element in 1.7 seconds and the example house in 1.8 (medians of nine runs), with
-no layout shift.
+On Amplify, on a simulated slow phone, the front page paints its largest element
+in 0.97 seconds and the example house in 1.08 (medians of five runs), with no
+layout shift. The version before took 2.37 and 4.35. [MEASURED ON THE PREVIEW
+ENVIRONMENT ON 23 DECEMBER: CONFIRM ON THE LIVE SITE AFTER THE DEPLOY.]
 
 ## How I used the AWS Amplify skill
 
@@ -182,6 +183,12 @@ health route that runs one real query, pinged daily from outside.
 Green tests are not a correct plan. A reviewer who had not seen the code
 found that a room "behind" the hall could land on the front door. Every test
 passed, because none asserted the entrance stays clear. Now it does.
+
+A passing test only covers what it knew about. My access test still passed after
+I added the family chat and 5-digit house codes, because nobody had told it
+about them. When I extended it, the chat was private, but codes could be guessed
+without limit: 400 tries out of 400 went through. Now the whole app allows 300
+tries a day, counted in Postgres, and the test proves it.
 
 Next time I would check the AWS account's service quotas on day one, and put
 a real family in front of the app sooner. [WHAT HAPPENED WHEN A REAL FAMILY

@@ -30,7 +30,7 @@ Route Handlers (/api/*): origin check, Auth session or guest cookie, caps
   - `20261211181857_create_core_tables.sql`
   - `20261211181859_media_fallback_table.sql`
   - `20261211190031_atomic_limits_join_and_media_store.sql`
-- Every table enforces Row-Level Security (RLS), verified by `node e2e/policies.mjs` (191/191 checks: cross-family isolation, signed-out denial, guest scoping to own version/pins, revoked invite lockout, and media sandboxing).
+- Every table enforces Row-Level Security (RLS), verified by `node e2e/policies.mjs` (237/237 checks: cross-family isolation, signed-out denial, guest scoping to own version/pins, revoked invite lockout, and media sandboxing).
 
 ### S3 Media Storage & Presigned / App-Sandboxed Access
 - `src/lib/server/media.ts` uses `@aws-sdk/client-s3` (`PutObjectCommand`, `GetObjectCommand`, `DeleteObjectsCommand`, `HeadObjectCommand`, `ListObjectsV2Command`) when `BUCKET_NAME` and `BUCKET_REGION` are configured, storing photos and voice recordings under `media/<houseId>/<uuid>`.

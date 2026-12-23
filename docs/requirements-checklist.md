@@ -41,7 +41,7 @@ Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
 
 **Status:** live, but the 2026-12-22 improvements are not deployed yet. On
 2026-12-22 the 441 unit tests and the smoke test (16 of 16) passed; the policy
-test last passed on 2026-12-11 (191 of 191, local stack). Keep a daily /api/health ping
+test passed on 2026-12-23 (237 of 237, local stack). Keep a daily /api/health ping
 running through judging so the free-plan backend never pauses unnoticed
 (owner-todo 12).
 
@@ -55,16 +55,16 @@ running through judging so the free-plan backend never pauses unnoticed
 
 ## Demo video
 
-- [x] Under 3 minutes, showing the app working (script: about 2:47, every shot a real screen recording)
+- [x] Under 3 minutes, showing the app working (script: about 2:51, every shot a real screen recording)
 - [x] Says the competition name aloud (script, shot 2)
 - [x] Description **starts** with `#AWSAmplifyCompetition` (script, "YouTube description")
 - [ ] Recorded and cut, under 3:00
 - [ ] Public on YouTube, Vimeo, Facebook Video or Youku
 - [ ] No third-party trademarks, copyrighted music or material without permission (rules in the script; checked on the final cut)
 
-**Status:** script ready in [video-script.md](video-script.md). Recording
-waits for the deploy and the real demo voice notes (owner-todo 4, by
-Dec 28). The owner records, uploads and checks the final cut (owner-todo 8).
+**Status:** script ready in [video-script.md](video-script.md); 11 of its 13
+shots are filmed by `scripts/film.mjs`. Shots 11 and 12 and the narration are
+left, and a second filming once the voice notes are in (owner-todo 4, by Dec 28). The owner records, uploads and checks the final cut (owner-todo 8).
 
 ## Article (published on AWS Builder Center)
 

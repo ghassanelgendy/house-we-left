@@ -16,6 +16,11 @@
  *   - media: only allow-listed types whose first bytes match are stored
  *     (XHTML typed audio/x+xml or image/svg+xml, a JPEG typed audio/mp4 are
  *     415), and every media answer carries a sandbox CSP and nosniff;
+ *   - the family chat: B and a signed-out caller can neither read nor write
+ *     it, nobody can write as someone else, and a relative whose link was
+ *     switched off is shut out of it;
+ *   - guessing 5-digit house codes stops at a daily limit that both routes
+ *     share and that a forged x-forwarded-for does not reset;
  *   - limits that must hold under concurrency (live links per house), typed
  *     name collisions on join (409), moving a relative across links, the
  *     owner removing a relative, stable error codes, and bodies over the cap
@@ -24,7 +29,8 @@
  * house and both users at the end.
  *
  * Environment: API (default http://localhost:3101), APP (default
- * http://localhost:3100), KEY (default hpk_v1.local). No dependencies beyond
+ * http://localhost:3100), KEY (default hpk_v1.local), AUTH_ORIGIN (default
+ * APP). No dependencies beyond
  * the app's own (the SDK's server admin removes the test users).
  */
 import { randomBytes, randomUUID } from "node:crypto";
@@ -32,7 +38,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 const API = process.env.API ?? "http://localhost:3101";
 const APP = process.env.APP ?? "http://localhost:3100";
 const KEY = process.env.KEY ?? "hpk_v1.local";
-const TABLES = ["houses", "invites", "members", "plan_versions", "pins", "usage", "media"];
+/** The origin the auth API trusts, when the app under test runs on another port. */
+const AUTH_ORIGIN = process.env.AUTH_ORIGIN ?? APP;
+const TABLES = ["houses", "invites", "members", "plan_versions", "pins", "usage", "media", "room_messages", "chat_reads"];
 
 let failures = 0;
 let passes = 0;
@@ -62,7 +70,12 @@ async function call(url, { method = "GET", headers = {}, body, cookies = [] } = 
     payload = JSON.stringify(body);
     h["content-type"] ??= "application/json";
   }
-  const response = await fetch(url, { method, headers: h, body: payload, redirect: "manual" });
+  const send = () => fetch(url, { method, headers: h, body: payload, redirect: "manual" });
+  // The server hangs up after refusing an oversized body; a call that picks up that closed connection is sent again.
+  const response = await send().catch((e) => {
+    if (e?.cause?.code === "ECONNRESET" || e?.cause?.code === "UND_ERR_SOCKET") return send();
+    throw e;
+  });
   const text = await response.text();
   let json = null;
   try {
@@ -91,7 +104,7 @@ function rest(path, { jwt, method = "GET", body, prefer } = {}) {
 async function signUp(label) {
   const email = `hwl-e2e-${label}-${randomBytes(4).toString("hex")}@example.com`;
   const password = randomBytes(18).toString("base64url");
-  const headers = { apikey: KEY, origin: APP };
+  const headers = { apikey: KEY, origin: AUTH_ORIGIN };
   const up = await call(`${API}/auth/sign-up/email`, { method: "POST", headers, body: { email, password, name: `Test ${label}` } });
   if (up.status >= 300) throw new Error(`sign-up ${label} failed: ${up.status} ${up.text.slice(0, 200)}`);
   const signIn = await call(`${API}/auth/sign-in/email`, { method: "POST", headers, body: { email, password } });
@@ -167,11 +180,18 @@ async function main() {
   check("A adds a pin (201)", aPin.status === 201, `${aPin.status} ${aPin.text.slice(0, 120)}`);
   const aPinId = aPin.json?.pin?.id;
 
+  // A line in the family chat, and a "seen" mark, so those tables have a row too.
+  const chat = `/api/houses/${houseId}/chat`;
+  const aLine = await app(chat, { method: "POST", cookies: A.cookies, body: { text: "A's chat line" } });
+  check("A writes in the family chat (201)", aLine.status === 201 && aLine.json?.message?.memberId === ownerMemberId, `${aLine.status} ${aLine.text.slice(0, 120)}`);
+  const aSeen = await app(`${chat}/seen`, { method: "POST", cookies: A.cookies, body: {} });
+  check("A marks the chat as seen (200)", aSeen.status === 200, `${aSeen.status}`);
+
   /* --- Data API reads --- */
   for (const table of TABLES) {
     const anon = await rest(`${table}?select=*`);
     check(`anon reads nothing from ${table}`, readsNothing(anon), `${anon.status} ${anon.text.slice(0, 80)}`);
-    const columns = table === "invites" ? "id,house_id" : table === "members" ? "id,house_id" : table === "houses" ? "id" : table === "usage" ? "subject" : "id";
+    const columns = table === "invites" ? "id,house_id" : table === "members" ? "id,house_id" : table === "houses" ? "id" : table === "usage" ? "subject" : table === "chat_reads" ? "house_id" : "id";
     const b = await rest(`${table}?select=${columns}`, { jwt: B.jwt });
     check(`B reads nothing from ${table}`, readsNothing(b), `${b.status} ${b.text.slice(0, 80)}`);
   }
@@ -187,7 +207,7 @@ async function main() {
   check("A cannot read invite token hashes (column not granted)", hashes.status === 401 || hashes.status === 403, `${hashes.status}`);
   const secrets = await rest("members?select=guest_secret_hash", { jwt: A.jwt });
   check("A cannot read guest secret hashes (column not granted)", secrets.status === 401 || secrets.status === 403, `${secrets.status}`);
-  for (const table of ["usage", "media"]) {
+  for (const table of ["usage", "media", "room_messages", "chat_reads"]) {
     const r = await rest(`${table}?select=*`, { jwt: A.jwt });
     check(`A reads nothing from ${table} (server only)`, readsNothing(r), `${r.status}`);
   }
@@ -201,15 +221,18 @@ async function main() {
     pins: { house_id: houseId, member_id: ownerMemberId, room_key: "hall-aaaa", u: 0.1, v: 0.1, kind: "text", body: "direct" },
     usage: { subject: "direct", kind: "join", count: 0 },
     media: { house_id: houseId, key: "x", part: 0, type: "image/png", bytes: 1, data: "\\x00" },
+    room_messages: { house_id: houseId, member_id: ownerMemberId, room_key: "house", body: "direct" },
+    chat_reads: { house_id: houseId, member_id: ownerMemberId },
   };
   const filters = {
     houses: `id=eq.${houseId}`, invites: `house_id=eq.${houseId}`, members: `house_id=eq.${houseId}`,
     plan_versions: `house_id=eq.${houseId}`, pins: `house_id=eq.${houseId}`, usage: "subject=neq.__none__",
-    media: `house_id=eq.${houseId}`,
+    media: `house_id=eq.${houseId}`, room_messages: `house_id=eq.${houseId}`, chat_reads: `house_id=eq.${houseId}`,
   };
   const patches = {
     houses: { title: "Hacked" }, invites: { revoked_at: null }, members: { display_name: "Hacked" },
     plan_versions: { source: "manual" }, pins: { body: "Hacked" }, usage: { count: 0 }, media: { type: "text/html" },
+    room_messages: { body: "Hacked" }, chat_reads: { last_read_at: "2020-01-01T00:00:00Z" },
   };
   for (const [who, jwt] of [["anon", undefined], ["A", A.jwt], ["B", B.jwt]]) {
     for (const table of TABLES) {
@@ -226,6 +249,7 @@ async function main() {
     check(`${who} cannot call rpc/take_invite_join`, rpc2.status >= 400, `${rpc2.status}`);
     const newRpcs = {
       create_house: { p_id: randomUUID(), p_owner: A.id, p_title: "x", p_locale: "en", p_created_at: new Date().toISOString(), p_max_houses: 99 },
+      create_invite_with_code: { p_house: houseId, p_token_hash: "3".repeat(64), p_party_code: "12345", p_max_live: 99 },
       create_invite: { p_house: houseId, p_token_hash: "1".repeat(64), p_max_live: 99 },
       join_new_member: { p_invite: inviteId, p_member: randomUUID(), p_name: "Direct", p_secret_hash: "2".repeat(64) },
       reserve_house_media: { p_house: houseId, p_bytes: 1, p_limit: 999999999 },
@@ -264,6 +288,18 @@ async function main() {
   check("B's house list is empty", bList.status === 200 && Array.isArray(bList.json?.houses) && bList.json.houses.length === 0, bList.text.slice(0, 80));
   const aList = await app("/api/houses", { cookies: A.cookies });
   check("A's house list has the house", aList.status === 200 && aList.json?.houses?.some((h) => h.id === houseId), aList.text.slice(0, 80));
+  for (const [who, cookies, status] of [["B", B.cookies, 403], ["a signed-out caller", [], 401]]) {
+    const read = await app(chat, { cookies });
+    check(`${who} cannot read the family chat (${status})`, read.status === status && !read.text.includes("A's chat line"), `${read.status}`);
+    const write = await app(chat, { method: "POST", cookies, body: { text: "let me in" } });
+    check(`${who} cannot write in the family chat (${status})`, write.status === status, `${write.status}`);
+    const seen = await app(`${chat}/seen`, { cookies });
+    check(`${who} cannot see who has read the chat (${status})`, seen.status === status, `${seen.status}`);
+    const mark = await app(`${chat}/seen`, { method: "POST", cookies, body: {} });
+    check(`${who} cannot mark the chat as seen (${status})`, mark.status === status, `${mark.status}`);
+  }
+  const noOriginChat = await call(`${APP}${chat}`, { method: "POST", cookies: A.cookies, body: { text: "no origin" } });
+  check("a chat line without Origin is refused (403)", noOriginChat.status === 403, `${noOriginChat.status}`);
   const noOrigin = await call(`${APP}/api/houses/${houseId}/pins`, { method: "POST", cookies: A.cookies, body: textPin("no origin") });
   check("a state-changing request without Origin is refused (403)", noOrigin.status === 403, `${noOrigin.status}`);
   const badOrigin = await call(`${APP}/api/houses/${houseId}/pins`, { method: "POST", cookies: A.cookies, headers: { origin: "https://evil.example" }, body: textPin("evil") });
@@ -309,6 +345,12 @@ async function main() {
   check("the guest cannot create invites (403)", gInvite.status === 403, `${gInvite.status}`);
   const gRename = await app(`/api/houses/${houseId}`, { method: "PATCH", cookies: guestCookies, body: { title: "Karim's" } });
   check("the guest cannot rename the house (403)", gRename.status === 403, `${gRename.status}`);
+  const gChat = await app(chat, { cookies: guestCookies });
+  check("the guest reads the family chat (200)", gChat.status === 200 && gChat.json?.messages?.some((m) => m.text === "A's chat line"), `${gChat.status} ${gChat.text.slice(0, 120)}`);
+  const gLine = await app(chat, { method: "POST", cookies: guestCookies, body: { text: "Karim here", memberId: ownerMemberId } });
+  check("the guest's chat line is always their own, whatever name is sent", gLine.status === 201 && gLine.json?.message?.memberId === guestMemberId, `${gLine.status} ${gLine.text.slice(0, 120)}`);
+  const gReuse = await app(chat, { method: "POST", cookies: guestCookies, body: { id: aLine.json?.message?.id, text: "Changed" } });
+  check("the guest cannot reuse the id of A's chat line (409)", gReuse.status === 409, `${gReuse.status}`);
   const forged = guestCookies.map((c) => c.replace(/\.[A-Za-z0-9_-]{22}$/, `.${"A".repeat(22)}`));
   const gForged = await app(`/api/houses/${houseId}`, { cookies: forged });
   check("a guest cookie with a wrong secret gives nothing (401)", gForged.status === 401, `${gForged.status}`);
@@ -399,6 +441,10 @@ async function main() {
   check("after revoking, the guest cannot read the house (403)", gAfter.status === 403, `${gAfter.status}`);
   const gPinAfter = await app(`/api/houses/${houseId}/pins`, { method: "POST", cookies: newGuestCookies, body: textPin("after revoke") });
   check("after revoking, the guest cannot add a pin (403)", gPinAfter.status === 403, `${gPinAfter.status}`);
+  const gChatAfter = await app(chat, { cookies: newGuestCookies });
+  check("after revoking, the guest cannot read the family chat (403)", gChatAfter.status === 403, `${gChatAfter.status}`);
+  const gLineAfter = await app(chat, { method: "POST", cookies: newGuestCookies, body: { text: "still here?" } });
+  check("after revoking, the guest cannot write in the family chat (403)", gLineAfter.status === 403, `${gLineAfter.status}`);
   const joinAfter = await app("/api/join", { method: "POST", body: { token, name: "Someone" } });
   check("the revoked link refuses new joins (410 revoked)", joinAfter.status === 410 && joinAfter.json?.state === "revoked", `${joinAfter.status}`);
   check("the revoked link's refusal carries code link_revoked", joinAfter.json?.code === "link_revoked", joinAfter.text.slice(0, 120));
@@ -460,6 +506,25 @@ async function main() {
     live === 8 && madeInBurst === 2 && burst.filter((r) => r.status === 429).length === 3 && liveAfter === 10,
     `before ${live}, made ${madeInBurst}, statuses ${burst.map((r) => r.status).join(",")}, after ${liveAfter}`,
   );
+
+  /* --- Guessing 5-digit house codes (last: it uses up the day's tries) --- */
+  // Real guesses, each claiming to come from another address.
+  const digits = (i) => String(i).padStart(5, "0");
+  const guess = (path, i) => app(path, {
+    method: "POST", headers: { "x-forwarded-for": `203.0.113.${i % 250}, 198.51.100.${i % 250}` },
+    // A member id that does not exist: even a lucky guess joins nobody.
+    body: path === "/api/join" ? { partyCode: digits(i), memberId: randomUUID() } : { code: digits(i) },
+  });
+  let allowed = 0;
+  for (let i = 0; i < 400; i += 20) {
+    const tries = await Promise.all(Array.from({ length: 20 }, (_, k) => guess(k % 2 ? "/api/join" : "/api/join/code", i + k)));
+    allowed += tries.filter((r) => r.status !== 429).length;
+  }
+  const [spentJoin, spentLookup] = [await guess("/api/join", 1), await guess("/api/join/code", 1)];
+  check("guessing house codes stops at 300 a day, from any address", allowed <= 300 && spentJoin.status === 429, `${allowed} of 400 went through, then ${spentJoin.status}`);
+  check("both routes share the limit (429)", spentLookup.status === 429 && spentLookup.json?.code === "rate_limited", `${spentLookup.status}`);
+  const linkInvite = await app("/api/join", { method: "POST", body: { token: capToken, name: "Cousin 14" } });
+  check("invite links still answer when the code limit is spent", linkInvite.status === 410 && linkInvite.json?.state === "full", `${linkInvite.status}`);
 
   /* --- Clean up --- */
   const del = await app(`/api/houses/${houseId}`, { method: "DELETE", cookies: A.cookies });
