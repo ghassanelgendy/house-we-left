@@ -651,6 +651,7 @@ export const tr: Translations = {
     findHouse: "Evi aç",
     findingHouse: "Kod kontrol ediliyor…",
     codeMissing: "Bu 5 haneli kodla eşleşen ev yok. Akrabanızdan yeni bir kod isteyin.",
+    codesSpent: "Bugün çok fazla kod denendi. Yakınından bağlantıyı veya QR kodunu iste; onlar çalışmaya devam ediyor.",
     codeBadFormat: "Oturum kodunun 5 hanesini de girin.",
     joinByCodeLink: "5 haneli kodla katıl",
     listTitle: "Oluşturduğunuz bağlantılar",

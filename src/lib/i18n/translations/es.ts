@@ -651,6 +651,7 @@ export const es: Translations = {
     findHouse: "Abrir la casa",
     findingHouse: "Comprobando el código…",
     codeMissing: "Ninguna casa coincide con ese código de 5 dígitos. Pide uno nuevo a tu familiar.",
+    codesSpent: "Hoy se han probado demasiados códigos. Pide a tu familiar el enlace o el código QR; siguen funcionando.",
     codeBadFormat: "Escribe los 5 dígitos del código.",
     joinByCodeLink: "Unirse con un código de 5 dígitos",
     listTitle: "Enlaces que has creado",

@@ -32,6 +32,7 @@
   --font-display: var(--font-cormorant), var(--font-arabic-display), Georgia, "Times New Roman", serif;
   --font-body: var(--font-pt-sans), var(--font-arabic), system-ui, -apple-system, sans-serif;
   --font-text: var(--font-body);
+  --font-voice: var(--font-arabic-voice), var(--font-arabic-display), serif;
 
   --radius: 2px;
   --shadow-ink: 2px 2px 0px #141917;

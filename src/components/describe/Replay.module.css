@@ -25,9 +25,10 @@
 .label { font-family: var(--font-body); font-size: var(--step-small); color: var(--paper-muted); }
 .original {
   margin: 0;
-  font-family: var(--font-arabic-display), var(--font-arabic), serif;
-  font-size: var(--step-lead);
+  font-family: var(--font-voice);
+  font-size: calc(var(--step-lead) * 1.15);
   line-height: 1.85;
+  text-wrap: pretty;
   text-align: start;
   padding: 12px 14px;
   background: var(--paper);

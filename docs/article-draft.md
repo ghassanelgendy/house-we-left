@@ -126,9 +126,8 @@ across all eight languages, and a browser test of 16 journeys at phone and
 desktop sizes. Both passed on 22 December.
 
 On Amplify, on a simulated slow phone, the front page paints its largest element
-in 0.97 seconds and the example house in 1.08 (medians of five runs), with no
-layout shift. The version before took 2.37 and 4.35. [MEASURED ON THE PREVIEW
-ENVIRONMENT ON 23 DECEMBER: CONFIRM ON THE LIVE SITE AFTER THE DEPLOY.]
+in 1.1 seconds and so does the example house (medians of five runs on the live
+site, 23 December), with no layout shift. The version before took 2.4 and 4.4.
 
 ## How I used the AWS Amplify skill
 

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Noto_Naskh_Arabic, Noto_Sans_Arabic, Noto_Sans_Devanagari, PT_Sans } from "next/font/google";
+import { Amiri, Cormorant_Garamond, Noto_Naskh_Arabic, Noto_Sans_Arabic, Noto_Sans_Devanagari, PT_Sans } from "next/font/google";
 import { Splash } from "@/components/splash/Splash";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
 import { APP_NAME, TAGLINE } from "@/lib/brand";
@@ -36,6 +36,13 @@ const arabicDisplay = Noto_Naskh_Arabic({
   variable: "--font-arabic-display",
   subsets: ["arabic"],
   weight: ["500", "600", "700"],
+  preload: false,
+});
+// Teta Aida's own words: Amiri, after the type of Cairo's Bulaq press.
+const arabicVoice = Amiri({
+  variable: "--font-arabic-voice",
+  subsets: ["arabic"],
+  weight: ["400"],
   preload: false,
 });
 
@@ -86,6 +93,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     ptSans.variable,
     arabic.variable,
     arabicDisplay.variable,
+    arabicVoice.variable,
     devanagari.variable,
   ].join(" ");
   return (

@@ -48,7 +48,7 @@ export function CodeJoinPage() {
         | ({ state?: string; partyCode?: string; houseTitle?: string; members?: { id: string; displayName: string }[] } & { code?: string })
         | null;
       if (!res.ok || !data) {
-        setError(data?.code === "link_missing" ? t("share.codeMissing") : t("share.unavailable"));
+        setError(t(data?.code === "link_missing" ? "share.codeMissing" : res.status === 429 ? "share.codesSpent" : "share.unavailable"));
         setBusy(false);
         return;
       }

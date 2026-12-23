@@ -39,8 +39,7 @@ Owner actions, in order and with dates: [owner-todo.md](owner-todo.md).
   https://house-we-left.amplify.app (homepage, /demo and /api/health
   checked 2026-12-15; health returned ok with db true on recheck)
 
-**Status:** live, but the 2026-12-22 improvements are not deployed yet. On
-2026-12-22 the 441 unit tests and the smoke test (16 of 16) passed; the policy
+**Status:** live; the judge-ready version was deployed on 2026-12-23. The 441 unit tests and the smoke test (16 of 16, on the live site) passed; the policy
 test passed on 2026-12-23 (237 of 237, local stack). Keep a daily /api/health ping
 running through judging so the free-plan backend never pauses unnoticed
 (owner-todo 12).

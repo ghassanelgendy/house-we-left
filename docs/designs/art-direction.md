@@ -30,7 +30,9 @@ hear) what the family remembers there.
 Two typefaces only (changed 2026-12-22). Display: Cormorant Garamond, weight 600.
 Everything else, room names on the plan included: PT Sans, 400 and 700. Arabic
 script uses the Noto Arabic faces and Hindi uses Noto Sans Devanagari, loaded only
-when a page needs them. No monospace, no all-caps, no added tracking.
+when a page needs them. One exception (2026-12-23, asked for by the owner): Teta
+Aida's own Arabic description is set in Amiri (`--font-voice`), after the type of
+Cairo's Bulaq press, a size up, so it reads as her words and not as interface. No monospace, no all-caps, no added tracking.
 Text: 17 to 19px, leading 1.5. Four size steps:
 
 ```css

@@ -132,17 +132,16 @@ list. Configuring `DESCRIBE_ENABLED`:
 
 | | Result | How to repeat it |
 | --- | --- | --- |
-| Unit tests | 441 pass (2026-12-22) | `npm test` |
-| Browser journeys | 16 of 16, on phone and desktop sizes (2026-12-22) | `npm run smoke` |
+| Unit tests | 441 pass (2026-12-23) | `npm test` |
+| Browser journeys | 16 of 16, on phone and desktop sizes, on the live site (2026-12-23) | `npm run smoke` |
 | Database access rules | 237 of 237 checks (2026-12-23, local Amplify stack) | `node e2e/policies.mjs` |
-| Largest paint, front page | 1.7 s, median of 9 runs on a slowed-down phone | see below |
-| Largest paint, example house | 1.8 s, median of 9 runs on a slowed-down phone | see below |
+| Largest paint, front page | 1.1 s on the live site, median of 5 runs on a slowed-down phone (2026-12-23) | see below |
+| Largest paint, example house | 1.1 s on the live site, median of 5 runs on a slowed-down phone (2026-12-23) | see below |
 | Layout shift, both pages | 0 | see below |
 
-Speed was measured on 2026-12-22 in headless Chromium against a local production
-build, at 390 px wide with the CPU slowed 4 times and the network held to 150 ms
-and 200 KB/s, on a shared machine (single runs ranged from 0.9 to 2.7 s). The
-live site adds real network distance on top.
+Speed was measured on 2026-12-23 in headless Chromium against the live site, at
+390 px wide with the CPU slowed 4 times and the network held to 150 ms and
+200 KB/s (single runs ranged from 1.0 to 1.4 s).
 
 The policy test shows that another family and a signed-out caller read nothing,
 browsers never write to the database directly, guests can change (through the

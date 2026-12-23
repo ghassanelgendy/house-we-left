@@ -29,6 +29,7 @@ export const share: Dict = {
     findHouse: "Open the house",
     findingHouse: "Checking code…",
     codeMissing: "No house matches that 5-digit code. Ask your relative for a fresh one.",
+    codesSpent: "Too many codes were tried today. Ask your relative for the link or the QR code; those still work.",
     codeBadFormat: "Enter all 5 digits of the code.",
     joinByCodeLink: "Join with a 5-digit code",
 
@@ -117,6 +118,7 @@ export const share: Dict = {
     findHouse: "افتح البيت",
     findingHouse: "جارٍ التحقّق من الرمز…",
     codeMissing: "لا يوجد بيت بهذا الرمز المكوّن من ٥ أرقام. اطلب من قريبك رمزاً جديداً.",
+    codesSpent: "جُرّبت رموز كثيرة اليوم. اطلب من قريبك الرابط أو رمز QR؛ فهما ما زالا يعملان.",
     codeBadFormat: "أدخل الأرقام الخمسة كاملة.",
     joinByCodeLink: "انضمّ برمز من ٥ أرقام",
 
