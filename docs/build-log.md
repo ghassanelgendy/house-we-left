@@ -228,3 +228,4 @@ Nothing deployed. Amplify skill read again for the managed firewall and platform
 
 - **Live on production**, with the owner's yes: deployment `vsiq7to3r2`, 47 s, no new migrations, after the same version passed on preview (`rhs2rgtn0k`). 16 of 16 journeys pass on both. A house code sent together with a relative's id is now refused (403) on the live site; before the deploy the same request was looked up like any other.
 - Not tried on the live site: the chat download in a real shared house. It is covered by unit tests only.
+- Owner's note: on the front page's "In her words, drawn" card the room names were dark on dark rooms with a pale outline. They are now light with no visible outline. It was the only plan where the text colour followed the paper but the rooms did not.

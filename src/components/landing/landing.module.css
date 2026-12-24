@@ -292,6 +292,8 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow-ink-lg);
 }
+/* The rooms stay dark on this paper card, so their names are light. The edge is the room's own colour: it only clears door swings. */
+.drawnPlan svg text { fill: var(--paper-card); stroke: #444945; stroke-opacity: 1; }
 .note { margin-top: 28px; max-width: 46ch; color: var(--paper-muted); }
 
 .showTitle {
