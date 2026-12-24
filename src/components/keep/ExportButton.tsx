@@ -6,7 +6,7 @@ import type { House } from "@/lib/plan/types";
 import type { HouseStore } from "@/lib/store/types";
 import { crc32Chunked, createZipParts } from "@/lib/zip";
 import type { ZipEntry } from "@/lib/zip";
-import { MEDIA_CONCURRENCY, mapBounded, mediaPath, memoriesText, pinsWithMedia, planFiles, readmeText, zipName } from "./bundle";
+import { MEDIA_CONCURRENCY, allChat, chatText, mapBounded, mediaPath, memoriesText, pinsWithMedia, planFiles, readmeText, zipName } from "./bundle";
 import styles from "./keep.module.css";
 
 type Status =
@@ -51,7 +51,7 @@ interface Gathered { files: ZipEntry[]; missing: number; name: string }
 
 /**
  * "Download everything": a ZIP made in the browser with house.json, a
- * drawing of each version, README.txt and every photo and recording. The
+ * drawing of each version, the family chat, README.txt and every photo and recording. The
  * ZIP is a Blob of parts (headers and the files' own bytes), so the house
  * is not copied into one big buffer first.
  */
@@ -89,7 +89,9 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
       const encoder = new TextEncoder();
       const plans = planFiles(house);
       const media = pinsWithMedia(house);
-      const total = media.length + plans.length + 3;
+      const listChat = store.listChat?.bind(store);
+      const total = media.length + plans.length + 3 + (listChat ? 1 : 0);
+      const missing: string[] = [];
       let n = 0;
       const step = () => setStatus({ kind: "packing", n: ++n, total });
 
@@ -102,6 +104,17 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
       for (const plan of plans) {
         step();
         files.push({ name: plan.name, data: encoder.encode(plan.text), date: now });
+      }
+      let hasChat = false;
+      if (listChat) {
+        step();
+        try {
+          const lines = await allChat((after) => listChat(house.id, null, after));
+          hasChat = lines.length > 0;
+          if (hasChat) files.push({ name: "chat.txt", data: encoder.encode(chatText(house, lines)), date: now });
+        } catch {
+          missing.push("chat.txt");
+        }
       }
       const fetched = await mapBounded(media, MEDIA_CONCURRENCY, async (pin) => {
         const path = mediaPath(pin);
@@ -118,7 +131,6 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
           entry: { name: path, data, date: new Date(pin.createdAt), crc } satisfies ZipEntry,
         };
       });
-      const missing: string[] = [];
       for (const item of fetched) {
         if (!item.entry) {
           missing.push(item.path);
@@ -130,7 +142,7 @@ export function ExportButton({ house, store }: { house: House; store: HouseStore
       step();
       files.push({
         name: "README.txt",
-        data: encoder.encode(readmeText(house, plans.map((p) => p.name), missing, now)),
+        data: encoder.encode(readmeText(house, plans.map((p) => p.name), missing, now, hasChat)),
         date: now,
       });
 

@@ -42,7 +42,8 @@ lived there can still describe it.
 3.  **[Draw your own](https://house-we-left.amplify.app/build)**: answer a few
     questions, then drag the walls. No account; it stays in your browser.
 4.  **Sign in to share it.** A relative opens your link or QR code, types a name,
-    and is in. No account for them either.
+    and is in. No account for them either. A link lasts 30 days and lets in 12
+    people.
 
 | Walk | Layers | Arabic, right to left |
 | :---: | :---: | :---: |
@@ -58,14 +59,15 @@ then every voice note shows its words, and your device can read them aloud.
 | **Walk** | Step through the doors and read, see and hear the notes, photos and recordings each relative pinned there. |
 | **Layers** | Every version at once, who agrees on which room, and questions to ask on the next family call. |
 | **Build** | Answer questions, or describe the house in words and let Amazon Bedrock list the rooms. Then drag, resize, rename, undo, by touch or keyboard. |
-| **Share** | Invite links with a QR code and a 5-digit house code, which can be switched off; relatives join with only a name. |
+| **Share** | Invite links with a QR code and a 5-digit house code, which can be switched off; relatives join with only a name. A code can be guessed, so it only lets someone new in, never into a relative's place. |
 | **Chat** | One family chat with unread counts and "Seen by". |
 | **Eight languages** | English, Arabic, Spanish, French, Turkish, Persian, Urdu and Hindi, right to left where needed. |
 | **Keep** | Print one A4 page, download everything as a ZIP, or delete the house for good. |
 
 Four rules hold everywhere. A voice note needs a tick that the speaker agreed.
 Differing memories are attributed, never corrected. Anything a model produces is
-labelled a first guess. The family can take or delete everything at any time.
+labelled a first guess. Everyone in
+the house can download all of it, and the owner can delete it for good.
 
 ## Architecture on AWS
 
@@ -73,8 +75,8 @@ labelled a first guess. The family can take or delete everything at any time.
 
 1.  The browser asks CloudFront, with AWS managed WAF rules in front.
 2.  Amplify Hosting serves the front page (in all eight languages), the example house, sign-in and join as prerendered pages; `/api`, private houses and a few small pages run on the server.
-3.  Each API route finds out who is asking: owner, member, or guest with an invite cookie.
-4.  `authorise(caller, action, target)` decides, and only then is Postgres touched. The server's own database client bypasses row level security, so this check runs first on every house request. Row level security guards the other door: anyone who calls the database directly.
+3.  Each API route finds out who is asking: the owner (signed in) or a relative (a guest with an invite cookie).
+4.  The server loads only the facts it needs to decide (owner, relatives, links). `authorise(caller, action, target)` decides, and only then is anything in the house returned or changed. The server's own database client bypasses row level security, so every house request goes through this check. Row level security guards the other door: anyone who calls the database directly.
 5.  For "Describe your house", Nova Lite returns a list of rooms and how they connect. **The model never draws a wall:** plain, tested code places the rooms, so they cannot overlap.
 
 ### Inside the app
@@ -87,10 +89,10 @@ implementations: the bundled example (`demoStore`), a house in this browser
 are rectangles on a whole-number grid, so every plan rule is testable without a
 browser.
 
-**One path for permissions.** Every route that reads or
-changes a house calls `authorise(caller, action, target)` first; joining and
-"Describe your house" have their own checks. The caller is the
-owner (signed in), a member, or a guest (an invite cookie). Row level
+**One path for permissions.** Every route that shows or
+changes a house goes through `authorise(caller, action, target)`; joining and
+"Describe your house" have their own checks. The caller is the owner (signed in)
+or a relative (a guest with an invite cookie). Row level
 security covers direct calls to the database, where a signed-in person can read
 only their own houses, and the chat tables have no client
 grant at all: only the server, after `authorise`, can read or write them.
@@ -164,9 +166,9 @@ list. Configuring `DESCRIBE_ENABLED`:
 
 | | Result | How to repeat it |
 | --- | --- | --- |
-| Unit tests | 441 pass (2026-12-23) | `npm test` |
-| Browser journeys | 16 of 16, on phone and desktop sizes, on the live site (2026-12-23) | `npm run smoke` |
-| Database access rules | 237 of 237 checks (2026-12-23, local Amplify stack) | `node e2e/policies.mjs` |
+| Unit tests | 442 pass (2026-12-23) | `npm test` |
+| Browser journeys | 16 of 16, on phone and desktop sizes, on the live site (2026-12-23) | `BASE_URL=https://house-we-left.amplify.app npm run smoke` (needs Chrome) |
+| Database access rules | 240 of 240 checks (2026-12-23, local Amplify stack) | `node e2e/policies.mjs` |
 | Largest paint, front page | 1.1 s on the live site, median of 5 runs on a slowed-down phone (2026-12-23) | see below |
 | Largest paint, example house | 1.1 s on the live site, median of 5 runs on a slowed-down phone (2026-12-23) | see below |
 | Layout shift, both pages | 0 | see below |

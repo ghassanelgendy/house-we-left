@@ -84,7 +84,7 @@ language detection and full right-to-left support. The live app is at
 https://house-we-left.amplify.app and the example house needs no account.
 
 **Keep.** Print gives one A4 page: the plan, the rooms, who remembered what,
-and a QR code to an invite link. "Download everything" builds a ZIP in the
+and, if the owner pastes one in, a QR code to an invite link. "Download everything" builds a ZIP in the
 browser. Deleting a house needs its title typed out.
 
 Two rules hold everywhere. Any room list a model suggests is labelled as a
@@ -104,7 +104,7 @@ role can insert, update or delete. Every write goes through a route handler
 that asks one `authorise(caller, action, target)` function and validates the
 whole plan.
 
-A policy test runs 237 checks against a local copy of the Amplify stack; all
+A policy test runs 240 checks against a local copy of the Amplify stack; all
 passed on 23 December. Another family and a signed-out caller read nothing,
 the family chat included. A guest can
 change only their own pins and version, and a revoked link locks them out.
@@ -121,7 +121,7 @@ a malformed answer, the app asks again and lets the model choose. The example
 house replays a recorded Nova Lite response for Teta Aida's Arabic
 description, so the demo makes no model call and costs nothing to run.
 
-Also: 441 unit tests, including full translation key and placeholder parity
+Also: 442 unit tests, including full translation key and placeholder parity
 across all eight languages, and a browser test of 16 journeys at phone and
 desktop sizes. Both passed on 23 December.
 
@@ -187,8 +187,10 @@ A passing test only covers what it knew about. My access test still passed after
 I added the family chat and 5-digit house codes, because nobody had told it
 about them. When I extended it, the chat was private, but codes could be guessed
 without limit: 400 tries out of 400 went through. Now the whole app allows 300
-tries a day, counted in Postgres, and the test proves it. When they run out,
-links and QR codes still work.
+tries a day, counted in Postgres, and the test checks
+that guessing stops. A later review found one more thing: a lucky guess could take
+over a relative's place. A code now only lets someone new in; coming back takes the
+link. When the tries run out, links and QR codes still work.
 
 Next time I would check the AWS account's service quotas on day one, and put
 a real family in front of the app sooner. [WHAT HAPPENED WHEN A REAL FAMILY
@@ -203,7 +205,7 @@ Everything runs on the AWS free plan.
 | Hosting and routes | Amplify Gen 3 hosting | [FROM BILLING CONSOLE] |
 | Database | Postgres in the Amplify backend | [FROM BILLING CONSOLE] |
 | Media | The same database, 4 MB per file, 200 MB per house | [FROM BILLING CONSOLE] |
-| Describe a house | Nova Lite, capped at 10 calls per person and 150 a day; demo replays recorded output | [FROM BILLING CONSOLE] |
+| Describe a house | Nova Lite, capped at 10 descriptions per person and 150 a day (each may take up to 4 model calls); demo replays recorded output | [FROM BILLING CONSOLE] |
 | Demo house | Bundled, no backend or model call | 0 |
 
 Total for [PERIOD]: [MONTHLY COST FROM BILLING CONSOLE].

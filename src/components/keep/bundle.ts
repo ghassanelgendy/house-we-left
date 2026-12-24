@@ -5,7 +5,7 @@
 import { translate } from "../../lib/i18n/index.ts";
 import { intlTag } from "../../lib/i18n/locales.ts";
 import { planToSvg } from "../../lib/plan/svg.ts";
-import type { House, Locale, Pin } from "../../lib/plan/types.ts";
+import type { ChatMessage, House, Locale, Pin } from "../../lib/plan/types.ts";
 
 const EXTENSIONS: Record<string, string> = {
   "audio/mp4": "m4a",
@@ -72,7 +72,7 @@ export function zipName(house: House): string {
 }
 
 /** README.txt in English, then Arabic, then the house's own language if it is another. `missing` lists archive paths that could not be fetched. */
-export function readmeText(house: House, plans: string[], missing: string[], date: Date): string {
+export function readmeText(house: House, plans: string[], missing: string[], date: Date, chat = false): string {
   const lines: string[] = [];
   for (const locale of [...new Set<Locale>(["en", "ar", house.locale])]) {
     const day = date.toLocaleDateString(intlTag(locale), { day: "numeric", month: "long", year: "numeric" });
@@ -80,6 +80,7 @@ export function readmeText(house: House, plans: string[], missing: string[], dat
     lines.push(t("readmeTitle", { title: house.title, date: day }), "");
     lines.push(`- ${t("readmeHouse")}`);
     lines.push(`- ${t("readmeMemories")}`);
+    if (chat) lines.push(`- ${t("readmeChat")}`);
     lines.push(`- ${t("readmePlans")}`);
     for (const plan of plans) lines.push(`    ${plan}`);
     lines.push(`- ${t("readmeMedia")}`);
@@ -152,6 +153,28 @@ function formatTimestamp(iso: string): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return iso;
   return new Date(ms).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+}
+
+/** Every line of the family chat, oldest first, read a page at a time. */
+export async function allChat(list: (after: string) => Promise<ChatMessage[]>): Promise<ChatMessage[]> {
+  const lines = new Map<string, ChatMessage>();
+  let after = new Date(0).toISOString();
+  for (;;) {
+    const before = lines.size;
+    const page = await list(after);
+    for (const line of page) lines.set(line.id, line);
+    // Nothing new: the end (or a page that would only repeat itself).
+    if (lines.size === before) return [...lines.values()];
+    after = page[page.length - 1].createdAt;
+  }
+}
+
+/** Human-readable chat.txt: when, who, what. */
+export function chatText(house: House, lines: ChatMessage[]): string {
+  const names = new Map(house.members.map((m) => [m.id, m.displayName]));
+  return lines
+    .map((l) => `${l.createdAt.slice(0, 16).replace("T", " ")} UTC  ${names.get(l.memberId) ?? "?"}: ${l.text}`)
+    .join("\r\n") + "\r\n";
 }
 
 /** Human-readable memories.txt grouping all memories by room with author names and timestamps. */

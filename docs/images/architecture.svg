@@ -67,7 +67,7 @@ svg{font-family:Helvetica,Arial,sans-serif;font-size:12px}
     <text class="tm" x="328" y="496">owner: house, invites, members</text>
     <text class="tm" x="328" y="512">member: own version, own pins, chat</text>
     <text class="tm" x="328" y="528">guest: same routes, own cookie</text>
-    <text class="tm" x="328" y="543">checked before every house query</text>
+    <text class="tm" x="328" y="543">decides before any house data moves</text>
 
     <!-- Backend -->
     <rect class="aws" x="720" y="68" width="340" height="76" rx="4"/>

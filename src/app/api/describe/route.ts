@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
 /** The model gets 20 s for both tries; the rest is for the checks around it. */
 export const maxDuration = 30;
 
-/** Model calls one account may make in a day. */
+/** Descriptions one account may send in a day (each may take up to 4 model calls). */
 const PER_USER_PER_DAY = 10;
-/** Model calls the whole app may make in a day (design doc: "150 a day"). */
+/** Descriptions the whole app may send in a day (design doc: "150 a day"). */
 const ALL_PER_DAY = 150;
 
 /**

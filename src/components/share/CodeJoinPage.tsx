@@ -45,7 +45,7 @@ export function CodeJoinPage() {
         body: JSON.stringify({ code: clean }),
       });
       const data = (await res.json().catch(() => null)) as
-        | ({ state?: string; partyCode?: string; houseTitle?: string; members?: { id: string; displayName: string }[] } & { code?: string })
+        | ({ state?: string; partyCode?: string; houseTitle?: string } & { code?: string })
         | null;
       if (!res.ok || !data) {
         setError(t(data?.code === "link_missing" ? "share.codeMissing" : res.status === 429 ? "share.codesSpent" : "share.unavailable"));
@@ -59,7 +59,7 @@ export function CodeJoinPage() {
       if ((data.state === "live" || data.state === "full") && data.houseTitle) {
         setFound({
           partyCode: clean,
-          view: { state: data.state, houseTitle: data.houseTitle, members: data.members ?? [] },
+          view: { state: data.state, houseTitle: data.houseTitle, members: [] },
         });
         return;
       }

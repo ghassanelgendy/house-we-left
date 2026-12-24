@@ -507,6 +507,15 @@ async function main() {
     `before ${live}, made ${madeInBurst}, statuses ${burst.map((r) => r.status).join(",")}, after ${liveAfter}`,
   );
 
+  /* --- What a right 5-digit code opens --- */
+  const code = burst.find((r) => r.status === 201)?.json?.partyCode;
+  const byCode = await app("/api/join/code", { method: "POST", body: { code } });
+  check("a right code shows the house's name, not its relatives", byCode.status === 200 && byCode.json?.houseTitle && byCode.json.members === undefined, `${byCode.status}`);
+  const takeOver = await app("/api/join", { method: "POST", body: { partyCode: code, memberId: guestMemberId } });
+  check("a right code cannot take a relative's place (403)", takeOver.status === 403 && !takeOver.headers?.get?.("set-cookie"), `${takeOver.status}`);
+  const newByCode = await app("/api/join", { method: "POST", body: { partyCode: code, name: "Neighbour" } });
+  check("a right code lets someone new in (200)", newByCode.status === 200, `${newByCode.status} ${newByCode.text.slice(0, 120)}`);
+
   /* --- Guessing 5-digit house codes (last: it uses up the day's tries) --- */
   // Real guesses, each claiming to come from another address.
   const digits = (i) => String(i).padStart(5, "0");
@@ -521,7 +530,7 @@ async function main() {
     allowed += tries.filter((r) => r.status !== 429).length;
   }
   const [spentJoin, spentLookup] = [await guess("/api/join", 1), await guess("/api/join/code", 1)];
-  check("guessing house codes stops at 300 a day, from any address", allowed <= 300 && spentJoin.status === 429, `${allowed} of 400 went through, then ${spentJoin.status}`);
+  check("guessing house codes stops at 300 a day, from any address", allowed > 0 && allowed <= 300 && spentJoin.status === 429, `${allowed} of 400 went through, then ${spentJoin.status}`);
   check("both routes share the limit (429)", spentLookup.status === 429 && spentLookup.json?.code === "rate_limited", `${spentLookup.status}`);
   const linkInvite = await app("/api/join", { method: "POST", body: { token: capToken, name: "Cousin 14" } });
   check("invite links still answer when the code limit is spent", linkInvite.status === 410 && linkInvite.json?.state === "full", `${linkInvite.status}`);

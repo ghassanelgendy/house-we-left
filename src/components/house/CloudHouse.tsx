@@ -17,7 +17,7 @@ const isOwner = ({ house, memberId }: HouseContext) =>
 /**
  * A house saved in an account, for its owner or a relative who joined by
  * link: Walk, Layers, Edit (each person's own version), Share (owner only)
- * and Keep. It is read again every 30 seconds while visible, so the
+ * and Keep. It is read again every 10 seconds while visible, so the
  * family's new versions and memories appear without a refresh.
  */
 export function CloudHouse({ houseId, describeEnabled = false }: {

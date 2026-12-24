@@ -2,7 +2,7 @@
 
 Draft written 2026-12-11, updated 2026-12-22: the app is live, Bedrock
 Nova Lite output for the demo is recorded and verified for Arabic, and
-441 unit tests pass. The policy test passed 237 of 237 checks on the local
+442 unit tests pass. The policy test passed 240 of 240 checks on the local
 stack on 2026-12-23; say the real count from the run you record.
 Target length 2:51. Hard limit: under 3:00.
 
@@ -52,7 +52,7 @@ stops and the app's own sound, if any, plays.
 | 9 | 1:38 to 1:54 | Back to English, in a new house that already has its name. Answer the wizard for two rooms ("What is the first room when you come in from the front door?", "To the left"). The plan draws with each answer. Then in the editor, drag one wall. | To build your own, answer a few questions. The plan draws as you go. Then drag the walls until it feels right. It stays in your browser. No account needed. |
 | 10 | 1:54 to 2:06 | Open a room, "Add a memory", choose voice, record a short clip (a real memory or a neutral sentence), type a caption, tick the consent box, save. The pin appears in the room. | Any room can hold a memory. A voice note needs this tick: the person speaking agreed. |
 | 11 | 2:06 to 2:26 | On the live app, signed in with the test account, in a house saved to the account. (a) Share tab: tap "Make an invite link"; the link and its QR code appear; copy it. (b) Keep tab: paste the link into the print field, tap "Open the page to print": the A4 page with the plan, the rooms, who remembered what, and the QR code. (c) Back, tap "Download everything"; the "Ready" line appears. | To share it, sign in and make an invite link. A relative types their name, nothing else. Print one page for the wall, with a code that brings the family in. Or download everything. The house belongs to the family. |
-| 12 | 2:26 to 2:42 | Three quick terminal cuts, large font, neutral prompt: (a) the Amplify skill being used in the coding agent [REAL SESSION FROM THE BUILD]; (b) the migration file scrolled to `enable row level security` and `private.my_house_ids()`; (c) `node e2e/policies.mjs` scrolling its PASS lines and ending on "237 passed, 0 failed" [REAL RUN, NOT EDITED]. Crop or blur the throwaway test e-mail addresses it prints. If a later run prints a different count, say that number. | It runs on AWS Amplify Gen 3, built with the Amplify skill. Row-level security lets each family read only its own houses. This test makes 237 checks, from a stranger to a relative whose link was switched off. All pass. |
+| 12 | 2:26 to 2:42 | Three quick terminal cuts, large font, neutral prompt: (a) the Amplify skill being used in the coding agent [REAL SESSION FROM THE BUILD]; (b) the migration file scrolled to `enable row level security` and `private.my_house_ids()`; (c) `node e2e/policies.mjs` scrolling its PASS lines and ending on "240 passed, 0 failed" [REAL RUN, NOT EDITED]. Crop or blur the throwaway test e-mail addresses it prints. If a later run prints a different count, say that number. | It runs on AWS Amplify Gen 3, built with the Amplify skill. Row-level security lets each family read only its own houses. This test makes 240 checks, from a stranger to a relative whose link was switched off. All pass. |
 | 13 | 2:42 to 2:51 | Home page, closing section: "Start at the front door." End card: app name and house-we-left.amplify.app. | It is for families who can't visit the house any more, but can still walk through it together. |
 
 Spoken words: about 350. At 140 words per minute that is about 2:30 of

@@ -53,17 +53,21 @@ export async function lookupInvite(admin: Admin, token: string): Promise<InviteL
   return buildLookup(admin, invite.data);
 }
 
-/** Tries of 5-digit codes in a day, right or wrong, from everyone together. */
+/** Tries of 5-digit codes in a day, right or wrong: from everyone together, and from one address. */
 const CODE_TRIES_PER_DAY = 300;
+const CODE_TRIES_PER_ADDRESS = 50;
 export const CODES_SPENT = "Too many code attempts today. Ask your relative for the link or QR code.";
 
 /**
  * Counts one try of a 5-digit code; false when the day's tries are used up.
- * There are only 100,000 codes, so every route that takes one asks this first.
- * The count is for the whole app: a caller's address can be forged in
- * x-forwarded-for, and links and QR codes go on working without it.
+ * There are only 90,000 codes, so every route that takes one asks this first.
+ * One address's own limit comes first, so an honest one that is over it takes
+ * nothing from the others. An address can be forged in x-forwarded-for, so the
+ * count for the whole app is the real limit. Links and QR codes need neither.
  */
-export async function takeCodeTry(admin: Admin): Promise<boolean> {
+export async function takeCodeTry(admin: Admin, request: Request): Promise<boolean> {
+  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if ((await bumpUsage(admin, `code:${address.slice(0, 64)}`, "code_lookup", CODE_TRIES_PER_ADDRESS)) === null) return false;
   return (await bumpUsage(admin, "code:all", "code_try", CODE_TRIES_PER_DAY)) !== null;
 }
 

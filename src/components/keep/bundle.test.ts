@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { demoHouse } from "../../demo/house.ts";
 import type { House } from "../../lib/plan/types.ts";
 import {
-  mapBounded, mediaExtension, mediaPath, memoriesText, pinsWithMedia, planFiles, printHref, printedVersion, readmeText, safeFileName, validShareUrl, zipName,
+  allChat, chatText, mapBounded, mediaExtension, mediaPath, memoriesText, pinsWithMedia, planFiles, printHref, printedVersion, readmeText, safeFileName, validShareUrl, zipName,
 } from "./bundle.ts";
 
 test("file names drop path and reserved characters and keep Arabic", () => {
@@ -93,4 +93,16 @@ test("mapBounded respects concurrency limit and preserves item order", async () 
   assert.ok(maxActive <= 3 && maxActive > 1);
   assert.deepEqual(out, [10, 20, 30, 40, 50, 60, 70]);
   assert.deepEqual(await mapBounded([], 4, async (x) => x), []);
+});
+
+test("allChat reads every page once and chatText names who wrote", async () => {
+  const who = demoHouse.members[0];
+  const all = Array.from({ length: 250 }, (_, i) => ({
+    id: `m${i}`, roomKey: "house", memberId: who.id, text: `line ${i}`,
+    createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString(),
+  }));
+  const got = await allChat(async (after) => all.filter((l) => l.createdAt > after).slice(0, 100));
+  assert.deepEqual(got.map((l) => l.id), all.map((l) => l.id));
+  assert.ok(chatText(demoHouse, got).startsWith(`2026-01-01 00:00 UTC  ${who.displayName}: line 0\r\n`));
+  assert.deepEqual(await allChat(async () => []), []);
 });

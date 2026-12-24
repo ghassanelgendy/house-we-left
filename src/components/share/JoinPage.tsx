@@ -66,13 +66,14 @@ export function JoinPage({ token, partyCode, view }: { token?: string; partyCode
       }
       if (response.status === 409 && data?.code === "name_taken") {
         // Someone of this house already uses the name: they should choose it from the list.
-        setError(t("share.nameTaken"));
-        setPickFromList(true);
+        // A 5-digit code shows no list: coming back in takes the link.
+        setError(t(token ? "share.nameTaken" : "share.nameTakenCode"));
+        if (token) setPickFromList(true);
         window.setTimeout(() => knownList.current?.querySelector("button")?.focus(), 0);
       } else if (data?.state === "revoked" || data?.state === "expired" || data?.state === "missing") {
         setClosed(data.state);
       } else if (data?.state === "full") {
-        setError(t("share.fullNote"));
+        setError(t(token ? "share.fullNote" : "share.fullBody"));
       } else {
         setError(t("share.joinFailed", { reason: errorText(locale, data?.code ?? (response.status >= 500 ? "unavailable" : null)) }));
       }
@@ -146,7 +147,7 @@ export function JoinPage({ token, partyCode, view }: { token?: string; partyCode
           ) : null}
 
           {open.state === "full" ? (
-            <p className={styles.block}>{t("share.fullNote")}</p>
+            <p className={styles.block}>{t(token ? "share.fullNote" : "share.fullBody")}</p>
           ) : accountName && !otherName && !pickFromList ? (
             <div className={styles.block}>
               <button type="button" className="action" disabled={busy || !ready} onClick={() => void join({ name: accountName })}>

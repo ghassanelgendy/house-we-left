@@ -18,6 +18,7 @@ const GUEST_COOKIE_SECONDS = 180 * 24 * 60 * 60;
 const SWITCHED_OFF = "This link was switched off. Ask the person who sent it for a new one.";
 const EXPIRED = "This link has expired. Ask the person who sent it for a new one.";
 const FULL = "This link has been used by as many people as it allows. Ask for a new link.";
+const CODE_NEW_ONLY = "A 5-digit code is for joining the first time. To come back in, open an invite link of this house.";
 const NAME_TAKEN = "Someone in this house already uses that name. If it is you, choose your name from the list.";
 
 /** Same comparison as the database's lower(): case-insensitive, after trimming. */
@@ -29,7 +30,8 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
  * that member onto this link and replaces their secret, for a lost cookie,
  * another browser, or an old link that was switched off. A typed name that a
  * relative of the house already uses is refused with 409: only choosing from
- * the list may replace someone's secret. Sets the per-house HttpOnly cookie.
+ * the list may replace someone's secret, and only with a link, never with a
+ * 5-digit code. Sets the per-house HttpOnly cookie.
  */
 export async function POST(request: Request) {
   const refused = checkOrigin(request);
@@ -43,7 +45,9 @@ export async function POST(request: Request) {
   const body = parsed.value;
 
   try {
-    if (!body.token && !(await takeCodeTry(admin))) return fail(429, CODES_SPENT);
+    if (!body.token && !(await takeCodeTry(admin, request))) return fail(429, CODES_SPENT);
+    // A 5-digit code can be guessed: it lets someone new in, but never into a relative's place.
+    if (!body.token && body.memberId) return fail(403, CODE_NEW_ONLY);
     const invite = body.token ? await lookupInvite(admin, body.token) : await lookupInviteByCode(admin, body.partyCode as string);
     if (invite.state === "missing") {
       return fail(404, body.token ? "This invite link is not right. Check that it was copied in full." : "No live session matches that 5-digit code.", { state: "missing", code: "link_missing" });

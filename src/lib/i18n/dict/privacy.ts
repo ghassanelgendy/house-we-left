@@ -38,11 +38,11 @@ export const privacy: Dict = {
 
     s5Title: "No ads, no tracking",
     s5p1:
-      "There are no adverts, no tracking and no analytics cookies. The typeface, Boska, is fetched from Fontshare's servers (api.fontshare.com and cdn.fontshare.com); like any web request, they see your IP address. We set no cookies for it.",
+      "There are no adverts, no tracking and no analytics cookies. The typefaces come from this app itself, not from another company.",
     s5p2: "The only cookies are:",
     s5li1: "the sign-in cookie, if you have an account;",
     s5li2: "a guest cookie for each house you joined through an invite link, so it remembers who you are;",
-    s5li3: "the language cookie, which remembers English or Arabic.",
+    s5li3: "the language cookie, which remembers the language you chose.",
 
     s6Title: "Taking it with you, or removing it",
     s6p1:
@@ -89,11 +89,11 @@ export const privacy: Dict = {
 
     s5Title: "لا إعلانات ولا تتبّع",
     s5p1:
-      "لا إعلانات ولا تتبّع ولا ملفات تعريف ارتباط للتحليلات. خط Boska المستخدم في الصفحة يُجلب من خوادم Fontshare (api.fontshare.com وcdn.fontshare.com)، وهي ترى عنوان IP الخاص بك كما في أي طلب على الإنترنت. ولا نضع لذلك أي ملف تعريف ارتباط.",
+      "لا إعلانات ولا تتبّع ولا ملفات تعريف ارتباط للتحليلات. والخطوط تأتي من هذا التطبيق نفسه، لا من شركة أخرى.",
     s5p2: "ملفات تعريف الارتباط الوحيدة هي:",
     s5li1: "ملف تسجيل الدخول، إن كان لديك حساب؛",
     s5li2: "ملف ضيف لكل بيت انضممت إليه عبر رابط دعوة، ليتذكر من أنت؛",
-    s5li3: "ملف اللغة، الذي يتذكر اختيارك بين العربية والإنجليزية.",
+    s5li3: "ملف اللغة، الذي يتذكر اللغة التي اخترتها.",
 
     s6Title: "خذه معك، أو احذفه",
     s6p1:
