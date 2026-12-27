@@ -218,7 +218,9 @@ test("pins are 14, well formed, and spread over rooms and members", () => {
       assert.equal(p.mediaType, undefined);
     }
   }
-  assert.deepEqual(count, { voice: 6, text: 5, photo: 3 });
+  // Six memories can carry a recording; without one they are written memories.
+  const recorded = Object.entries(demoMedia).filter(([k, m]) => k.startsWith("audio/") && m.status === "ready").length;
+  assert.deepEqual(count, { voice: recorded, text: 11 - recorded, photo: 3 });
   for (const id of memberIds) assert.ok(demoHouse.pins.some((p) => p.memberId === id), id);
   for (const key of allKeys) assert.ok(demoHouse.pins.some((p) => p.roomKey === key), key);
 
@@ -233,10 +235,11 @@ test("pins are 14, well formed, and spread over rooms and members", () => {
 test("every media key is listed, and every ready file exists", () => {
   const used = demoHouse.pins.flatMap((p) => (p.mediaKey ? [p.mediaKey] : []));
   assert.equal(new Set(used).size, used.length);
-  assert.deepEqual([...used].sort(), Object.keys(demoMedia).sort());
+  const ready = Object.keys(demoMedia).filter((k) => demoMedia[k].status === "ready");
+  assert.deepEqual([...used].sort(), ready.sort());
   for (const [key, { status }] of Object.entries(demoMedia)) {
     if (key.startsWith("photos/")) assert.equal(status, "ready", key);
-    // Pending files are the owner's recordings; they are skipped until supplied.
+    // Pending files are the owner's recordings; their memories stay written until then.
     if (status === "ready") {
       assert.ok(existsSync(PUBLIC_DEMO + key), `${key} exists`);
       assert.ok(statSync(PUBLIC_DEMO + key).size <= 1024 * 1024, `${key} is at most 1 MB`);

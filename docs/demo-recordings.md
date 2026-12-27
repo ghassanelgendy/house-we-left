@@ -1,8 +1,12 @@
 # Recording the demo voice notes
 
-The demo house needs six short voice notes. Each one needs the speaker's written yes to being published.
+**Optional since 2026-12-25.** The example house works without recordings: its
+memories are written ones. Any clip added this way turns its memory into a
+voice note.
 
-**Needed by Dec 28**, before the video is recorded.
+The demo house has room for six short voice notes. Each one needs the speaker's written yes to being published.
+
+If you add any, do it before the video is recorded.
 
 ## Who can record
 

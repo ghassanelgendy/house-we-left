@@ -75,7 +75,7 @@ export const hi: Translations = {
     memoryLess: "कम दिखाएँ",
     memoryNone: "यहाँ अभी तक किसी ने कोई याद नहीं लिखी है।",
     kindText: "लिखी हुई याद",
-    kindVoice: "आवाज़ का संदेश, रिकॉर्डिंग जोड़ी जानी है",
+    kindVoice: "आवाज़ का संदेश",
     kindPhoto: "फ़ोटो की जगह एक चित्र",
     photoAlt: "{name} की जोड़ी हुई फ़ोटो की जगह एक चित्र",
     name_mona: "मोना",

@@ -49,8 +49,8 @@ lived there can still describe it.
 | :---: | :---: | :---: |
 | <img src="docs/images/phone-walk.jpg" width="220" alt="On a phone: standing in the kitchen of the example house, with Teta Aida's memory of cardamom coffee"> | <img src="docs/images/layers.jpg" width="440" alt="Five relatives' outlines over one floor plan. The kitchen is chosen: 3 of 5 remember it here, Karim and Laila remember it somewhere else"> | <img src="docs/images/phone-arabic.jpg" width="220" alt="The same screen in Arabic, laid out right to left while the plan keeps its true orientation"> |
 
-The example family is invented, and its recordings are still to be added. Until
-then every voice note shows its words, and your device can read them aloud.
+The example family is invented, so its memories are written ones, and your device
+can read them aloud. In your own house, relatives record their own voices.
 
 ## What it does
 

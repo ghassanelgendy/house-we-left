@@ -75,7 +75,7 @@ export const fa: Translations = {
     memoryLess: "کمتر",
     memoryNone: "هنوز کسی اینجا خاطره‌ای ننوشته است.",
     kindText: "خاطرهٔ نوشته‌شده",
-    kindVoice: "پیام صوتی، ضبط اصلی افزوده خواهد شد",
+    kindVoice: "پیام صوتی",
     kindPhoto: "نقاشی به‌جای عکس",
     photoAlt: "نقاشی‌ای که جای عکسِ افزوده‌شده توسط {name} نشسته است",
     name_mona: "مونا",

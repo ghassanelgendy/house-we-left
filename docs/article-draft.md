@@ -56,9 +56,9 @@ Alexandria, as five relatives remember it. **The family, the house and every
 memory in it are invented for the example.**
 
 **Walk.** Start at the front door and tap "Next room". A marker moves through
-the doors. Each room shows written memories, photos and voice notes with
-captions. Where a recording is missing, your device can read the words aloud,
-clearly labelled as its own voice and not the relative's. Mid-walk, switch to Karim's version: the walls glide to where he
+the doors. Each room shows written memories and drawings that stand in for
+photos. Your device can read the memories aloud, clearly labelled as its own
+voice and not the relative's; in a real house, relatives record theirs. Mid-walk, switch to Karim's version: the walls glide to where he
 remembers them.
 
 **Layers.** All versions are lined up on the front door as coloured outlines.

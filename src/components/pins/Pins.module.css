@@ -89,6 +89,7 @@
 .voiceCardHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .voiceCardIcon { flex: none; inline-size: 16px; block-size: 16px; color: var(--fern-text); }
 .voiceCardSpeaker { font-weight: 700; flex: 1 1 auto; min-inline-size: 0; }
+.read { display: grid; gap: 6px; justify-items: start; }
 .voiceCardNote { color: var(--paper-muted); font-size: var(--step-small); }
 
 .delete { color: var(--terracotta); text-decoration-color: var(--terracotta); padding-block: 6px; }

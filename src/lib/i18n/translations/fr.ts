@@ -75,7 +75,7 @@ export const fr: Translations = {
     memoryLess: "Moins",
     memoryNone: "Personne n'a encore écrit de souvenir ici.",
     kindText: "Souvenir écrit",
-    kindVoice: "Message vocal, enregistrement à venir",
+    kindVoice: "Message vocal",
     kindPhoto: "Dessin à la place d'une photo",
     photoAlt: "Dessin tenant lieu de photo ajoutée par {name}",
     name_mona: "Mona",

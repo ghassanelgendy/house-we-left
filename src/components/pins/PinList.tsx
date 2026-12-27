@@ -91,6 +91,23 @@ export function PinList({
         const total = (mine && audio.progress.duration) || pin.durationSec || 0;
         const kind = pin.kind === "voice" ? "walk.kindVoice" : pin.kind === "photo" ? (demo ? "walk.kindPhotoDemo" : "walk.kindPhoto") : "walk.kindText";
         const asking = confirming === pin.id;
+        /** The device's own voice, for a memory that has no recording to play. */
+        const readAloud = aloud.available(text, spoken) ? (
+          <>
+            <button
+              type="button"
+              className="action-secondary"
+              onClick={() => {
+                if (aloud.reading === pin.id) return aloud.stop();
+                audio.pause();
+                aloud.read(pin.id, text, spoken);
+              }}
+            >
+              {t(aloud.reading === pin.id ? "walk.readStop" : "walk.readAloud")}
+            </button>
+            <p className={styles.voiceCardNote}><bdi>{t("walk.readNote", { name: author })}</bdi></p>
+          </>
+        ) : null;
         return (
           <li key={pin.id} className={styles.pin}>
             <p className={styles.byline}>
@@ -120,6 +137,8 @@ export function PinList({
                 {text}
               </p>
             ) : null}
+
+            {demo && pin.kind === "text" && readAloud ? <div className={styles.read}>{readAloud}</div> : null}
 
             {pin.kind === "voice" && found?.status === "ready" ? (
               <div className={styles.player}>
@@ -174,22 +193,7 @@ export function PinList({
                   ) : null}
                 </div>
                 <p className={styles.voiceCardNote}>{t("walk.pending")}</p>
-                {aloud.available(text, spoken) ? (
-                  <>
-                    <button
-                      type="button"
-                      className="action-secondary"
-                      onClick={() => {
-                        if (aloud.reading === pin.id) return aloud.stop();
-                        audio.pause();
-                        aloud.read(pin.id, text, spoken);
-                      }}
-                    >
-                      {t(aloud.reading === pin.id ? "walk.readStop" : "walk.readAloud")}
-                    </button>
-                    <p className={styles.voiceCardNote}><bdi>{t("walk.readNote", { name: author })}</bdi></p>
-                  </>
-                ) : null}
+                {readAloud}
               </div>
             ) : null}
 

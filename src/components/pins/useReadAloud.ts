@@ -33,8 +33,8 @@ function watchVoices(changed: () => void) {
 }
 
 /**
- * Reads a memory in the device's own voice, for recordings that do not exist
- * yet. Nothing leaves the browser by our doing and no service is paid for.
+ * Reads a memory in the device's own voice, where there is no recording to
+ * play. Nothing leaves the browser by our doing and no service is paid for.
  * `available` is false when the device has no voice for the text's language.
  */
 export function useReadAloud() {

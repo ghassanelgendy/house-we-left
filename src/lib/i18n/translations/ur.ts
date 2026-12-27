@@ -75,7 +75,7 @@ export const ur: Translations = {
     memoryLess: "کم",
     memoryNone: "ابھی تک یہاں کسی نے کوئی یاد نہیں لکھی۔",
     kindText: "لکھی ہوئی یاد",
-    kindVoice: "صوتی پیغام، ریکارڈنگ بعد میں شامل ہو گی",
+    kindVoice: "صوتی پیغام",
     kindPhoto: "تصویر کی جگہ ایک خاکہ",
     photoAlt: "وہ خاکہ جو {name} کی شامل کی ہوئی تصویر کی جگہ ہے",
     name_mona: "مونا",
