@@ -10,19 +10,18 @@ Target length 2:51. Hard limit: under 3:00.
 recordings of the running app, 1920 by 1080, no sound, each at its length in
 the table below. `scripts/film.mjs` makes them; its header says how. They land
 in `video/`, which is not in Git, with `rough-cut.mp4` joining them in order.
-Film again after the voice notes are added or the app changes. Left to do by
+Film again when the app changes. Left to do by
 hand: shots 11 and 12, the narration, and the final cut.
 
-Record after the deploy (shots 11 and 13 need the live app). The owner
-decided on 2026-12-15 to ship with the demo voice notes still marked
-"to be added"; shot 4 therefore shows the memory caption, not a recording.
+Record after the deploy (shots 11 and 13 need the live app). The
+example house has written memories and no recordings (decided 2026-12-25); shot
+10 shows a real voice being recorded.
 
 ## Rules for this video
 
-*   **Demo voice notes stay "to be added" for this submission.** Clips as
-    described in [demo-recordings.md](demo-recordings.md) can be wired in
-    later. Until then the demo shows "Recording to be added" and the
-    narration carries the memories.
+*   **The example family is invented, so its memories are written.** Do not
+    say or show that it has recordings. A clip made as described in
+    [demo-recordings.md](demo-recordings.md) can still be added later.
 *   **Say that the demo family is invented** (shot 3 does this).
 *   **No music**, unless it is royalty-free, its licence allows this use, and
     it is credited in the description. Silence under the voice is fine.
@@ -43,8 +42,8 @@ stops and the app's own sound, if any, plays.
 |---|---|---|---|
 | 1 | 0:00 to 0:12 | Home page, desktop. The dark stage with the plan of Teta Aida's house drawing itself. Headline: "The house is gone. Walk through it." | A family home is sold, or pulled down, or left behind. Nobody kept a floor plan. One cousin says the kitchen was on the left. Another says, no, the right. |
 | 2 | 0:12 to 0:25 | Slow scroll to the line "the kitchen was on the left ... This one keeps both." | This is The House We Left, my entry for the AWS Amplify your Ideas competition. It rebuilds a lost home from everyone's memories, and it keeps every version. |
-| 3 | 0:25 to 0:37 | Back at the top. Tap the kitchen on the stage plan; the memory card for the kitchen appears. Tap "Next" once. | Tap any room on the home page to read what the family remembers there. This family is invented. Their recordings are still to be added. |
-| 4 | 0:37 to 0:54 | Tap "Walk through Teta Aida's house". Tap "Start the walk". The marker moves from the front door into the entrance hall, then "Next room" into the kitchen. Teta Aida's kitchen memory caption is visible; the recording is marked to be added. | You start at the front door and walk room by room. Every memory keeps its caption, and a recording plays where one exists. |
+| 3 | 0:25 to 0:37 | Back at the top. Tap the kitchen on the stage plan; the memory card for the kitchen appears. Tap "Next" once. | Tap any room on the home page to read what the family remembers there. This family is invented; yours would be real. |
+| 4 | 0:37 to 0:54 | Tap "Walk through Teta Aida's house". Tap "Start the walk". The marker moves from the front door into the entrance hall, then "Next room" into the kitchen. Teta Aida's kitchen memory is visible, with "Read it aloud" under it. | You start at the front door and walk room by room. Every memory says whose it is, and your device can read it aloud. |
 | 5 | 0:54 to 1:04 | Still in the walk, kitchen open. Use the person switch to pick Karim. The walls glide: the kitchen and the salon trade sides of the hall. | Now switch to Karim's memory. The walls move. In his version, the kitchen is on the other side of the hall. |
 | 6 | 1:04 to 1:18 | Open the Layers tab. Five coloured outlines over the plan. Tap the kitchen: "3 of 5 remember the kitchen here", with the names under "Here" and "Somewhere else". Tap the pantry: "Only Teta Aida remembers this room". | Layers lines up all five versions on the front door. Three of five remember the kitchen here. Teta's pantry is in nobody else's plan, and it stays. Nobody is corrected. |
 | 7 | 1:18 to 1:24 | Scroll to "What the family still disagrees on". Tap "Show it on the plan" under the salon question; the salon lights up on the plan. | The differences turn into questions, for the next family phone call. |
@@ -64,7 +63,7 @@ first; never go past 2:55.
 
 ```text
 #AWSAmplifyCompetition
-The House We Left lets a family rebuild a home that no longer exists, with each relative's version of the floor plan kept as a layer and the voices of the people who lived there, recorded in each room. The example family in this video is invented, and its demo recordings are still to be added.
+The House We Left lets a family rebuild a home that no longer exists, with each relative's version of the floor plan kept as a layer and the voices of the people who lived there, recorded in each room. The example family in this video is invented.
 
 Live app: https://house-we-left.amplify.app
 Code (MIT licence): https://github.com/ghassanelgendy/house-we-left
@@ -76,10 +75,10 @@ Category: #personal-expression
 
 ## Recording checklist
 
-*   [x] Demo audio decision, 2026-12-15: ship with the six demo recordings
-    still marked "to be added". Real clips from
-    `docs/demo-recordings.md` can be wired in later with each speaker's
-    written yes kept.
+*   [x] Demo audio decision, 2026-12-25: no recordings, so the six memories
+    are shown as written ones. Real clips from `docs/demo-recordings.md` can
+    be added later with `npm run add-voices`, keeping each speaker's written
+    yes.
 *   [ ] Screen: browser window at 1280 by 800 (or 1440 by 900), page zoom
     100%, recorded at 1080p or higher. Full-screen or kiosk mode, so no
     browser chrome, bookmarks or extension icons show.

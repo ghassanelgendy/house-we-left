@@ -75,7 +75,7 @@ export const es: Translations = {
     memoryLess: "Menos",
     memoryNone: "Nadie ha escrito aún un recuerdo aquí.",
     kindText: "Recuerdo escrito",
-    kindVoice: "Nota de voz, grabación por añadir",
+    kindVoice: "Nota de voz",
     kindPhoto: "Dibujo en lugar de una foto",
     photoAlt: "Dibujo que sustituye una foto añadida por {name}",
     name_mona: "Mona",

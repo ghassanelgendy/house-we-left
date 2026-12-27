@@ -63,7 +63,7 @@ running through judging so the free-plan backend never pauses unnoticed
 
 **Status:** script ready in [video-script.md](video-script.md); 11 of its 13
 shots are filmed by `scripts/film.mjs`. Shots 11 and 12 and the narration are
-left, and a second filming once the voice notes are in (owner-todo 4, by Dec 28). The owner records, uploads and checks the final cut (owner-todo 8).
+left, and a second filming of the walk, whose memories are now written ones. The owner records, uploads and checks the final cut (owner-todo 8).
 
 ## Article (published on AWS Builder Center)
 

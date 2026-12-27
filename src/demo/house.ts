@@ -175,14 +175,32 @@ const versions: PlanVersion[] = [
   { id: "v-laila", memberId: "laila", source: "manual", plan: lailaPlan, updatedAt: "2026-01-23T16:30:00.000Z" },
 ];
 
+/**
+ * Every media file the demo refers to. A memory whose recording
+ * is "pending" is shown as a written one; `npm run add-voices` switches a
+ * supplied recording on, and that memory becomes a voice note.
+ */
+export const demoMedia: Record<string, { status: "ready" | "pending" }> = {
+  "audio/aida-kitchen.m4a": { status: "pending" },
+  "audio/aida-pantry.m4a": { status: "pending" },
+  "audio/hany-salon.m4a": { status: "pending" },
+  "audio/karim-children.m4a": { status: "pending" },
+  "audio/aida-bedroom.m4a": { status: "pending" },
+  "audio/laila-hall.m4a": { status: "pending" },
+  "photos/coffee-pot.svg": { status: "ready" },
+  "photos/salon-radio.svg": { status: "ready" },
+  "photos/balcony-shutters.svg": { status: "ready" },
+};
+
 function voice(
   id: string, roomKey: string, memberId: string, u: number, v: number,
   durationSec: number, createdAt: string, text: string,
 ): Pin {
+  const mediaKey = `audio/${id.replace("p-", "")}.m4a`;
+  if (demoMedia[mediaKey]?.status !== "ready") return note(id, roomKey, memberId, u, v, createdAt, text);
   return {
     id, roomKey, u, v, memberId, kind: "voice", text,
-    mediaKey: `audio/${id.replace("p-", "")}.m4a`, mediaType: "audio/mp4",
-    durationSec, consent: true, createdAt,
+    mediaKey, mediaType: "audio/mp4", durationSec, consent: true, createdAt,
   };
 }
 
@@ -275,20 +293,4 @@ export const demoHouse: House = {
   pins,
   createdAt: "2026-01-10T18:00:00.000Z",
   updatedAt: "2026-03-01T18:25:00.000Z",
-};
-
-/**
- * Every media file the demo refers to. Audio stays "pending" until the owner
- * supplies recordings under public/demo/audio.
- */
-export const demoMedia: Record<string, { status: "ready" | "pending" }> = {
-  "audio/aida-kitchen.m4a": { status: "pending" },
-  "audio/aida-pantry.m4a": { status: "pending" },
-  "audio/hany-salon.m4a": { status: "pending" },
-  "audio/karim-children.m4a": { status: "pending" },
-  "audio/aida-bedroom.m4a": { status: "pending" },
-  "audio/laila-hall.m4a": { status: "pending" },
-  "photos/coffee-pot.svg": { status: "ready" },
-  "photos/salon-radio.svg": { status: "ready" },
-  "photos/balcony-shutters.svg": { status: "ready" },
 };

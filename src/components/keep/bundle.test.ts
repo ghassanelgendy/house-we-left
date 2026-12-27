@@ -67,7 +67,8 @@ test("print links and share links", () => {
 
 
 test("memoriesText groups memories by room with author names and timestamps", () => {
-  const txt = memoriesText(demoHouse);
+  const pins = demoHouse.pins.map((p) => (p.id === "p-aida-kitchen" ? { ...p, kind: "voice" as const } : p));
+  const txt = memoriesText({ ...demoHouse, pins });
   assert.ok(txt.includes("Teta Aida's house — Memories"));
   assert.ok(txt.includes("== Kitchen =="));
   assert.ok(txt.includes("- Teta Aida · Voice note · 2026-01-16 10:55 UTC"));

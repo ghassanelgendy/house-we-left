@@ -75,7 +75,7 @@ export const tr: Translations = {
     memoryLess: "Daha az",
     memoryNone: "Burada henüz kimse bir anı yazmadı.",
     kindText: "Yazılı anı",
-    kindVoice: "Ses kaydı, kayıt eklenecek",
+    kindVoice: "Ses kaydı",
     kindPhoto: "Fotoğraf yerine bir çizim",
     photoAlt: "{name} tarafından eklenen fotoğrafın yerini tutan çizim",
     name_mona: "Mona",
